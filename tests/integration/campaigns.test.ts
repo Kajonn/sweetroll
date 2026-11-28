@@ -115,24 +115,24 @@ describeWithDatabase("campaign aggregate (Task 2)", () => {
     expect(outsiderList).toEqual({ ok: true, value: { campaigns: [], nextCursor: null } });
   });
 
-  it("rejects unknown, draft-adjacent and inaccessible versions without leaking", async () => {
+  it("rejects unknown, deprecated and inaccessible versions without leaking", async () => {
     const unknown = await createCampaign({ versionId: randomUUID() });
     expect(unknown.ok).toBe(false);
     if (unknown.ok) return;
     expect(unknown.error.code).toBe("not_found");
 
-    // A draft-lifecycle version of an otherwise accessible system is rejected:
+    // A deprecated version of an otherwise accessible system is rejected:
     // only published versions satisfy the accessible-version predicate.
-    const draftVersionId = randomUUID();
+    const deprecatedVersionId = randomUUID();
     await h.pool.query(
       `INSERT INTO system_versions (id, system_id, semantic_version, checksum, package_json, release_notes, lifecycle)
-       VALUES ($1, $2, '9.9.9', $3, '{}'::jsonb, '', 'draft')`,
-      [draftVersionId, h.systemId, `draft-${randomUUID()}`],
+       VALUES ($1, $2, '9.9.9', $3, '{}'::jsonb, '', 'deprecated')`,
+      [deprecatedVersionId, h.systemId, `deprecated-${randomUUID()}`],
     );
-    const draft = await createCampaign({ versionId: draftVersionId });
-    expect(draft.ok).toBe(false);
-    if (draft.ok) return;
-    expect(draft.error.code).toBe("not_found");
+    const deprecated = await createCampaign({ versionId: deprecatedVersionId });
+    expect(deprecated.ok).toBe(false);
+    if (deprecated.ok) return;
+    expect(deprecated.error.code).toBe("not_found");
 
     // other's private published version is not accessible to gm.
     const foreign = await createCampaign({ versionId: h.otherVersionId });

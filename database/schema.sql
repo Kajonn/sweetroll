@@ -6,7 +6,9 @@ CREATE TABLE users (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   display_name text,
   locale       text NOT NULL DEFAULT 'en',
-  status       text NOT NULL DEFAULT 'active',
+  -- Only 'active' users authenticate; the others are the reserved identity
+  -- lifecycle values (identity module spec, Section 5).
+  status       text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'deleted')),
   created_at   timestamptz NOT NULL DEFAULT now(),
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
@@ -67,8 +69,8 @@ CREATE TABLE systems (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_id   uuid REFERENCES users(id) ON DELETE RESTRICT,
   name       text NOT NULL,
-  access     text NOT NULL DEFAULT 'private',
-  lifecycle  text NOT NULL DEFAULT 'active',
+  access     text NOT NULL DEFAULT 'private' CHECK (access IN ('private', 'link', 'public')),
+  lifecycle  text NOT NULL DEFAULT 'active' CHECK (lifecycle IN ('active', 'archived')),
   -- System extensions (design 6.8): an extension is a systems row of kind
   -- 'extension' that adds templates to exactly one base system.
   kind       text NOT NULL DEFAULT 'system' CHECK (kind IN ('system', 'extension')),
@@ -77,8 +79,14 @@ CREATE TABLE systems (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((kind = 'extension') = (base_system_id IS NOT NULL))
 );
+-- Extensions of a base system, newest first. `base_system_id IS NOT NULL` selects
+-- exactly the extensions (CHECK above) and also serves the RESTRICT check when
+-- a base system is deleted.
 CREATE INDEX systems_extensions_by_base ON systems (base_system_id, created_at DESC, id DESC)
-  WHERE kind = 'extension';
+  WHERE base_system_id IS NOT NULL;
+-- System library page (listSystemsPage): the owner's systems, newest first.
+CREATE INDEX systems_owner_page_idx ON systems (owner_id, created_at DESC, id DESC)
+  WHERE kind = 'system';
 
 CREATE TABLE system_drafts (
   system_id       uuid PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
@@ -96,7 +104,7 @@ CREATE TABLE system_versions (
   checksum         text NOT NULL UNIQUE,
   package_json     jsonb NOT NULL,
   release_notes    text NOT NULL DEFAULT '',
-  lifecycle        text NOT NULL DEFAULT 'published',
+  lifecycle        text NOT NULL DEFAULT 'published' CHECK (lifecycle IN ('published', 'deprecated')),
   compatibility_findings_json jsonb NOT NULL DEFAULT '[]'::jsonb,
   -- Extension versions: the base system version they were compiled against.
   built_against_version_id uuid REFERENCES system_versions(id) ON DELETE RESTRICT,
@@ -556,6 +564,28 @@ CREATE TABLE character_claim_designations (
 CREATE INDEX characters_campaign_page_idx
   ON characters (campaign_id, updated_at DESC, id DESC)
   WHERE campaign_id IS NOT NULL;
+
+-- Deleting a system (DELETE /systems/{id}) cascades to its versions and checks
+-- every RESTRICT reference to both. Index each referencing column so these
+-- checks do not scan characters, campaigns and their compositions. Nullable
+-- revert targets index only the rows that have one.
+CREATE INDEX system_versions_built_against_idx ON system_versions (built_against_version_id)
+  WHERE built_against_version_id IS NOT NULL;
+CREATE INDEX system_drafts_base_version_idx ON system_drafts (base_version_id)
+  WHERE base_version_id IS NOT NULL;
+CREATE INDEX campaigns_system_version_idx ON campaigns (system_version_id);
+CREATE INDEX campaigns_previous_system_version_idx ON campaigns (previous_system_version_id)
+  WHERE previous_system_version_id IS NOT NULL;
+CREATE INDEX campaign_extensions_extension_idx ON campaign_extensions (extension_id);
+CREATE INDEX campaign_extensions_version_idx ON campaign_extensions (extension_version_id);
+CREATE INDEX campaign_previous_extensions_extension_idx ON campaign_previous_extensions (extension_id);
+CREATE INDEX campaign_previous_extensions_version_idx ON campaign_previous_extensions (extension_version_id);
+CREATE INDEX characters_system_version_idx ON characters (system_version_id);
+CREATE INDEX characters_previous_system_version_idx ON characters (previous_system_version_id)
+  WHERE previous_system_version_id IS NOT NULL;
+CREATE INDEX character_extensions_extension_idx ON character_extensions (extension_id);
+CREATE INDEX character_previous_extensions_extension_idx ON character_previous_extensions (extension_id);
+CREATE INDEX character_previous_extensions_version_idx ON character_previous_extensions (extension_version_id);
 
 -- Invitations
 CREATE TABLE campaign_invitations (

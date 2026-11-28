@@ -19,6 +19,13 @@ function rateLimitedBody(request: FastifyRequest) {
   return { error: { code: "rate_limited", message: "The request limit was reached." }, requestId: request.id };
 }
 
+function unavailableBody(request: FastifyRequest) {
+  return {
+    error: { code: "temporarily_unavailable", message: "The request limit could not be checked. Try again." },
+    requestId: request.id,
+  };
+}
+
 export function registerBrowserRateLimits(api: FastifyInstance, pool: Pool): void {
   const redeemAttempts = new Map<string, number>();
   let redeemWindow = -1;
@@ -62,7 +69,14 @@ export function registerBrowserRateLimits(api: FastifyInstance, pool: Pool): voi
     } else if (request.auth?.state === "authenticated") {
       const { actorId } = request.auth;
       const kind = request.method === "GET" || request.method === "HEAD" ? "browser_read" : "ordinary";
-      allowed = await consumeRequestBudgets(pool, actorId, kind, browserRateBucket);
+      try {
+        allowed = await consumeRequestBudgets(pool, actorId, kind, browserRateBucket);
+      } catch (error) {
+        // A failed budget write (lock or pool timeout) is transient, like a
+        // failed session lookup in the auth hook: answer 503, not 500 (issue #107).
+        request.log.warn({ err: error }, "Request budget check failed");
+        return reply.code(503).header("retry-after", "2").send(unavailableBody(request));
+      }
     }
     if (!allowed) return reply.code(429).header("retry-after", "60").send(rateLimitedBody(request));
   });
@@ -73,7 +87,7 @@ export function registerBrowserRateLimits(api: FastifyInstance, pool: Pool): voi
   // or unknown code answers 429 instead of 404. Both mean "not redeemed" and
   // both paths do the same single hash lookup, so exhaustion tells a caller
   // nothing a 404 would not; guessing stays bounded by the per-IP limit and
-  // the 36^6 code space against short-lived, single-use codes.
+  // the 36^8 code space against short-lived, single-use codes.
   api.addHook("onSend", async (request, reply, payload) => {
     if (!request.routeOptions.config.displayRedeem || reply.statusCode !== 404) return payload;
     if (recordRedeemFailure()) return payload;

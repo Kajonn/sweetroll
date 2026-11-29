@@ -196,7 +196,20 @@ export function createRouter({ app, identity, pool, outputSchemas }: RouterInput
       validatorCompiler: (input) => input.httpPart === "body" ? bodyValidator.compile(input.schema) : strictInputCompiler(input),
       async onRequest(request, reply) {
         const token = /^Bearer ([^\s,]+)$/i.exec(request.headers.authorization ?? "")?.[1];
-        const credential = token === undefined ? null : await identity.personalTokens.resolve(token);
+        let credential: Awaited<ReturnType<typeof identity.personalTokens.resolve>>;
+        let withinBudget = false;
+        try {
+          credential = token === undefined ? null : await identity.personalTokens.resolve(token);
+          if (credential !== null && scopes.every((scope) => grantsScope(credential!.scopes, scope))) {
+            withinBudget = await consumeRequestBudgets(pool, credential.actorId, "ordinary", operation.bucket);
+          }
+        } catch (error) {
+          // A failed token lookup or budget write says nothing about the
+          // caller: answer the documented, retryable 503 instead of 500.
+          request.log.warn({ err: error, requestId: request.id }, "public API request check failed");
+          reply.header("retry-after", "2");
+          return failure(reply, request.id, 503, "temporarily_unavailable", "The request could not be checked. Try again.");
+        }
         if (credential === null) {
           reply.header("www-authenticate", "Bearer");
           return failure(reply, request.id, 401, "unauthorized", "A valid bearer token is required.");
@@ -204,7 +217,7 @@ export function createRouter({ app, identity, pool, outputSchemas }: RouterInput
         if (!scopes.every((scope) => grantsScope(credential.scopes, scope))) {
           return failure(reply, request.id, 403, "insufficient_scope", "The token lacks the required scope.");
         }
-        if (!await consumeRequestBudgets(pool, credential.actorId, "ordinary", operation.bucket)) {
+        if (!withinBudget) {
           reply.header("retry-after", "60");
           return failure(reply, request.id, 429, "rate_limited", "The account request limit was reached.");
         }

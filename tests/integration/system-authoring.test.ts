@@ -121,6 +121,16 @@ const DDL = `
     extension_version_id uuid NOT NULL REFERENCES system_versions(id),
     PRIMARY KEY (character_id, extension_id)
   );
+  -- System deletion releases the system's item art (design 7.8, issue #102).
+  CREATE TABLE item_image_assets (
+    id uuid PRIMARY KEY,
+    storage_key uuid NOT NULL
+  );
+  CREATE TABLE system_image_permissions (
+    system_id uuid NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    asset_id uuid NOT NULL REFERENCES item_image_assets(id) ON DELETE RESTRICT,
+    PRIMARY KEY (system_id, asset_id)
+  );
 `;
 
 describeWithDatabase("SystemAuthoring", () => {

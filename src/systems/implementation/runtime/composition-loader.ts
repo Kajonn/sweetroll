@@ -1,3 +1,4 @@
+import { ignoreErrors, type ErrorReporter } from "../../../platform/error-reporting.js";
 import type { PoolClient } from "pg";
 
 import type { ExtensionPackageV1, SystemPackageV1 } from "../package/schema/index.js";
@@ -41,8 +42,11 @@ export function createEffectivePackageLoader(input: {
   loadExtensionPackage?: PublishedExtensionLoader;
   /** Defaults to the process-wide package cache. */
   cache?: PackageCache;
+  /** Design 11.4: unexpected load failures are reported before they become `internal`. */
+  reportError?: ErrorReporter;
 }): EffectivePackageLoader {
   const cache = input.cache ?? sharedPackageCache;
+  const reportError = input.reportError ?? ignoreErrors;
   return async (versionId, extensions, transaction) => {
     try {
       const base = await input.loadPackage(versionId, transaction);
@@ -84,6 +88,7 @@ export function createEffectivePackageLoader(input: {
       if (error instanceof PublishedPackageCorruptError) {
         return { ok: false, error: { code: "invalid_package", message: "Published package is corrupt.", versionId: error.versionId } };
       }
+      reportError(error, { operation: "runtime.loadPackage" });
       return { ok: false, error: { code: "internal", message: "Package loading failed." } };
     }
   };

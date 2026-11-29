@@ -262,4 +262,17 @@ describe("published package cache", () => {
       ok: false, error: { code: "not_found" },
     });
   });
+
+  it("reports an unexpected load failure before answering internal", async () => {
+    const failure = new Error("Connection terminated unexpectedly");
+    const reportError = vi.fn();
+    const loadEffective = createEffectivePackageLoader({
+      loadPackage: async () => { throw failure; },
+      cache: new PackageCache(),
+      reportError,
+    });
+
+    expect(await loadEffective(BASE_ID, undefined)).toMatchObject({ ok: false, error: { code: "internal" } });
+    expect(reportError).toHaveBeenCalledWith(failure, { operation: "runtime.loadPackage" });
+  });
 });

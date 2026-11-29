@@ -116,6 +116,7 @@ const runtime = createSystemRuntime({
   loadPackage: createPostgresPublishedPackageLoader(pool),
   loadExtensionPackage: createPostgresPublishedExtensionLoader(pool),
   authoritativeRollSecret: config.authoritativeRollSecret,
+  reportError,
 });
 
 const characters = createCharactersModule({

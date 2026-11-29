@@ -109,11 +109,13 @@ affected. Connection values in `DATABASE_URL` query parameters (for example
 `?options=` or `?statement_timeout=`) take precedence over these variables.
 
 The pre-deploy command is the authoritative database initializer and
-reference-template seed. The HTTP process repeats the seed on startup only on a
-best-effort basis: if PostgreSQL is briefly unavailable after a restart it logs
-`reference template seed skipped` as a warning and starts listening anyway, so
-`/health/ready` reports 503 until the database is back instead of the service
-exhausting its restart retries.
+reference-template seed. The HTTP process repeats the seed on startup. If
+PostgreSQL is briefly unavailable after a restart it logs `reference template seed
+skipped` as a warning and starts listening anyway, so `/health/ready` reports 503
+until the database is back instead of the service exhausting its restart retries.
+If the database is reachable but has no schema (the pre-deploy command did not
+run), the process logs a fatal error and exits instead of serving.
+`/health/ready` answers 200 only when the schema is initialized.
 
 ## Expired-row pruning
 

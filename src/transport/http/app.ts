@@ -10,6 +10,7 @@ import Fastify, {
 import type { Pool } from "pg";
 import type { Logger } from "pino";
 
+import { SCHEMA_INITIALIZED_SQL } from "../../platform/initialize-database.js";
 import { createHttpMetrics } from "../../platform/metrics.js";
 
 const contentSecurityPolicy = [
@@ -104,8 +105,11 @@ export function buildHttpApp(input: {
 
   app.get("/health/ready", async (_request, reply) => {
     try {
-      const query = { text: "SELECT 1", query_timeout: 250 };
-      await input.pool.query(query);
+      // Reachable is not enough: an empty database (db:init never ran) must
+      // not be reported ready.
+      const query = { text: SCHEMA_INITIALIZED_SQL, query_timeout: 250 };
+      const result = await input.pool.query<{ initialized: boolean }>(query);
+      if (result.rows[0]?.initialized !== true) return reply.code(503).send({ status: "unavailable" });
       return { status: "ok" };
     } catch {
       return reply.code(503).send({ status: "unavailable" });

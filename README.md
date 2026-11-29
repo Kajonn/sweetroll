@@ -25,7 +25,8 @@ Sweetroll is the modular TypeScript application described in `design_v2.md`.
 5. Run `npm run dev:http`.
 
 The HTTP process exposes liveness at `/health/live`, PostgreSQL readiness at
-`/health/ready`, and Prometheus-format metrics at `/metrics`.
+`/health/ready` (200 only when the database is reachable and initialized), and
+Prometheus-format metrics at `/metrics`.
 
 ### Database connection settings
 

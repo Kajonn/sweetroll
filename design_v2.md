@@ -947,10 +947,14 @@ ROLLBACK failed is released with that error so the pool discards it. Flows with
 savepoints, several commit points or session advisory locks keep their own
 handling.
 
-The HTTP process seeds missing reference templates on startup only on a best-effort
-basis: if the database is briefly unavailable it logs a warning and continues to
-listen, so `/health/ready` reports the outage and recovers. `db:init` remains the
-authoritative initializer and seed (Railway runs it before each deployment).
+The HTTP process also seeds missing reference templates on startup. Only a
+connection failure is tolerated: if the database is briefly unavailable it logs a
+warning and continues to listen, so `/health/ready` reports the outage and
+recovers. Any other seed failure, above all a missing schema (`db:init` never
+ran), stops startup. `/health/ready` answers 200 only when PostgreSQL is reachable
+and the schema is initialized (the same check `db:init` uses), so a reachable but
+empty database is never reported ready. `db:init` remains the authoritative
+initializer and seed (Railway runs it before each deployment).
 
 # 13. HTTP interface and real-time contract
 

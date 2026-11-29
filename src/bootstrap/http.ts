@@ -1,4 +1,5 @@
 import { createTemplateRepository } from "../campaigns/templatePersistence.js";
+import { seedReferenceTemplatesOnStart } from "./startup-seed.js";
 import { loadConfig, createErrorReporter, createLogger, createPool } from "../platform/index.js";
 import { loadCampaignLimits } from "../platform/config.js";
 import { pruneExpiredRows, startPruneScheduler, type PruneScheduler } from "../platform/prune.js";
@@ -37,19 +38,15 @@ const reportError = createErrorReporter(logger);
 
 // Reference template fixtures are global rows (NULL owner, link) used by
 // CloneFromTemplate. Insert missing fixtures without rewriting published versions.
-// db:init (Railway's pre-deploy command) is the authoritative seed; this copy
-// is best-effort so a briefly unavailable database at restart does not stop
-// the process before it can listen and report /health/ready (issue #103).
+// db:init (Railway's pre-deploy command) is the authoritative seed. A briefly
+// unavailable database does not stop startup (issue #103), but a missing or
+// broken schema does: the process must not serve without its tables.
 try {
-  const seeded = await seedReferenceTemplates(pool);
-  if (seeded.systemsInserted > 0 || seeded.versionsInserted > 0) {
-    logger.info(
-      { systemsInserted: seeded.systemsInserted, versionsInserted: seeded.versionsInserted },
-      "reference templates seeded",
-    );
-  }
+  await seedReferenceTemplatesOnStart(() => seedReferenceTemplates(pool), logger);
 } catch (error) {
-  logger.warn({ err: error }, "reference template seed skipped; db:init remains the authoritative seed");
+  logger.fatal({ err: error }, "HTTP process cannot start: the database schema is missing or invalid (run db:init)");
+  await pool.end();
+  process.exit(1);
 }
 
 // Non-production runs seed a deterministic test OIDC client so the dev sign-in

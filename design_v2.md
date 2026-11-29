@@ -762,7 +762,7 @@ Redis, object storage for package exports, a message broker, microservices, and 
 | HTTP Adapter | Maps versioned REST routes to one Module call each. Owns wire formats, request-size checks, authentication context creation, and stable HTTP error mapping, but no business ordering. |
 | OIDC Adapter | Satisfies the Identity Module's external port. Provider tokens and claims never enter Systems Interfaces. |
 
-`SystemAuthoring` and `SystemRuntime` share private package and expression functions and types in one code package. `SystemRuntime` receives a private published-package loader during process composition; production loads immutable versions from PostgreSQL and tests supply published fixtures directly. This internal seam is not exposed to callers.
+`SystemAuthoring` and `SystemRuntime` share private package and expression functions and types in one code package. `SystemRuntime` receives a private published-package loader during process composition; production loads immutable versions from PostgreSQL through an in-process cache (Section 11.5) and tests supply published fixtures directly. This internal seam is not exposed to callers.
 
 Later increments add deep `Characters` and `Campaigns` Modules when their workflows exist. Content visibility belongs inside Campaigns until its behavior and callers justify a separate Module. Activity records are written by the Module performing the behavior; a separate Activity Module is introduced only if feed construction develops independent complexity and more than one caller.
 
@@ -822,6 +822,8 @@ interface SystemRuntime {
 **Publication:** authorize actor; check the idempotency receipt; read the exact draft revision; compile, assess, canonicalize, and checksum outside a transaction; start a transaction; lock the draft; recheck its revision and source checksum; enforce semantic-version and lifecycle rules; insert the immutable version, audit record, and idempotency result; commit. Database permissions and an immutability trigger reject updates to published package bytes.
 
 **Runtime resolution:** load an immutable package; decode state and intent; enforce field, action, and resource constraints; resolve defaults and derived values; evaluate validations and optional dice; build the complete next state and render projection; return without persistence.
+
+Because published versions never change, each process keeps decoded and verified packages, and compositions of a base with extensions, in a bounded in-memory LRU keyed by version ID (compositions by component checksums), with limits on entry count and approximate JSON bytes (issue #101). A version is read, schema-checked and checksum-verified on its first load only. Only reads outside a transaction fill the cache, so an uncommitted or rolled-back version is never cached; missing and corrupt rows are never cached. The cache is not an existence or authorization check: callers authorize version use separately or follow foreign keys that keep the version alive. Cached packages are shared and deep-frozen, so callers must not mutate them.
 
 Authoritative dice derive from a server-secret HMAC of a server-generated command execution ID. The owning Module allocates and records that ID before runtime resolution; clients cannot supply it. Retries reuse the recorded ID and reproduce the result. Preview uses an explicit deterministic seed and is clearly non-authoritative.
 

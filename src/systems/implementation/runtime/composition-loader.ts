@@ -1,7 +1,8 @@
 import type { PoolClient } from "pg";
 
-import type { SystemPackageV1 } from "../package/schema/index.js";
+import type { ExtensionPackageV1, SystemPackageV1 } from "../package/schema/index.js";
 import { composeRules, effectivePackage, type ExtensionRef } from "../rules/compose.js";
+import { approximateBytes, deepFreeze, sharedPackageCache, type PackageCache } from "./package-cache.js";
 import {
   PublishedPackageCorruptError,
   type PublishedExtensionLoader,
@@ -10,9 +11,15 @@ import {
 
 // System extensions, stage E3 (design 6.8). Loads a base system version plus
 // the extension versions a character or campaign is built on and returns the
-// effective package the runtime evaluates (see `effectivePackage`). Published
-// packages are immutable, so composed results are memoized by their version
-// IDs; checksums are verified on every load by the underlying loaders.
+// effective package the runtime evaluates (see `effectivePackage`).
+//
+// Every call loads the base and each extension through the package loaders,
+// so existence, ownership and corruption are checked the same way each time;
+// with the PostgreSQL loaders those loads are in-process cache hits after the
+// first one (package-cache.ts). The composed result is cached in the same
+// LRU, keyed by the checksums of its verified components. That key is
+// content-addressed and only reachable after the components were loaded, so
+// a composition computed inside a transaction exposes nothing on its own.
 
 export type CompositionLoadError =
   | { code: "not_found"; message: string }
@@ -29,13 +36,13 @@ export type EffectivePackageLoader = (
   transaction?: PoolClient,
 ) => Promise<CompositionLoadResult>;
 
-const MEMO_LIMIT = 128;
-
 export function createEffectivePackageLoader(input: {
   loadPackage: PublishedPackageLoader;
   loadExtensionPackage?: PublishedExtensionLoader;
+  /** Defaults to the process-wide package cache. */
+  cache?: PackageCache;
 }): EffectivePackageLoader {
-  const memo = new Map<string, SystemPackageV1>();
+  const cache = input.cache ?? sharedPackageCache;
   return async (versionId, extensions, transaction) => {
     try {
       const base = await input.loadPackage(versionId, transaction);
@@ -47,11 +54,8 @@ export function createEffectivePackageLoader(input: {
       if (input.loadExtensionPackage === undefined) {
         return { ok: false, error: { code: "internal", message: "Extension packages cannot be loaded." } };
       }
-      const key = [versionId, ...extensions.map((ref) => `${ref.extensionId}@${ref.versionId}`).sort()].join("|");
-      const cached = memo.get(key);
-      if (cached !== undefined && cached.integrity.checksum === base.integrity.checksum) return { ok: true, value: cached };
 
-      const loaded = [];
+      const loaded: ExtensionPackageV1[] = [];
       for (const ref of extensions) {
         const extension = await input.loadExtensionPackage(ref.versionId, transaction);
         if (extension === null) return { ok: false, error: { code: "not_found", message: "Extension version not found." } };
@@ -60,6 +64,10 @@ export function createEffectivePackageLoader(input: {
         }
         loaded.push(extension);
       }
+      const key = compositionKey(base, loaded);
+      const cached = cache.get(key);
+      if (cached?.kind === "composition") return { ok: true, value: cached.value };
+
       const composed = composeRules(base, loaded);
       if (!composed.ok) {
         return {
@@ -67,9 +75,10 @@ export function createEffectivePackageLoader(input: {
           error: { code: "invalid_package", message: composed.diagnostics[0]?.message ?? "The extensions do not fit this system version." },
         };
       }
-      const effective = effectivePackage(composed.value);
-      if (memo.size >= MEMO_LIMIT) memo.delete(memo.keys().next().value!);
-      memo.set(key, effective);
+      const effective = deepFreeze(effectivePackage(composed.value));
+      // Charged for its components too: it keeps them alive after eviction.
+      const bytes = loaded.reduce((sum, extension) => sum + approximateBytes(extension), approximateBytes(base));
+      cache.set(key, { kind: "composition", value: effective }, bytes);
       return { ok: true, value: effective };
     } catch (error) {
       if (error instanceof PublishedPackageCorruptError) {
@@ -78,4 +87,9 @@ export function createEffectivePackageLoader(input: {
       return { ok: false, error: { code: "internal", message: "Package loading failed." } };
     }
   };
+}
+
+function compositionKey(base: SystemPackageV1, extensions: readonly ExtensionPackageV1[]): string {
+  const parts = extensions.map((extension) => extension.integrity.checksum).sort();
+  return ["composition", base.integrity.checksum, ...parts].join("|");
 }

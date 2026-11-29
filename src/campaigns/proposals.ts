@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { ImageDescriptor } from "../platform/image-attachment.js";
 import type { Pool, PoolClient } from "pg";
+import { withTransaction } from "../platform/transactions.js";
 import type { CampaignError, CampaignResult } from "./index.js";
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
@@ -106,18 +107,11 @@ export function createProposalCommands(input: {
     operation: string,
     work: (client: PoolClient) => Promise<T>,
   ): Promise<CampaignResult<T>> {
-    const client = await input.pool.connect();
     try {
-      await client.query("BEGIN");
-      const value = await work(client);
-      await client.query("COMMIT");
-      return { ok: true, value };
+      return { ok: true, value: await withTransaction(input.pool, work) };
     } catch (error) {
-      await client.query("ROLLBACK");
       if (error instanceof ProposalFailure) return { ok: false, error: error.error };
       return unexpected(operation, error, ctx);
-    } finally {
-      client.release();
     }
   }
   async function authorize(

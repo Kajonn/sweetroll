@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from "pg";
+import { withTransaction } from "../platform/transactions.js";
 
 import {
   compositionProblem,
@@ -97,20 +98,7 @@ export function createCampaignExtensionCommands(deps: {
   const notFound = () => fail("not_found", "The requested resource does not exist.");
 
   async function transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return withTransaction(pool, work);
   }
 
   async function view(client: PoolClient, campaignId: string, revision: number): Promise<CampaignExtensionsView> {

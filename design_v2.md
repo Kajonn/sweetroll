@@ -922,6 +922,36 @@ decoder, previous-client bundle or mixed-version service-worker matrix is requir
 for an increment's acceptance or merge. The release-phase policy in Section 17.0
 supersedes older implementation checklists that prescribe such work.
 
+## 12.5 Connection pool, timeouts and transactions (issue #103)
+
+Each HTTP process has one request pool: `DATABASE_POOL_MAX` connections (default
+10) and `DATABASE_CONNECT_TIMEOUT_MS` (default 250 ms) to wait for a free or new
+connection. Every pooled session gets PostgreSQL `statement_timeout`
+(`DATABASE_STATEMENT_TIMEOUT_MS`, default 30 s), `lock_timeout`
+(`DATABASE_LOCK_TIMEOUT_MS`, default 10 s) and
+`idle_in_transaction_session_timeout` (`DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS`,
+default 60 s), so a slow statement, a lock wait or an abandoned transaction
+cannot hold a connection indefinitely; `0` leaves a timeout to the server or role
+default. The defaults are well above the longest legitimate work (5 MiB package
+publication, exports, prune batches, image transactions, load tests). A timed-out
+statement fails like any other database error and its transaction rolls back.
+`db:init` and the scene-event `LISTEN` connection open their own clients and get
+none of these settings. A checked-out client whose session ends between queries
+is logged instead of stopping the process.
+
+Module transactions use the shared `withTransaction` and
+`withReadOnlyTransaction` helpers (`src/platform/transactions.ts`): BEGIN (with
+the module's isolation and READ ONLY choice), the work, COMMIT; on any failure
+ROLLBACK and rethrow the original error even if ROLLBACK fails. A client whose
+ROLLBACK failed is released with that error so the pool discards it. Flows with
+savepoints, several commit points or session advisory locks keep their own
+handling.
+
+The HTTP process seeds missing reference templates on startup only on a best-effort
+basis: if the database is briefly unavailable it logs a warning and continues to
+listen, so `/health/ready` reports the outage and recovers. `db:init` remains the
+authoritative initializer and seed (Railway runs it before each deployment).
+
 # 13. HTTP interface and real-time contract
 
 Expose a versioned REST HTTP interface described by OpenAPI. Use resource-oriented reads and command endpoints for behavior that must enforce rules atomically. Each endpoint maps to one deep Module call rather than reproducing authorization, validation, or transaction ordering in the HTTP Adapter. Cursor pagination is required for potentially unbounded lists. Every error has a stable code, human message, request ID, and optional field paths.

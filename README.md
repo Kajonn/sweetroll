@@ -27,6 +27,22 @@ Sweetroll is the modular TypeScript application described in `design_v2.md`.
 The HTTP process exposes liveness at `/health/live`, PostgreSQL readiness at
 `/health/ready`, and Prometheus-format metrics at `/metrics`.
 
+### Database connection settings
+
+The HTTP process's request pool reads these optional variables (milliseconds
+for timeouts; `0` leaves a timeout to the PostgreSQL server or role default):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DATABASE_POOL_MAX` | `10` | Connections per process (1-1000). |
+| `DATABASE_CONNECT_TIMEOUT_MS` | `250` | Wait for a free or new connection (1-60000). |
+| `DATABASE_STATEMENT_TIMEOUT_MS` | `30000` | PostgreSQL `statement_timeout` per pooled session. |
+| `DATABASE_LOCK_TIMEOUT_MS` | `10000` | PostgreSQL `lock_timeout` per pooled session. |
+| `DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS` | `60000` | PostgreSQL `idle_in_transaction_session_timeout` per pooled session. |
+
+`npm run db:init` and the scene-event `LISTEN` connection use their own
+connections without these timeouts. See design Section 12.5.
+
 ## Public API
 
 See the [public API v1 quickstart](docs/api/v1.md) for creating systems and

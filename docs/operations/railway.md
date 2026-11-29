@@ -55,6 +55,11 @@ or secret variables.
 | `AUTHORITATIVE_ROLL_SECRET` | Generate a new random secret with the command below; keep it stable across deployments. |
 | `LOG_LEVEL` | `info` |
 | `SWEETROLL_PRUNE_INTERVAL_MS` | Optional. Expired-row prune interval in milliseconds; default `3600000` (one hour), `0` disables. See below. |
+| `DATABASE_POOL_MAX` | Optional. Request-pool connections per process; default `10`. Keep replicas × this below the PostgreSQL connection limit. See below. |
+| `DATABASE_CONNECT_TIMEOUT_MS` | Optional. Wait for a free or new connection; default `250`. |
+| `DATABASE_STATEMENT_TIMEOUT_MS` | Optional. PostgreSQL `statement_timeout` for request-pool sessions; default `30000`, `0` leaves the server default. |
+| `DATABASE_LOCK_TIMEOUT_MS` | Optional. PostgreSQL `lock_timeout` for request-pool sessions; default `10000`, `0` leaves the server default. |
+| `DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS` | Optional. PostgreSQL `idle_in_transaction_session_timeout` for request-pool sessions; default `60000`, `0` leaves the server default. |
 | `RAILWAY_RUN_UID` | `0`, for Railway's root-owned media-volume mount (see below). |
 
 Allow Railway to supply `PORT`; the backend reads it. Do not copy the local
@@ -88,6 +93,27 @@ Leave the variable unset if those addresses cannot be verified. While it is
 unset, the service logs one warning after the first request that carries
 `X-Forwarded-For`: "request carried X-Forwarded-For but TRUSTED_PROXY_CIDRS is
 unset". Seeing it means per-IP limits are keyed on the proxy address.
+
+## Database pool and timeouts
+
+Each HTTP process keeps one request pool. A request that cannot get a
+connection within `DATABASE_CONNECT_TIMEOUT_MS` fails instead of queueing.
+Every pooled session is opened with `statement_timeout`, `lock_timeout` and
+`idle_in_transaction_session_timeout` from the variables above, so a slow
+statement, a long lock wait or a transaction left open cannot hold a connection
+indefinitely and exhaust the pool. The defaults (30 s, 10 s, 60 s) are far
+above the app's longest legitimate statements; lower them only after checking
+publication, export and prune timings. The pre-deploy `npm run start:db:init`
+and the scene-event `LISTEN` connection use their own connections and are not
+affected. Connection values in `DATABASE_URL` query parameters (for example
+`?options=` or `?statement_timeout=`) take precedence over these variables.
+
+The pre-deploy command is the authoritative database initializer and
+reference-template seed. The HTTP process repeats the seed on startup only on a
+best-effort basis: if PostgreSQL is briefly unavailable after a restart it logs
+`reference template seed skipped` as a warning and starts listening anyway, so
+`/health/ready` reports 503 until the database is back instead of the service
+exhausting its restart retries.
 
 ## Expired-row pruning
 

@@ -33,6 +33,7 @@ import {
 import { randomUUID } from "node:crypto";
 
 import type { Pool, PoolClient } from "pg";
+import { withReadOnlyTransaction, withTransaction as runTransaction } from "../platform/transactions.js";
 
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
@@ -861,27 +862,9 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
   }
 
   async function withClient<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    // Read-only snapshot: one checked-out connection wrapped in a single
-    // READ ONLY transaction so sequential SELECTs share one snapshot
-    // instead of per-statement READ-COMMITTED reads.
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN READ ONLY");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          // Preserve the original failure when rollback itself errors.
-        }
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    // Read-only: one checked-out connection wrapped in a single READ ONLY
+    // transaction.
+    return withReadOnlyTransaction(input.pool, work);
   }
 
   const templateCatalog = createTemplateRepository(input.pool);
@@ -940,20 +923,7 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
   }
 
   async function withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return runTransaction(input.pool, work);
   }
 
   async function resolveReplay<T>(options: {

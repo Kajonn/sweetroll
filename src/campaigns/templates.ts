@@ -8,6 +8,7 @@ import type { DerivedBase } from "../systems/implementation/package/schema/dynam
 import type { ObjectTemplateV1 } from "../systems/implementation/package/schema/index.js";
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import { withTransaction } from "../platform/transactions.js";
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
 import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
@@ -161,18 +162,11 @@ export function createTemplateCommands(input: {
     operation: string,
     work: (client: PoolClient) => Promise<T>,
   ): Promise<CampaignResult<T>> {
-    const client = await input.pool.connect();
     try {
-      await client.query("BEGIN");
-      const value = await work(client);
-      await client.query("COMMIT");
-      return { ok: true, value };
+      return { ok: true, value: await withTransaction(input.pool, work) };
     } catch (error) {
-      await client.query("ROLLBACK");
       if (error instanceof TemplateFailure) return { ok: false, error: error.error };
       return unexpected(operation, error, ctx);
-    } finally {
-      client.release();
     }
   }
   async function authorize(

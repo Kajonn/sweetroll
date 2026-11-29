@@ -2,6 +2,7 @@ import { d20Package, pbta2d6Package, d6SuccessPoolPackage } from "../package/fix
 import { compareExtensionPackages, comparePackages, type CompatibilityFinding } from "../package/compatibility.js";
 import type { ExtensionPackageV1, SystemPackageV1 } from "../package/schema/index.js";
 import type { Pool, PoolClient } from "pg";
+import { withTransaction } from "../../../platform/transactions.js";
 import { releaseSystemImages, saveSystemImages, systemImageIds } from "./image-references.js";
 import { releaseItemImages, removeReleasedItemImages, type PreparedItemImage } from "../../../platform/item-image-storage.js";
 import type { SystemDocumentV1 } from "../package/schema/index.js";
@@ -919,18 +920,7 @@ function transactionMethods(connection: Pool | PoolClient): ReceiptTransaction {
 class SystemNotFound extends Error {}
 
 async function inTransaction<T>(pool: Pool, execute: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const result = await execute(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  return withTransaction(pool, execute);
 }
 
 async function lockReceipt(client: PoolClient, input: Pick<ReceiptCommand, "actorId" | "commandKind" | "key">) {

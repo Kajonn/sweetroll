@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_CAMPAIGN_LIMITS, loadCampaignLimits, loadConfig } from "./config.js";
+import {
+  DEFAULT_CAMPAIGN_LIMITS,
+  DEFAULT_DATABASE_POOL_SETTINGS,
+  loadCampaignLimits,
+  loadConfig,
+  loadDatabasePoolSettings,
+} from "./config.js";
 
 describe("loadConfig", () => {
   it("loads explicit settings", () => {
@@ -10,6 +16,11 @@ describe("loadConfig", () => {
         COOKIE_SECURE: "true",
         AUTHORITATIVE_ROLL_SECRET: "0123456789abcdef0123456789abcdef",
         DATABASE_URL: "postgres://sweetroll:secret@db:5432/sweetroll",
+        DATABASE_POOL_MAX: "20",
+        DATABASE_CONNECT_TIMEOUT_MS: "500",
+        DATABASE_STATEMENT_TIMEOUT_MS: "15000",
+        DATABASE_LOCK_TIMEOUT_MS: "5000",
+        DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS: "0",
         HOST: "127.0.0.1",
         LOG_LEVEL: "debug",
         NODE_ENV: "production",
@@ -24,6 +35,13 @@ describe("loadConfig", () => {
       cookieSecure: true,
       authoritativeRollSecret: "0123456789abcdef0123456789abcdef",
       databaseUrl: "postgres://sweetroll:secret@db:5432/sweetroll",
+      databasePool: {
+        max: 20,
+        connectionTimeoutMs: 500,
+        statementTimeoutMs: 15_000,
+        lockTimeoutMs: 5_000,
+        idleInTransactionTimeoutMs: 0,
+      },
       host: "127.0.0.1",
       logLevel: "debug",
       nodeEnv: "production",
@@ -44,6 +62,13 @@ describe("loadConfig", () => {
       cookieSecure: false,
       authoritativeRollSecret: "0123456789abcdef0123456789abcdef",
       databaseUrl: "postgres://localhost/sweetroll",
+      databasePool: {
+        max: 10,
+        connectionTimeoutMs: 250,
+        statementTimeoutMs: 30_000,
+        lockTimeoutMs: 10_000,
+        idleInTransactionTimeoutMs: 60_000,
+      },
       host: "0.0.0.0",
       logLevel: "info",
       nodeEnv: "development",
@@ -97,8 +122,58 @@ describe("loadConfig", () => {
     [{ DATABASE_URL: "postgres://localhost/db", NODE_ENV: "staging" }, "NODE_ENV must be development, production, or test"],
     [{ DATABASE_URL: "postgres://localhost/db" }, "AUTHORITATIVE_ROLL_SECRET is required outside tests"],
     [{ DATABASE_URL: "postgres://localhost/db", AUTHORITATIVE_ROLL_SECRET: "short" }, "AUTHORITATIVE_ROLL_SECRET must be at least 32 UTF-8 bytes"],
+    [{ DATABASE_URL: "postgres://localhost/db", NODE_ENV: "test", DATABASE_POOL_MAX: "0" }, "DATABASE_POOL_MAX must be an integer from 1 through 1000"],
   ])("rejects invalid environment %#", (env, message) => {
     expect(() => loadConfig(env)).toThrow(message);
+  });
+});
+
+describe("loadDatabasePoolSettings", () => {
+  it("keeps the pool bounds and adds conservative server-side timeouts by default", () => {
+    expect(loadDatabasePoolSettings({})).toEqual({
+      max: 10,
+      connectionTimeoutMs: 250,
+      statementTimeoutMs: 30_000,
+      lockTimeoutMs: 10_000,
+      idleInTransactionTimeoutMs: 60_000,
+    });
+    expect(loadDatabasePoolSettings({})).toEqual(DEFAULT_DATABASE_POOL_SETTINGS);
+    expect(loadDatabasePoolSettings({ DATABASE_POOL_MAX: "", DATABASE_LOCK_TIMEOUT_MS: "" })).toEqual(
+      DEFAULT_DATABASE_POOL_SETTINGS,
+    );
+  });
+
+  it("accepts overrides, where 0 leaves a server-side timeout unset", () => {
+    expect(
+      loadDatabasePoolSettings({
+        DATABASE_POOL_MAX: "1000",
+        DATABASE_CONNECT_TIMEOUT_MS: "60000",
+        DATABASE_STATEMENT_TIMEOUT_MS: "0",
+        DATABASE_LOCK_TIMEOUT_MS: "0",
+        DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS: "2147483647",
+      }),
+    ).toEqual({
+      max: 1000,
+      connectionTimeoutMs: 60_000,
+      statementTimeoutMs: 0,
+      lockTimeoutMs: 0,
+      idleInTransactionTimeoutMs: 2_147_483_647,
+    });
+  });
+
+  it.each([
+    ["DATABASE_POOL_MAX", "0", "DATABASE_POOL_MAX must be an integer from 1 through 1000"],
+    ["DATABASE_POOL_MAX", "1001", "DATABASE_POOL_MAX must be an integer from 1 through 1000"],
+    ["DATABASE_POOL_MAX", "ten", "DATABASE_POOL_MAX must be an integer from 1 through 1000"],
+    // 0 would make pg wait for a connection forever.
+    ["DATABASE_CONNECT_TIMEOUT_MS", "0", "DATABASE_CONNECT_TIMEOUT_MS must be an integer from 1 through 60000"],
+    ["DATABASE_CONNECT_TIMEOUT_MS", "60001", "DATABASE_CONNECT_TIMEOUT_MS must be an integer from 1 through 60000"],
+    ["DATABASE_STATEMENT_TIMEOUT_MS", "-1", "DATABASE_STATEMENT_TIMEOUT_MS must be 0 (not set) or an integer from 1 through 2147483647"],
+    ["DATABASE_STATEMENT_TIMEOUT_MS", "30s", "DATABASE_STATEMENT_TIMEOUT_MS must be 0 (not set) or an integer from 1 through 2147483647"],
+    ["DATABASE_LOCK_TIMEOUT_MS", "1.5", "DATABASE_LOCK_TIMEOUT_MS must be 0 (not set) or an integer from 1 through 2147483647"],
+    ["DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS", "2147483648", "DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS must be 0 (not set) or an integer from 1 through 2147483647"],
+  ])("rejects %s=%s", (name, value, message) => {
+    expect(() => loadDatabasePoolSettings({ [name]: value })).toThrow(message);
   });
 });
 

@@ -6,6 +6,7 @@ import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.
 export { resolveMediaRoot } from "../platform/image-storage.js";
 
 import type { Pool, PoolClient } from "pg";
+import { withReadOnlyTransaction, withTransaction as runTransaction } from "../platform/transactions.js";
 import { createImageThumbnail, processImage, decodeImageBase64, ImageProcessingError, type ImageScanner } from "../platform/image-processing.js";
 import { createClamScanner } from "../platform/image-scanner.js";
 
@@ -141,41 +142,11 @@ export function createMediaCommands(input: CreateMediaCommandsInput): MediaComma
   }
 
   async function withClient<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN READ ONLY");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          // Preserve the original failure when rollback itself errors.
-        }
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return withReadOnlyTransaction(input.pool, work);
   }
 
   async function withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return runTransaction(input.pool, work);
   }
 
   function toView(record: MediaFileRecord): MediaFileView {

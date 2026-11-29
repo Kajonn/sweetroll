@@ -31,18 +31,25 @@ import {
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel);
-const pool = createPool(config.databaseUrl, logger);
+const pool = createPool(config.databaseUrl, logger, config.databasePool);
 // Design 11.4: modules report unexpected failures with the request ID.
 const reportError = createErrorReporter(logger);
 
 // Reference template fixtures are global rows (NULL owner, link) used by
 // CloneFromTemplate. Insert missing fixtures without rewriting published versions.
-const seeded = await seedReferenceTemplates(pool);
-if (seeded.systemsInserted > 0 || seeded.versionsInserted > 0) {
-  logger.info(
-    { systemsInserted: seeded.systemsInserted, versionsInserted: seeded.versionsInserted },
-    "reference templates seeded",
-  );
+// db:init (Railway's pre-deploy command) is the authoritative seed; this copy
+// is best-effort so a briefly unavailable database at restart does not stop
+// the process before it can listen and report /health/ready (issue #103).
+try {
+  const seeded = await seedReferenceTemplates(pool);
+  if (seeded.systemsInserted > 0 || seeded.versionsInserted > 0) {
+    logger.info(
+      { systemsInserted: seeded.systemsInserted, versionsInserted: seeded.versionsInserted },
+      "reference templates seeded",
+    );
+  }
+} catch (error) {
+  logger.warn({ err: error }, "reference template seed skipped; db:init remains the authoritative seed");
 }
 
 // Non-production runs seed a deterministic test OIDC client so the dev sign-in

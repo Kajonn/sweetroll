@@ -21,8 +21,10 @@ service-worker caches. Offline play shows a placeholder. Uploads retain M0's
 PNG/JPEG/WebP, 5 MiB input, 4096 px, thumbnail and fail-closed scan limits.
 Item storage enforces 100 MiB/256 accepted assets per uploader/campaign, including
 thumbnails, with serialized checks. Failed writes remove newly prepared files.
-Accepted immutable bytes are conservatively retained while disclosed copies or
-published snapshots may refer to them; removal only changes an authorized link.
+Accepted immutable bytes are retained while disclosed copies or published
+snapshots may refer to them. Removal changes an authorized link and releases the
+asset once no permission, pin, override, current template revision or proposal
+holds it (issue #102, design 7.8); the quota counts the retained assets.
 
 ## System templates and portability
 

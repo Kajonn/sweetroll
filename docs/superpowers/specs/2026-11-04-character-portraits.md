@@ -10,8 +10,9 @@ Characters owns immutable safe image assets, current portrait links and scoped
 30-day command receipts. Upload scans/normalizes before writing fresh opaque
 private files. One transaction reauthorizes, checks revisions/quotas, inserts the
 asset/link and saves the exact response. Exact retries reauthorize before replay;
-changed input rejects. Replacing/removing retains safe bytes conservatively and
-revokes the former link's byte route. A late replay cannot overwrite a newer
+changed input rejects. Replacing/removing revokes the former link's byte route
+and releases the asset with its last link, including duplicates' links; its files
+are removed after commit (issue #102, design 7.8). A late replay cannot overwrite a newer
 portrait. An archived parent rejects image mutation.
 
 `GET /characters/{id}/portrait` returns its revision and optional safe descriptor;

@@ -1,6 +1,6 @@
 import { calculatePackageChecksum } from "../../src/systems/implementation/package/canonical.js";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -19,7 +19,10 @@ db("M2 system item image ownership and portable publication", () => {
     png = (await sharp({ create: { width: 40, height: 20, channels: 3, background: "#695538" } }).png().withMetadata({ exif: { IFD0: { Artist: "Private art fixture" } } }).toBuffer()).toString("base64");
   });
   afterAll(async () => { await h?.close(); delete process.env.SWEETROLL_MEDIA_DIR; if (root) await rm(root, { recursive: true, force: true }); });
-  async function request(method: "GET" | "PUT" | "POST", url: string, payload?: object, cookie = h.users.gm.cookie) {
+  const stored = async (id: string) => (await h.pool.query<{ n: number }>("SELECT count(*)::int n FROM item_image_assets WHERE id=$1", [id])).rows[0]!.n;
+  const permitted = async (systemId: string, id: string) => (await h.pool.query<{ n: number }>("SELECT count(*)::int n FROM system_image_permissions WHERE system_id=$1 AND asset_id=$2", [systemId, id])).rows[0]!.n;
+  const files = () => readdir(join(root, "items"));
+  async function request(method: "GET" | "PUT" | "POST" | "DELETE", url: string, payload?: object, cookie = h.users.gm.cookie) {
     return h.app.inject({ method, url, headers: { cookie }, ...(payload ? { payload } : {}) });
   }
   async function system() {
@@ -48,6 +51,58 @@ db("M2 system item image ownership and portable publication", () => {
     expect(changed.state.image.fileId).not.toBe(state.image.fileId);
     const pinned = await request("GET", `/system-versions/${version.versionId}/templates/sword/image/${state.image.fileId}`);
     expect(pinned.statusCode).toBe(200); expect(pinned.rawPayload).toEqual(read.rawPayload);
+    // Issue #102: the published version keeps the replaced art and its permission;
+    // replaced unpublished art is released with its permission and files.
+    expect(await stored(state.image.fileId)).toBe(1);
+    expect(await permitted(workspace.system.systemId, state.image.fileId)).toBe(1);
+    const third = await upload({ ...workspace, draft: { revision: changed.state.revision } }, "A bronze sword");
+    const copper = changed.state.image.fileId;
+    expect(await stored(copper)).toBe(0);
+    expect(await permitted(workspace.system.systemId, copper)).toBe(0);
+    expect(await files()).not.toContain(copper); expect(await files()).not.toContain(`${copper}.thumb.webp`);
+    const replayed = await request("PUT", changed.url, changed.payload);
+    expect(replayed.statusCode).toBe(409); expect(replayed.json().error.code).toBe("result_unavailable");
+    expect((await request("PUT", third.url, third.payload)).json()).toMatchObject({ revision: third.state.revision, image: third.state.image });
+    expect((await request("GET", `/system-versions/${version.versionId}/templates/sword/image/${state.image.fileId}`)).statusCode).toBe(200);
+  });
+  it("releases art a draft save or system deletion leaves unused, but not art a clone retains (issue #102)", async () => {
+    const first = await system(), { state } = await upload(first), art = state.image.fileId;
+    const published = await request("POST", `/systems/${first.system.systemId}/publish`, { expectedRevision: state.revision, semanticVersion: "1.0.0", releaseNotes: "", acknowledgeBreaking: true, idempotencyKey: randomUUID() });
+    expect(published.statusCode).toBe(200);
+    const cloned = await request("POST", "/systems", { source: { kind: "clone", versionId: published.json().version.versionId }, idempotencyKey: randomUUID() });
+    expect(cloned.statusCode).toBe(201); const copy = cloned.json().workspace;
+    // Deleting the source system and its version leaves the clone's permission.
+    expect((await request("DELETE", `/systems/${first.system.systemId}`)).statusCode).toBe(200);
+    expect(await stored(art)).toBe(1);
+    expect((await request("GET", `/systems/${copy.system.systemId}/templates/sword/image/${art}`)).statusCode).toBe(200);
+    // A clone draft save without the art drops its last retention.
+    const document = structuredClone(copy.draft.document);
+    delete document.templates.find((t: any) => t.id === "sword").image;
+    const saved = await request("PUT", `/systems/${copy.system.systemId}/draft`, { expectedRevision: copy.draft.revision, document });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(await stored(art)).toBe(0); expect(await permitted(copy.system.systemId, art)).toBe(0);
+    expect(await files()).not.toContain(art);
+    // Deleting a system releases its unpublished art.
+    const doomed = await system(), unpublished = (await upload(doomed)).state.image.fileId;
+    expect((await request("DELETE", `/systems/${doomed.system.systemId}`)).statusCode).toBe(200);
+    expect(await stored(unpublished)).toBe(0); expect(await files()).not.toContain(unpublished);
+  });
+  it("keeps replacing draft art at the item image quota (issue #102)", async () => {
+    const used = (await h.pool.query<{ n: number }>("SELECT count(*)::int n FROM item_image_assets WHERE created_by=$1", [h.users.gm.actorId])).rows[0]!.n;
+    const seeded = (await h.pool.query<{ id: string }>(`INSERT INTO item_image_assets(id,storage_key,created_by,media_type,width,height,size_bytes,thumbnail_bytes,checksum,thumbnail_checksum)
+      SELECT gen_random_uuid(),gen_random_uuid(),$1,'image/png',1,1,1,1,'seeded','seeded' FROM generate_series(1,$2) RETURNING id`, [h.users.gm.actorId, 254 - used])).rows.map(row => row.id);
+    try {
+      let workspace = await system();
+      for (let i = 0; i < 4; i++) {
+        const { state } = await upload(workspace, `Sword ${i}`);
+        workspace = { ...workspace, draft: { revision: state.revision } };
+      }
+      // The limit still applies to new art.
+      await upload(await system());
+      const full = await system();
+      const denied = await request("PUT", `/systems/${full.system.systemId}/templates/sword/image`, { expectedRevision: full.draft.revision, description: "Over the limit", contentType: "image/png", dataBase64: png, idempotencyKey: randomUUID() });
+      expect(denied.statusCode).toBe(413); expect(denied.json().error.code).toBe("too_large");
+    } finally { await h.pool.query("DELETE FROM item_image_assets WHERE id=ANY($1::uuid[])", [seeded]); }
   });
   it("clones and exports a complete bounded manifest, then rescans and imports local art", async () => {
     const workspace = await system(), { state } = await upload(workspace);

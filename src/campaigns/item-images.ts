@@ -4,7 +4,7 @@ import { hashInput } from "../systems/implementation/authoring/assess.js";
 import { ImageProcessingError, decodeImageBase64, type ImageContentType, type ImageScanner } from "../platform/image-processing.js";
 import { createClamScanner } from "../platform/image-scanner.js";
 import type { ImageAttachmentError, ImageAttachmentResult, ImageAttachmentState } from "../platform/image-attachment.js";
-import { discardPreparedItemImage, imageChecksum, insertPreparedItemImage, itemImageDescriptor, ItemImageMissing, loadItemImage, prepareItemImage, readItemImageBytes, type PreparedItemImage } from "../platform/item-image-storage.js";
+import { discardPreparedItemImage, imageChecksum, insertPreparedItemImage, itemImageDescriptor, ItemImageMissing, loadItemImage, prepareItemImage, readItemImageBytes, releaseItemImages, removeReleasedItemImages, type PreparedItemImage } from "../platform/item-image-storage.js";
 import { createCampaignPersistenceRepository } from "./persistence.js";
 import { createTemplateRepository } from "./templatePersistence.js";
 import { createProposalRepository } from "./proposalPersistence.js";
@@ -67,7 +67,7 @@ export function createCampaignItemImages(options: { pool: Pool; scanImage?: Imag
     return row.result_json;
   }
   async function change(ctx: RequestContext, command: Command, upload: Upload | null): Promise<ImageAttachmentResult<ImageAttachmentState>> {
-    let prepared: PreparedItemImage | undefined, committed = false;
+    let prepared: PreparedItemImage | undefined, committed = false, released: string[] = [];
     try {
       if (!Number.isSafeInteger(command.expectedRevision) || command.expectedRevision < (command.kind === "proposal" ? 0 : 1) || (command.kind === "proposal" && (!Number.isSafeInteger(command.expectedParentRevision) || command.expectedParentRevision! < 1)) || typeof command.idempotencyKey !== "string" || !command.idempotencyKey || command.idempotencyKey.length > 256) return deny("bad_request", "Expected revisions and an image request key are required.");
       const hash = hashInput({ operation: "campaign_item_image", ...command, ...(upload ? { description: upload.description, contentType: upload.contentType, checksum: imageChecksum(decodeImageBase64(upload.dataBase64)) } : { remove: true }) });
@@ -82,19 +82,26 @@ export function createCampaignItemImages(options: { pool: Pool; scanImage?: Imag
         if (image) await insertPreparedItemImage(client, image);
         const descriptor = image ? itemImageDescriptor(image.record, image.description) : null;
         let next: ImageAttachmentState;
+        const replaced = current.state.image?.fileId ?? null;
         if (current.template) {
           const updated = await catalog.update(client, current.template, current.template.content, ctx.actorId, descriptor);
           next = { revision: updated.revision, image: updated.image ?? null };
+          // Design 7.8: only the current revision is read or placed, so the
+          // superseded revisions stop retaining the replaced art. Placed copies
+          // keep their own pins.
+          if (replaced) await client.query("UPDATE campaign_item_template_revisions SET image_asset_id=NULL WHERE template_id=$1 AND content_revision<$2 AND image_asset_id=$3", [command.resourceId, updated.contentRevision, replaced]);
         } else {
           const revision = current.state.revision + 1;
           await client.query("INSERT INTO campaign_proposal_images(proposal_id,asset_id,description,revision) VALUES($1,$2,$3,$4) ON CONFLICT(proposal_id) DO UPDATE SET asset_id=EXCLUDED.asset_id,description=EXCLUDED.description,revision=EXCLUDED.revision", [command.resourceId, descriptor?.fileId ?? null, descriptor?.description ?? "", revision]);
           next = { revision, image: descriptor, parentRevision: current.proposal!.revision };
         }
+        released = await releaseItemImages(client, [replaced]);
         await campaigns.appendAudit(client, { campaignId: command.campaignId, actorId: ctx.actorId, kind: "item_image_changed", summary: "Campaign item artwork changed", requestId: ctx.requestId });
         await client.query("INSERT INTO item_image_receipts(actor_id,idempotency_key,input_hash,result_json,expires_at) VALUES($1,$2,$3,$4::jsonb,$5)", [ctx.actorId, command.idempotencyKey, hash, JSON.stringify(next), new Date(Date.now() + 30 * 86400000)]);
         return next;
       });
       committed = !!image && state.image?.fileId === image.record.id;
+      await removeReleasedItemImages(released);
       return { ok: true, value: state };
     } catch (cause) { return failure(cause); } finally { if (prepared && !committed) await discardPreparedItemImage(prepared); }
   }

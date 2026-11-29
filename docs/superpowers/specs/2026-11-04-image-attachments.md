@@ -35,7 +35,9 @@ their result, changed input rejects, stale revisions preserve the old image.
 Bound each owner/campaign to 100 MiB and 256 retained assets, counted atomically
 with parent writes. Published and placed copies pin safe asset identity and
 checksum. Retained copies are authorized through their new parent rather than
-the former campaign catalog. No referenced bytes may be removed. Orphans from
+the former campaign catalog. No referenced bytes may be removed; an asset that
+loses its last reference is released in that transaction and its files are
+removed after commit (issue #102, design 7.8). Orphans from
 crashes may be cleaned only after proving absence from all current and retained
 references; conservative retention is preferable to deletion.
 

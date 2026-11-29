@@ -347,6 +347,8 @@ CREATE TABLE character_portraits (
   description text NOT NULL DEFAULT '' CHECK (length(description) <= 500),
   revision integer NOT NULL CHECK (revision >= 1)
 );
+-- Design 7.8: replace/remove releases an asset after its last link is gone.
+CREATE INDEX character_portraits_asset_idx ON character_portraits(asset_id);
 CREATE TABLE character_image_receipts (
   actor_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   idempotency_key text NOT NULL,
@@ -380,6 +382,10 @@ CREATE TABLE system_image_permissions (
   asset_id uuid NOT NULL REFERENCES item_image_assets(id) ON DELETE RESTRICT,
   PRIMARY KEY(system_id,asset_id)
 );
+-- Design 7.8: item art is released only when none of the referencing rows
+-- below (permissions, entry pins/overrides, current template revisions,
+-- proposals) points at it; these indexes back that check and the RESTRICT FKs.
+CREATE INDEX system_image_permissions_asset_idx ON system_image_permissions(asset_id);
 CREATE TABLE item_image_receipts (
   actor_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   idempotency_key text NOT NULL,
@@ -399,6 +405,8 @@ CREATE TABLE character_entry_images (
   revision integer NOT NULL CHECK (revision>=0),
   PRIMARY KEY(character_id,entry_id)
 );
+CREATE INDEX character_entry_images_pinned_idx ON character_entry_images(pinned_asset_id);
+CREATE INDEX character_entry_images_asset_idx ON character_entry_images(asset_id);
 
 CREATE TABLE character_command_executions (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -779,6 +787,9 @@ CREATE TABLE campaign_item_template_revisions (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY(template_id,content_revision)
 );
+-- Design 7.8: an image change clears the superseded revisions' link to the
+-- replaced art (only the current revision is read or placed).
+CREATE INDEX campaign_item_template_revisions_image_idx ON campaign_item_template_revisions(image_asset_id);
 -- Resolve the current-content reference after both sides of the cycle exist.
 ALTER TABLE campaign_item_templates ADD CONSTRAINT campaign_template_current_content_fk
   FOREIGN KEY(id,content_revision) REFERENCES campaign_item_template_revisions(template_id,content_revision)
@@ -816,6 +827,7 @@ CREATE TABLE campaign_proposal_images (
   description text NOT NULL DEFAULT '' CHECK (length(description)<=500),
   revision integer NOT NULL CHECK (revision>=1)
 );
+CREATE INDEX campaign_proposal_images_asset_idx ON campaign_proposal_images(asset_id);
 CREATE FUNCTION guard_campaign_proposal_image() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE parent_id uuid;
 BEGIN

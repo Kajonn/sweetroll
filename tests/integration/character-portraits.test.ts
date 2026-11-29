@@ -53,6 +53,33 @@ describeDB("M1 character portraits", () => {
     description: "A blue-cloaked explorer",
     idempotencyKey: randomUUID(),
   });
+  const stored = async (id: string) =>
+    (
+      await h.pool.query<{ n: number }>(
+        "SELECT count(*)::int n FROM character_image_assets WHERE id=$1",
+        [id],
+      )
+    ).rows[0]!.n;
+  const portraitFiles = () => readdir(join(dir, "portraits"));
+  /** The quota query: assets the uploader created or the campaign holds. */
+  const usage = async (actorId: string, campaignId: string | null) =>
+    (
+      await h.pool.query<{ n: number }>(
+        "SELECT count(*)::int n FROM character_image_assets WHERE created_by=$1 OR ($2::uuid IS NOT NULL AND campaign_id=$2)",
+        [actorId, campaignId],
+      )
+    ).rows[0]!.n;
+  /** Fills a quota with stored rows instead of uploading hundreds of images. */
+  const seed = async (actorId: string, campaignId: string | null, count: number) =>
+    (
+      await h.pool.query<{ id: string }>(
+        `INSERT INTO character_image_assets(id,created_by,campaign_id,storage_key,media_type,width,height,size_bytes,thumbnail_bytes,checksum,thumbnail_checksum)
+         SELECT gen_random_uuid(),$1,$2,gen_random_uuid(),'image/png',1,1,1,1,'seeded','seeded' FROM generate_series(1,$3) RETURNING id`,
+        [actorId, campaignId, count],
+      )
+    ).rows.map((row) => row.id);
+  const unseed = (ids: string[]) =>
+    h.pool.query("DELETE FROM character_image_assets WHERE id=ANY($1::uuid[])", [ids]);
   it("uploads, replays, replaces and removes independently of rules state", async () => {
     const ch = await character(),
       input = body(ch.characterId, ch.revision);
@@ -198,6 +225,17 @@ describeDB("M1 character portraits", () => {
       [added.value.portrait.fileId],
     );
     expect(assets.rows[0].count).toBe(1);
+    // Issue #102: the asset goes with its last link, the copy's.
+    expect(
+      await h.characters.removePortrait(ctxFor(h.users.player), {
+        characterId: copy.value.characterId,
+        expectedCharacterRevision: copy.value.revision,
+        expectedPortraitRevision: 1,
+        idempotencyKey: randomUUID(),
+      }),
+    ).toMatchObject({ ok: true, value: { revision: 2, portrait: null } });
+    expect(await stored(added.value.portrait.fileId)).toBe(0);
+    expect(await portraitFiles()).not.toContain(added.value.portrait.fileId);
   });
   it("serves bounded private portrait HTTP workflows without caching", async () => {
     const ch = await character(),
@@ -509,5 +547,161 @@ describeDB("M1 character portraits", () => {
         body(ch.characterId, ch.revision + 2, 1),
       ),
     ).toMatchObject({ ok: true });
+  });
+  it("releases replaced and removed portraits and replays only the latest result (issue #102)", async () => {
+    const ch = await character(),
+      ctx = ctxFor(h.users.player);
+    const firstInput = body(ch.characterId, ch.revision);
+    const first = await h.characters.setPortrait(ctx, firstInput);
+    if (!first.ok || !first.value.portrait) throw new Error("Upload failed");
+    const a = first.value.portrait.fileId;
+    expect(await portraitFiles()).toEqual(
+      expect.arrayContaining([a, `${a}.thumb.webp`]),
+    );
+    const secondInput = {
+      ...body(ch.characterId, ch.revision, 1),
+      description: "A new explorer",
+    };
+    const second = await h.characters.setPortrait(ctx, secondInput);
+    if (!second.ok || !second.value.portrait) throw new Error("Replace failed");
+    const b = second.value.portrait.fileId;
+    expect(await stored(a)).toBe(0);
+    const files = await portraitFiles();
+    expect(files).not.toContain(a);
+    expect(files).not.toContain(`${a}.thumb.webp`);
+    expect(files).toEqual(expect.arrayContaining([b, `${b}.thumb.webp`]));
+    // The released upload's receipt can no longer match the portrait; the
+    // latest receipt replays and its bytes are still served.
+    expect(await h.characters.setPortrait(ctx, firstInput)).toMatchObject({
+      ok: false,
+      error: { code: "result_unavailable", latestRevision: 2 },
+    });
+    expect(await h.characters.setPortrait(ctx, secondInput)).toEqual(second);
+    expect(
+      await h.characters.openPortraitImage(ctx, {
+        characterId: ch.characterId,
+        fileId: b,
+        thumbnail: true,
+      }),
+    ).toMatchObject({ ok: true });
+    const removeInput = {
+      characterId: ch.characterId,
+      expectedCharacterRevision: ch.revision,
+      expectedPortraitRevision: 2,
+      idempotencyKey: randomUUID(),
+    };
+    const removed = await h.characters.removePortrait(ctx, removeInput);
+    expect(removed).toEqual({ ok: true, value: { revision: 3, portrait: null } });
+    expect(await stored(b)).toBe(0);
+    expect(await portraitFiles()).not.toContain(b);
+    expect(await h.characters.removePortrait(ctx, removeInput)).toEqual(removed);
+  });
+  it("keeps replacing at the quota because only retained portraits count (issue #102)", async () => {
+    const ch = await character(),
+      ctx = ctxFor(h.users.player);
+    const seeded = await seed(
+      h.users.player.actorId,
+      null,
+      254 - (await usage(h.users.player.actorId, null)),
+    );
+    try {
+      let revision = 0,
+        previous: string | null = null;
+      for (let i = 0; i < 4; i++) {
+        const replaced = await h.characters.setPortrait(
+          ctx,
+          body(ch.characterId, ch.revision, revision),
+        );
+        if (!replaced.ok || !replaced.value.portrait)
+          throw new Error(JSON.stringify(replaced));
+        if (previous) expect(await stored(previous)).toBe(0);
+        revision = replaced.value.revision;
+        previous = replaced.value.portrait.fileId;
+      }
+      expect(await usage(h.users.player.actorId, null)).toBe(255);
+      // New images still meet the limit.
+      const next = await character();
+      expect(
+        await h.characters.setPortrait(ctx, body(next.characterId, next.revision)),
+      ).toMatchObject({ ok: true });
+      const full = await character();
+      expect(
+        await h.characters.setPortrait(ctx, body(full.characterId, full.revision)),
+      ).toMatchObject({ ok: false, error: { code: "too_large" } });
+    } finally {
+      await unseed(seeded);
+    }
+  });
+  it("does not lock a campaign out because a member replaced portraits (issue #102)", async () => {
+    const created = await h.campaigns.create(ctxFor(h.users.gm), {
+      systemVersionId: h.versionId,
+      title: "Shared portrait quota",
+      description: "",
+      idempotencyKey: randomUUID(),
+    });
+    if (!created.ok) throw new Error("Campaign failed");
+    const campaignId = created.value.campaignId;
+    for (const user of [h.users.player, h.users.other])
+      await h.pool.query(
+        "INSERT INTO campaign_members(campaign_id,user_id,role,status,generation) VALUES ($1,$2,'player','active',1)",
+        [campaignId, user.actorId],
+      );
+    const attach = async (user: typeof h.users.player) => {
+      const made = await h.characters.create(ctxFor(user), {
+        name: "Campaign hero",
+        systemVersionId: h.versionId,
+        entityDefinitionId: "character",
+        idempotencyKey: randomUUID(),
+      });
+      if (!made.ok) throw new Error(JSON.stringify(made.error));
+      const campaign = await h.campaigns.open(ctxFor(h.users.gm), { campaignId });
+      if (!campaign.ok) throw new Error("Campaign unavailable");
+      const adopted = await h.campaigns.adoptCampaignCharacter(ctxFor(user), {
+        campaignId,
+        characterId: made.value.characterId,
+        expectedCampaignRevision: campaign.value.revision,
+        expectedCharacterRevision: made.value.revision,
+        acknowledgedDisclosure: true,
+        idempotencyKey: randomUUID(),
+      });
+      if (!adopted.ok) throw new Error(JSON.stringify(adopted.error));
+      const opened = await h.characters.open(ctxFor(user), made.value.characterId);
+      if (!opened.ok) throw new Error("Character unavailable");
+      return opened.value;
+    };
+    const mine = await attach(h.users.player),
+      theirs = await attach(h.users.other);
+    // Fill the campaign's shared count to one below the limit for both the GM
+    // (who replaces art on a member's character) and the other player.
+    const seeded = await seed(
+      h.users.gm.actorId,
+      campaignId,
+      254 -
+        Math.max(
+          await usage(h.users.gm.actorId, campaignId),
+          await usage(h.users.other.actorId, campaignId),
+        ),
+    );
+    try {
+      let revision = 0;
+      for (let i = 0; i < 4; i++) {
+        const replaced = await h.characters.setPortrait(
+          ctxFor(h.users.gm),
+          body(mine.characterId, mine.revision, revision),
+        );
+        if (!replaced.ok) throw new Error(JSON.stringify(replaced.error));
+        revision = replaced.value.revision;
+      }
+      // Without release the four uploads would leave the campaign above 256.
+      expect(await usage(h.users.other.actorId, campaignId)).toBeLessThan(256);
+      expect(
+        await h.characters.setPortrait(
+          ctxFor(h.users.other),
+          body(theirs.characterId, theirs.revision),
+        ),
+      ).toMatchObject({ ok: true, value: { revision: 1 } });
+    } finally {
+      await unseed(seeded);
+    }
   });
 });

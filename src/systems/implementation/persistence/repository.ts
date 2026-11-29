@@ -2,8 +2,8 @@ import { d20Package, pbta2d6Package, d6SuccessPoolPackage } from "../package/fix
 import { compareExtensionPackages, comparePackages, type CompatibilityFinding } from "../package/compatibility.js";
 import type { ExtensionPackageV1, SystemPackageV1 } from "../package/schema/index.js";
 import type { Pool, PoolClient } from "pg";
-import { saveSystemImages } from "./image-references.js";
-import type { PreparedItemImage } from "../../../platform/item-image-storage.js";
+import { releaseSystemImages, saveSystemImages, systemImageIds } from "./image-references.js";
+import { releaseItemImages, removeReleasedItemImages, type PreparedItemImage } from "../../../platform/item-image-storage.js";
 import type { SystemDocumentV1 } from "../package/schema/index.js";
 
 export type SystemId = string;
@@ -613,19 +613,33 @@ export function createSystemPersistenceRepository(pool: Pool): SystemPersistence
     },
 
     async deleteOwnedSystem(systemId, ownerId) {
+      let released: string[];
       try {
-        const result = await pool.query(
-          `DELETE FROM systems
-            WHERE id = $1 AND owner_id = $2`,
-          [systemId, ownerId],
-        );
-        return (result.rowCount ?? 0) > 0 ? { ok: true } : { ok: false, code: "not_found" };
+        released = await inTransaction(pool, async (client) => {
+          // Design 7.8: the cascade drops this system's art permissions;
+          // release the art nothing else retains, and its files after commit.
+          await client.query("SELECT 1 FROM systems WHERE id = $1 AND owner_id = $2 FOR UPDATE", [systemId, ownerId]);
+          const art = await client.query<{ asset_id: string }>(
+            "SELECT asset_id FROM system_image_permissions WHERE system_id = $1",
+            [systemId],
+          );
+          const result = await client.query(
+            `DELETE FROM systems
+              WHERE id = $1 AND owner_id = $2`,
+            [systemId, ownerId],
+          );
+          if ((result.rowCount ?? 0) === 0) throw new SystemNotFound();
+          return releaseItemImages(client, art.rows.map((row) => row.asset_id));
+        });
       } catch (error) {
+        if (error instanceof SystemNotFound) return { ok: false, code: "not_found" };
         if ((error as { code?: string }).code === "23503") {
           return { ok: false, code: "referenced" };
         }
         throw error;
       }
+      await removeReleasedItemImages(released);
+      return { ok: true };
     },
 
     async listExtensionsPage(actorId, baseSystemId, page) {
@@ -886,9 +900,13 @@ function transactionMethods(connection: Pool | PoolClient): ReceiptTransaction {
       return toAuditRecord(requireRow(result.rows[0], "appendAudit"));
     },
     async saveDraft(input) {
-      return "release" in connection
-        ? saveDraft(connection, input)
-        : inTransaction(connection, (client) => saveDraft(client, input));
+      // Design 7.8: art a save stops using is released in its transaction and
+      // its files are removed after commit. Inside a caller's transaction only
+      // new drafts are saved, and they release nothing.
+      if ("release" in connection) return (await saveDraft(connection, input)).saved;
+      const { saved, released } = await inTransaction(connection, (client) => saveDraft(client, input));
+      await removeReleasedItemImages(released);
+      return saved;
     },
     async publishVersion(input) {
       return "release" in connection
@@ -897,6 +915,8 @@ function transactionMethods(connection: Pool | PoolClient): ReceiptTransaction {
     },
   };
 }
+
+class SystemNotFound extends Error {}
 
 async function inTransaction<T>(pool: Pool, execute: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
@@ -932,7 +952,7 @@ async function loadReceipt(
   return row === undefined ? null : toReceipt(row);
 }
 
-async function saveDraft(client: PoolClient, input: SaveDraftInput): Promise<DraftSaveResult> {
+async function saveDraft(client: PoolClient, input: SaveDraftInput): Promise<{ saved: DraftSaveResult; released: string[] }> {
   const candidateName = (input.document as { metadata?: { name?: unknown } } | null)?.metadata?.name;
   const draftName = typeof candidateName === "string" && candidateName.trim() !== "" ? candidateName : null;
   // Image changes and ordinary saves share the system-before-draft lock order.
@@ -947,7 +967,7 @@ async function saveDraft(client: PoolClient, input: SaveDraftInput): Promise<Dra
   const row = existing.rows[0];
   if (row === undefined) {
     if (input.expectedRevision !== null) {
-      return { ok: false, code: "stale_revision", latestRevision: null };
+      return { saved: { ok: false, code: "stale_revision", latestRevision: null }, released: [] };
     }
     await saveSystemImages(client, input.systemId, input.document as SystemDocumentV1, input.newImages, input.retainedImageIds);
     const inserted = await client.query<DraftRow>(
@@ -966,10 +986,10 @@ async function saveDraft(client: PoolClient, input: SaveDraftInput): Promise<Dra
        VALUES ($1, $2, $3, $4, $5)`,
       [input.systemId, input.updatedBy, "draft_saved", `Draft revision ${draft.revision} saved`, input.requestId],
     );
-    return { ok: true, draft };
+    return { saved: { ok: true, draft }, released: [] };
   }
   if (row.revision !== input.expectedRevision) {
-    return { ok: false, code: "stale_revision", latestRevision: row.revision };
+    return { saved: { ok: false, code: "stale_revision", latestRevision: row.revision }, released: [] };
   }
   await saveSystemImages(client, input.systemId, input.document as SystemDocumentV1, input.newImages, input.retainedImageIds);
   const updated = await client.query<DraftRow>(
@@ -982,6 +1002,8 @@ async function saveDraft(client: PoolClient, input: SaveDraftInput): Promise<Dra
       input.baseVersionId !== undefined, input.baseVersionId ?? null],
   );
   const draft = toDraftRecord(requireRow(updated.rows[0], "saveDraft"));
+  const kept = systemImageIds(input.document);
+  const released = await releaseSystemImages(client, input.systemId, [...systemImageIds(row.document_json)].filter((id) => !kept.has(id)));
   if (draftName !== null) {
     await client.query(`UPDATE systems SET name = $2, updated_at = now() WHERE id = $1`,
       [input.systemId, draftName]);
@@ -991,7 +1013,7 @@ async function saveDraft(client: PoolClient, input: SaveDraftInput): Promise<Dra
      VALUES ($1, $2, $3, $4, $5)`,
     [input.systemId, input.updatedBy, "draft_saved", `Draft revision ${draft.revision} saved`, input.requestId],
   );
-  return { ok: true, draft };
+  return { saved: { ok: true, draft }, released };
 }
 
 async function recordReceipt(client: PoolClient, input: RecordReceiptInput): Promise<RecordReceiptResult> {

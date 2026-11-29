@@ -1,3 +1,4 @@
+import { withTransaction } from "../platform/transactions.js";
 import { authorizeCharacterImage, type CharacterImageAuthority as Authority } from "./image-authority.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
@@ -126,18 +127,7 @@ export function createCharacterImages(options: {
     write: boolean,
     work: (client: PoolClient) => Promise<T>,
   ): Promise<T> {
-    const client = await pool.connect();
-    try {
-      await client.query(write ? "BEGIN" : "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-      const value = await work(client);
-      await client.query("COMMIT");
-      return value;
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+    return withTransaction(pool, work, write ? {} : { isolation: "repeatable read", readOnly: true });
   }
   async function authority(client: PoolClient, actorId: string, location: PortraitLocation, lock: boolean): Promise<Authority> {
     const result = await authorizeCharacterImage(client, actorId, location.characterId, lock, location.standaloneOnly);

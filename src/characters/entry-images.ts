@@ -1,3 +1,4 @@
+import { withTransaction } from "../platform/transactions.js";
 import type { Pool, PoolClient } from "pg";
 import type { RequestContext } from "../systems/authoring.js";
 import type { RuntimeStateV1 } from "../systems/runtime.js";
@@ -31,9 +32,7 @@ export function createCharacterEntryImages(options: { pool: Pool; scanImage?: Im
     return { ok: false, error: unexpectedFailure(cause, "The entry image could not be loaded or saved. Try again later.") };
   }
   async function transaction<T>(write: boolean, work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await pool.connect();
-    try { await client.query(write ? "BEGIN" : "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY"); const value = await work(client); await client.query("COMMIT"); return value; }
-    catch (cause) { await client.query("ROLLBACK"); throw cause; } finally { client.release(); }
+    return withTransaction(pool, work, write ? {} : { isolation: "repeatable read", readOnly: true });
   }
   async function current(client: PoolClient, loc: Location): Promise<{ state: ImageAttachmentState; asset: ItemImageRecord | null }> {
     const row = (await client.query<{ state_json: RuntimeStateV1 }>("SELECT state_json FROM characters WHERE id=$1", [loc.characterId])).rows[0];

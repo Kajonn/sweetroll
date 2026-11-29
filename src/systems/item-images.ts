@@ -1,3 +1,4 @@
+import { withTransaction } from "../platform/transactions.js";
 import type { Pool, PoolClient } from "pg";
 import type { RequestContext } from "./authoring.js";
 import type { SystemDocumentV1, SystemPackageV1 } from "./implementation/package/schema/index.js";
@@ -32,9 +33,7 @@ export function createSystemItemImages(options: { pool: Pool; scanImage?: ImageS
     return { ok: false, error: unexpectedFailure(cause, "The image could not be loaded or saved. Try again later.") };
   };
   async function transaction<T>(write: boolean, work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await pool.connect();
-    try { await client.query(write ? "BEGIN" : "BEGIN READ ONLY"); const value = await work(client); await client.query("COMMIT"); return value; }
-    catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
+    return withTransaction(pool, work, { readOnly: !write });
   }
   async function draft(client: PoolClient, ctx: RequestContext, input: SystemItemImageLocation, write = false) {
     const system = (await client.query<{ owner_id: string | null; lifecycle: string }>(`SELECT owner_id,lifecycle FROM systems WHERE id=$1${write ? " FOR UPDATE" : ""}`, [input.systemId])).rows[0];

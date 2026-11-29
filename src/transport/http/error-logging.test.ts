@@ -5,9 +5,12 @@ import cookie from "@fastify/cookie";
 import Fastify, { type FastifyPluginAsync, type FastifyPluginCallback } from "fastify";
 import type { Pool } from "pg";
 import pino from "pino";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import type { Campaigns } from "../../campaigns/index.js";
+import { createCampaignsModule, type Campaigns } from "../../campaigns/index.js";
+import type { CampaignPlacement } from "../../characters/campaignPlacement.js";
+import { loadCampaignLimits } from "../../platform/config.js";
+import type { ErrorReporter } from "../../platform/error-reporting.js";
 import type { Characters } from "../../characters/index.js";
 import type { AuthContext, Identity } from "../../identity/index.js";
 import { serializeError } from "../../platform/logging.js";
@@ -107,5 +110,34 @@ describe("HTTP 5xx logging", () => {
     await expectLoggedFailure(await build(api, publicApiPrefix), {
       url: "/api/v1/systems", headers: { authorization: "Bearer test-token" },
     });
+  });
+});
+
+describe("scene library pool failures", () => {
+  // Issue #100 review: the listing checked a client out before its try, so a
+  // pool timeout escaped the reporter and answered 500.
+  it.each([
+    ["scenes", "/scenes"],
+    ["scene images", "/images"],
+  ])("answers 503 and reports the request ID when the %s list cannot check out a connection", async (_name, suffix) => {
+    const reportError = vi.fn<ErrorReporter>();
+    const timeout = new Error("timeout exceeded when trying to connect");
+    const pool = { connect: async () => { throw timeout; }, query: async () => { throw timeout; } } as unknown as Pool;
+    const campaigns = createCampaignsModule({
+      pool, limits: loadCampaignLimits({}), charactersPlacement: {} as CampaignPlacement, reportError,
+    });
+    const routes = buildCampaignsRoutes({ campaigns, identity, characters: {} as Characters, runtime: {} as SystemRuntime });
+    const built = await build(routes);
+    try {
+      const response = await built.app.inject({ method: "GET", url: `/campaigns/${randomUUID()}${suffix}`, ...browser });
+      expect(response.statusCode, response.body).toBe(503);
+      const body = response.json() as { requestId: string; error: { code: string } };
+      expect(body.error.code).toBe("temporarily_unavailable");
+      expect(reportError).toHaveBeenCalledTimes(1);
+      expect(reportError.mock.calls[0]?.[0]).toBe(timeout);
+      expect(reportError.mock.calls[0]?.[1]).toMatchObject({ requestId: body.requestId });
+    } finally {
+      await built.app.close();
+    }
   });
 });

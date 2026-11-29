@@ -1,3 +1,4 @@
+import { withTransaction } from "../platform/transactions.js";
 import type { Pool, PoolClient } from "pg";
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
@@ -43,9 +44,7 @@ export function createCampaignItemImages(options: { pool: Pool; scanImage?: Imag
     return { ok: false, error: unexpectedFailure(cause, "The image could not be loaded or saved. Try again later.") };
   }
   async function transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await pool.connect();
-    try { await client.query("BEGIN"); const value = await work(client); await client.query("COMMIT"); return value; }
-    catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
+    return withTransaction(pool, work);
   }
   async function parent(client: PoolClient, ctx: RequestContext, loc: Location) {
     const campaign = await campaigns.lockCampaign(client, loc.campaignId);

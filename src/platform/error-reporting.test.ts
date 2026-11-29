@@ -57,6 +57,8 @@ describe("isDatabaseUnavailable", () => {
     ["crash shutdown", withCode("terminating connection due to crash", "57P02")],
     ["cannot connect now", withCode("the database system is starting up", "57P03")],
     ["too many connections", withCode("sorry, too many clients already", "53300")],
+    ["statement timeout", withCode("canceling statement due to statement timeout", "57014")],
+    ["lock timeout", withCode("canceling statement due to lock timeout", "55P03")],
     ["refused socket", withCode("connect ECONNREFUSED 127.0.0.1:5432", "ECONNREFUSED")],
     ["wrapped cause", new Error("load failed", { cause: withCode("reset", "ECONNRESET") })],
     ["aggregate", Object.assign(new AggregateError([withCode("refused", "ECONNREFUSED")], "all failed"))],
@@ -70,7 +72,6 @@ describe("isDatabaseUnavailable", () => {
 
   it.each([
     ["unique violation", withCode("duplicate key value", "23505")],
-    ["statement timeout", withCode("canceling statement due to statement timeout", "57014")],
     ["file error", withCode("no such file", "ENOENT")],
     ["programmer error", new TypeError("Cannot read properties of undefined")],
     ["non-error value", "boom"],
@@ -146,6 +147,24 @@ describe("module failure reporting", () => {
     const result = await characters.list(ctx, { limit: 10, cursor: null });
     expect(result).toEqual({ ok: false, error: { code: "internal", message: "An internal error occurred." } });
     expect(reportError).toHaveBeenCalledWith(failure, { operation: "characters.list", requestId: ctx.requestId });
+  });
+
+  it("reports a package-load failure in a Characters read with the request ID", async () => {
+    // Issue #100 review: the module's own package loader turned this into
+    // `internal` without reporting it.
+    const reportError = vi.fn<ErrorReporter>();
+    const timeout = withCode("canceling statement due to statement timeout", "57014");
+    const versionId = randomUUID();
+    const characters = createCharactersModule({
+      pool: failingPool(timeout), runtime, listAuthorizedVersions: unused, reportError,
+      authorizeVersionUse: async () => ({ ok: true, value: { versionId } }) as never,
+    });
+    const result = await characters.readReferenceData(ctx, { versionId });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "temporarily_unavailable", message: "A temporary infrastructure failure occurred." },
+    });
+    expect(reportError).toHaveBeenCalledWith(timeout, { operation: "characters.readReferenceData", requestId: ctx.requestId });
   });
 
   it("maps a lost Campaigns database connection to temporarily_unavailable", async () => {

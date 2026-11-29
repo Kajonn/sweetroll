@@ -8,7 +8,7 @@ import {
   type VersionChangeReport,
 } from "../systems/templates.js";
 import type { VersionChangeBlocker } from "../systems/implementation/runtime/version-change.js";
-import type { EffectivePackageLoader } from "../systems/implementation/runtime/composition-loader.js";
+import { throwUnexpectedLoadFailure, type EffectivePackageLoader } from "../systems/implementation/runtime/composition-loader.js";
 import { canonicalComposition, sameComposition, type Composition, type ExtensionRef, type RuntimeStateV1 } from "../systems/runtime.js";
 import { compositionActivityKind, type CompositionChange } from "../systems/composition-change.js";
 import type { CampaignTemplateView, TemplateContent } from "./templates.js";
@@ -144,11 +144,11 @@ export async function planCampaignVersionChange(
   },
 ): Promise<CampaignVersionPlan | { problem: string } | null> {
   const { campaign, current, target, change, direction } = input;
-  const fromEffective = await input.loadEffective(current.systemVersionId, current.extensions, client);
+  const fromEffective = throwUnexpectedLoadFailure(await input.loadEffective(current.systemVersionId, current.extensions, client));
   if (!fromEffective.ok) return null;
   // A target that does not fit (an extension built for another system, or
   // that no longer validates against the base) is reported, not an error.
-  const toEffective = await input.loadEffective(target.systemVersionId, target.extensions, client);
+  const toEffective = throwUnexpectedLoadFailure(await input.loadEffective(target.systemVersionId, target.extensions, client));
   if (!toEffective.ok) return toEffective.error.code === "internal" ? null : { problem: toEffective.error.message };
   const from = fromEffective.value;
   const to = toEffective.value;

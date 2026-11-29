@@ -25,7 +25,12 @@ import {
 export type CompositionLoadError =
   | { code: "not_found"; message: string }
   | { code: "invalid_package"; message: string; versionId?: string }
-  | { code: "internal"; message: string };
+  | {
+      code: "internal";
+      message: string;
+      /** The unexpected exception behind the failure, for callers that report it with their request context. */
+      cause?: unknown;
+    };
 
 export type CompositionLoadResult =
   | { ok: true; value: SystemPackageV1 }
@@ -89,9 +94,21 @@ export function createEffectivePackageLoader(input: {
         return { ok: false, error: { code: "invalid_package", message: "Published package is corrupt.", versionId: error.versionId } };
       }
       reportError(error, { operation: "runtime.loadPackage" });
-      return { ok: false, error: { code: "internal", message: "Package loading failed." } };
+      return { ok: false, error: { code: "internal", message: "Package loading failed.", cause: error } };
     }
   };
+}
+
+/**
+ * For callers inside their own module error handling (design 11.4): rethrows
+ * the exception behind an unexpected `internal` load failure, so the caller
+ * reports it with its request ID and maps it like any other unexpected
+ * failure instead of treating it as a missing or unfit composition. Every
+ * other result is returned unchanged.
+ */
+export function throwUnexpectedLoadFailure(result: CompositionLoadResult): CompositionLoadResult {
+  if (!result.ok && result.error.code === "internal" && result.error.cause !== undefined) throw result.error.cause;
+  return result;
 }
 
 function compositionKey(base: SystemPackageV1, extensions: readonly ExtensionPackageV1[]): string {

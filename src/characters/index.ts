@@ -40,7 +40,7 @@ import {
 } from "../systems/composition-change.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
 import { templateKey, validateEntryForSlot } from "../systems/implementation/runtime/entries.js";
-import { createEffectivePackageLoader } from "../systems/implementation/runtime/composition-loader.js";
+import { createEffectivePackageLoader, throwUnexpectedLoadFailure } from "../systems/implementation/runtime/composition-loader.js";
 import { unqualifiedId } from "../systems/implementation/rules/compose.js";
 import {
   createPostgresPublishedExtensionLoader,
@@ -1185,7 +1185,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
     replayExpiresAt: Date,
     resultScope: StoredResultScope,
   ): Promise<{ ok: true; value: SystemPackageV1 } | { ok: false; error: CharacterError }> {
-    const loaded = await loadEffective(source.systemVersionId, source.extensions);
+    const loaded = throwUnexpectedLoadFailure(await loadEffective(source.systemVersionId, source.extensions));
     if (loaded.ok) return loaded;
     if (loaded.error.code === "invalid_package") {
       const mapped = mapRuntimeError({
@@ -1903,7 +1903,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
         for (const choice of choices.value.available) {
           const ref = { extensionId: choice.extensionId, versionId: choice.version.versionId };
           // Only extensions that validate against this base version are offered.
-          if (!(await loadEffective(authorized.value.versionId, [ref])).ok) continue;
+          if (!throwUnexpectedLoadFailure(await loadEffective(authorized.value.versionId, [ref])).ok) continue;
           extensions.push({ ...ref, name: choice.name, semanticVersion: choice.version.semanticVersion });
         }
         return { ok: true, value: { ...described.value, extensions } };
@@ -2743,7 +2743,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           versionId = record.systemVersionId;
           extensions = record.extensions;
         }
-        const loaded = await loadEffective(versionId, extensions);
+        const loaded = throwUnexpectedLoadFailure(await loadEffective(versionId, extensions));
         if (!loaded.ok) {
           return loaded.error.code === "invalid_package"
             ? { ok: false, error: mapRuntimeError({ code: "invalid_package", message: "Published package runtime references are invalid." }) }
@@ -2773,7 +2773,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           if (attached === null) return { ok: false, error: errors.not_found() };
           record = attached.auth.record;
         }
-        const loaded = await loadEffective(record.systemVersionId, record.extensions);
+        const loaded = throwUnexpectedLoadFailure(await loadEffective(record.systemVersionId, record.extensions));
         if (!loaded.ok) {
           return loaded.error.code === "invalid_package"
             ? { ok: false, error: mapRuntimeError({ code: "invalid_package", message: "Published package runtime references are invalid." }) }
@@ -2815,7 +2815,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           record = attached.auth.record;
         }
         // Read path: no execution was claimed, so nothing is finalized.
-        const loaded = await loadEffective(record.systemVersionId, record.extensions);
+        const loaded = throwUnexpectedLoadFailure(await loadEffective(record.systemVersionId, record.extensions));
         if (!loaded.ok) {
           return loaded.error.code === "invalid_package"
             ? { ok: false, error: mapRuntimeError({ code: "invalid_package", message: "Published package runtime references are invalid." }) }

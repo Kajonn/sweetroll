@@ -22,12 +22,20 @@ export function resolveMediaRoot(): string {
  * own reference check comes first; a RESTRICT foreign-key violation (for
  * example a reference committed concurrently) keeps the asset and leaves the
  * caller's transaction usable. Returns the released storage key, if any.
+ *
+ * Call it after the caller removed its own link, in a READ COMMITTED
+ * transaction. Release checks of one asset are serialized by a transaction
+ * advisory lock: two transactions that each drop one of the last two links
+ * would otherwise both still see the other's uncommitted link and both keep
+ * the asset. The second waits until the first commits, and its DELETE then
+ * takes a fresh snapshot that sees the committed removal.
  */
 export async function deleteUnreferencedAsset(
   client: PoolClient,
   sql: string,
   id: string,
 ): Promise<string | null> {
+  await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`image-asset-release:${id}`]);
   await client.query("SAVEPOINT release_image_asset");
   try {
     const row = (await client.query<{ storage_key: string }>(sql, [id])).rows[0];

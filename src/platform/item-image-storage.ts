@@ -61,7 +61,10 @@ const RELEASE_ITEM_IMAGE = `DELETE FROM item_image_assets a WHERE a.id=$1
  */
 export async function releaseItemImages(client: PoolClient, candidates: Iterable<string | null | undefined>): Promise<string[]> {
   const released: string[] = [];
-  for (const id of new Set([...candidates].filter((value): value is string => typeof value === "string"))) {
+  // Sorted, so transactions releasing several of the same assets take their
+  // per-asset release locks in one order and cannot deadlock.
+  const ids = [...new Set([...candidates].filter((value): value is string => typeof value === "string"))].sort();
+  for (const id of ids) {
     const key = await deleteUnreferencedAsset(client, RELEASE_ITEM_IMAGE, id);
     if (key) released.push(key);
   }

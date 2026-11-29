@@ -237,6 +237,52 @@ describeDB("M1 character portraits", () => {
     expect(await stored(added.value.portrait.fileId)).toBe(0);
     expect(await portraitFiles()).not.toContain(added.value.portrait.fileId);
   });
+  it("releases a shared portrait when both last links are removed in overlapping transactions", async () => {
+    const ch = await character();
+    const added = await h.characters.setPortrait(ctxFor(h.users.player), body(ch.characterId, ch.revision));
+    if (!added.ok || !added.value.portrait) throw new Error("Upload failed");
+    const fileId = added.value.portrait.fileId;
+    const copy = await h.characters.duplicate(ctxFor(h.users.player), { characterId: ch.characterId, idempotencyKey: randomUUID() });
+    if (!copy.ok) throw new Error(JSON.stringify(copy.error));
+
+    // Hold the asset's release lock so both removals have dropped their own
+    // link and wait at the release check at the same time. Without the lock
+    // each would still see the other's uncommitted link and keep the asset.
+    const holder = await h.pool.connect();
+    const waiting = async () => (await h.pool.query<{ n: number }>(
+      `SELECT count(*)::int n FROM pg_locks l JOIN pg_database d ON d.oid = l.database
+        WHERE l.locktype = 'advisory' AND NOT l.granted AND d.datname = current_database()`,
+    )).rows[0]!.n;
+    let removals: Array<Promise<unknown>> = [];
+    try {
+      await holder.query("BEGIN");
+      await holder.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`image-asset-release:${fileId}`]);
+      removals = [
+        h.characters.removePortrait(ctxFor(h.users.player), {
+          characterId: ch.characterId, expectedCharacterRevision: ch.revision, expectedPortraitRevision: 1, idempotencyKey: randomUUID(),
+        }),
+        h.characters.removePortrait(ctxFor(h.users.player), {
+          characterId: copy.value.characterId, expectedCharacterRevision: copy.value.revision, expectedPortraitRevision: 1, idempotencyKey: randomUUID(),
+        }),
+      ];
+      const deadline = Date.now() + 3_000;
+      while ((await waiting()) < 2) {
+        if (Date.now() > deadline) throw new Error("The removals did not both reach the release check.");
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+    } finally {
+      await holder.query("COMMIT");
+      holder.release();
+    }
+
+    for (const result of await Promise.all(removals)) {
+      expect(result).toMatchObject({ ok: true, value: { portrait: null } });
+    }
+    expect(await stored(fileId)).toBe(0);
+    const files = await portraitFiles();
+    expect(files).not.toContain(fileId);
+    expect(files).not.toContain(`${fileId}.thumb.webp`);
+  });
   it("serves bounded private portrait HTTP workflows without caching", async () => {
     const ch = await character(),
       input = body(ch.characterId, ch.revision);

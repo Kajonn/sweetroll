@@ -14,6 +14,7 @@ import {
   type ImageScanner,
 } from "../platform/image-processing.js";
 import { createClamScanner } from "../platform/image-scanner.js";
+import { ignoreErrors, unexpectedFailure, type ErrorReporter } from "../platform/error-reporting.js";
 
 export type Portrait = {
   fileId: string;
@@ -116,6 +117,7 @@ export function createCharacterImages(options: {
   pool: Pool;
   scanImage?: ImageScanner;
   now?: () => Date;
+  reportError?: ErrorReporter;
 }): CharacterImages {
   const { pool } = options;
   const scanImage = options.scanImage ?? createClamScanner();
@@ -187,13 +189,8 @@ export function createCharacterImages(options: {
     if (error instanceof Denial) return { ok: false, error: error.error };
     if (error instanceof ImageProcessingError)
       return { ok: false, error: { code: error.code, message: error.message } };
-    return {
-      ok: false,
-      error: {
-        code: "internal",
-        message: "The portrait could not be saved. Try again later.",
-      },
-    };
+    (options.reportError ?? ignoreErrors)(error, { operation: "characters.portrait" });
+    return { ok: false, error: unexpectedFailure(error, "The portrait could not be saved. Try again later.") };
   }
   async function replay(
     client: PoolClient,

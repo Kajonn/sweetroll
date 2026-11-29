@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 
 import type { AppError, RequestContext, Result } from "./authoring.js";
 import { hashInput } from "./implementation/authoring/assess.js";
+import { ignoreErrors, unexpectedFailure, type ErrorReporter } from "../platform/error-reporting.js";
 import { compareExtensionPackages, type CompatibilityFinding } from "./implementation/package/compatibility.js";
 import type { PackageDiagnostic } from "./implementation/package/diagnostics.js";
 import { decodeExtensionDocument } from "./implementation/package/extension.js";
@@ -152,6 +153,8 @@ export type ExtensionChoice = {
 export type CreateExtensionAuthoringInput = {
   pool: Pool;
   repo: SystemPersistenceRepository;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter;
 };
 
 const SEMANTIC_VERSION_PATTERN = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
@@ -256,11 +259,12 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
     return { replayed: true as const, value: stored.result as T };
   }
 
-  function failure(cause: unknown): { ok: false; error: AppError } {
+  function failure(cause: unknown, operation: string, ctx: RequestContext): { ok: false; error: AppError } {
     if (cause instanceof InvalidSystemImage) {
       return { ok: false, error: errors.invalid([{ code: "unavailable_image", path: "/templates", message: cause.message }]) };
     }
-    return { ok: false, error: errors.internal() };
+    (input.reportError ?? ignoreErrors)(cause, { operation: `extensions.${operation}`, requestId: ctx.requestId });
+    return { ok: false, error: unexpectedFailure(cause) };
   }
 
   return {
@@ -318,7 +322,7 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
         if ("replayed" in created) return reopen(ctx, created.value.extension.extensionId);
         return { ok: true, value: created.value };
       } catch (cause) {
-        return failure(cause);
+        return failure(cause, "createExtension", ctx);
       }
     },
 
@@ -347,7 +351,7 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
         }));
         return { ok: true, value: { extensions, nextCursor: page.nextCursor } };
       } catch (cause) {
-        return failure(cause);
+        return failure(cause, "list", ctx);
       }
     },
 
@@ -385,7 +389,7 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
           : { ...extension, name: document.metadata.name, updatedAt: saved.draft.updatedAt };
         return { ok: true, value: await workspace(renamed, ctx.actorId, saved.draft) };
       } catch (cause) {
-        return failure(cause);
+        return failure(cause, "saveDraft", ctx);
       }
     },
 
@@ -399,7 +403,7 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
         if (!compiled.ok) return compiled;
         return { ok: true, value: { baseVersionId: draft.baseVersionId, package: compiled.value.package, warnings: compiled.value.warnings } };
       } catch (cause) {
-        return failure(cause);
+        return failure(cause, "preview", ctx);
       }
     },
 
@@ -493,7 +497,7 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
         if (!publication.ok) return "mismatch" in publication ? { ok: false, error: errors.mismatch() } : publication;
         return { ok: true, value: publication.value };
       } catch (cause) {
-        return failure(cause);
+        return failure(cause, "publish", ctx);
       }
     },
 
@@ -502,7 +506,7 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
         const use = await repo.authorizeExtensionUse(ctx.actorId, versionId);
         return use === null ? { ok: false, error: errors.notFound() } : { ok: true, value: use };
       } catch (cause) {
-        return failure(cause);
+        return failure(cause, "authorizeExtensionUse", ctx);
       }
     },
 
@@ -510,7 +514,7 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
       try {
         return { ok: true, value: await repo.listLaterAuthorizedVersions(ctx.actorId, fromVersionId, "extension") };
       } catch (cause) {
-        return failure(cause);
+        return failure(cause, "listUpgradeTargets", ctx);
       }
     },
 
@@ -542,7 +546,7 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
         }
         return { ok: true, value: { pinned, available } };
       } catch (cause) {
-        return failure(cause);
+        return failure(cause, "describeCompositionChoices", ctx);
       }
     },
   };
@@ -553,7 +557,7 @@ export function createExtensionAuthoringModule(input: CreateExtensionAuthoringIn
       if (extension === null) return { ok: false, error: errors.notFound() };
       return { ok: true, value: await workspace(extension, ctx.actorId) };
     } catch (cause) {
-      return failure(cause);
+      return failure(cause, "reopen", ctx);
     }
   }
 

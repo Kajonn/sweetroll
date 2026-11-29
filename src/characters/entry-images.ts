@@ -5,6 +5,7 @@ import { hashInput } from "../systems/implementation/authoring/assess.js";
 import { authorizeCharacterImage, type CharacterImageAuthority } from "./image-authority.js";
 import { ImageProcessingError, decodeImageBase64, type ImageContentType, type ImageScanner } from "../platform/image-processing.js";
 import { createClamScanner } from "../platform/image-scanner.js";
+import { ignoreErrors, unexpectedFailure, type ErrorReporter } from "../platform/error-reporting.js";
 import type { ImageAttachmentError, ImageAttachmentResult, ImageAttachmentState } from "../platform/image-attachment.js";
 import { discardPreparedItemImage, imageChecksum, imageDescriptorMatches, insertPreparedItemImage, itemImageDescriptor, ItemImageMissing, loadItemImage, prepareItemImage, readItemImageBytes, releaseItemImages, removeReleasedItemImages, type PreparedItemImage, type ItemImageRecord } from "../platform/item-image-storage.js";
 
@@ -20,9 +21,15 @@ export interface CharacterEntryImages {
 class Denial extends Error { constructor(readonly error: ImageAttachmentError) { super(error.message); } }
 const deny = (code: ImageAttachmentError["code"], message: string, latestRevision?: number): never => { throw new Denial({ code, message, ...(latestRevision === undefined ? {} : { latestRevision }) }); };
 const missing = (): never => deny("not_found", "The requested entry image does not exist.");
-export function createCharacterEntryImages(options: { pool: Pool; scanImage?: ImageScanner }): CharacterEntryImages {
+export function createCharacterEntryImages(options: { pool: Pool; scanImage?: ImageScanner; reportError?: ErrorReporter }): CharacterEntryImages {
   const pool = options.pool, scan = options.scanImage ?? createClamScanner();
-  function failure<T>(cause: unknown): ImageAttachmentResult<T> { return { ok: false, error: cause instanceof Denial ? cause.error : cause instanceof ImageProcessingError ? { code: cause.code, message: cause.message } : cause instanceof ItemImageMissing ? { code: "not_found", message: "The requested entry image does not exist." } : { code: "internal", message: "The entry image could not be loaded or saved. Try again later." } }; }
+  function failure<T>(cause: unknown): ImageAttachmentResult<T> {
+    if (cause instanceof Denial) return { ok: false, error: cause.error };
+    if (cause instanceof ImageProcessingError) return { ok: false, error: { code: cause.code, message: cause.message } };
+    if (cause instanceof ItemImageMissing) return { ok: false, error: { code: "not_found", message: "The requested entry image does not exist." } };
+    (options.reportError ?? ignoreErrors)(cause, { operation: "characters.entryImage" });
+    return { ok: false, error: unexpectedFailure(cause, "The entry image could not be loaded or saved. Try again later.") };
+  }
   async function transaction<T>(write: boolean, work: (client: PoolClient) => Promise<T>): Promise<T> {
     const client = await pool.connect();
     try { await client.query(write ? "BEGIN" : "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY"); const value = await work(client); await client.query("COMMIT"); return value; }

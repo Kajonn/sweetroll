@@ -3,6 +3,7 @@ import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
 import { ImageProcessingError, decodeImageBase64, type ImageContentType, type ImageScanner } from "../platform/image-processing.js";
 import { createClamScanner } from "../platform/image-scanner.js";
+import { ignoreErrors, unexpectedFailure, type ErrorReporter } from "../platform/error-reporting.js";
 import type { ImageAttachmentError, ImageAttachmentResult, ImageAttachmentState } from "../platform/image-attachment.js";
 import { discardPreparedItemImage, imageChecksum, insertPreparedItemImage, itemImageDescriptor, ItemImageMissing, loadItemImage, prepareItemImage, readItemImageBytes, releaseItemImages, removeReleasedItemImages, type PreparedItemImage } from "../platform/item-image-storage.js";
 import { createCampaignPersistenceRepository } from "./persistence.js";
@@ -31,11 +32,15 @@ export interface CampaignItemImages {
 class Denial extends Error { constructor(readonly error: ImageAttachmentError) { super(error.message); } }
 const deny = (code: ImageAttachmentError["code"], message: string, latestRevision?: number): never => { throw new Denial({ code, message, ...(latestRevision === undefined ? {} : { latestRevision }) }); };
 const missing = (): never => deny("not_found", "The requested image does not exist.");
-export function createCampaignItemImages(options: { pool: Pool; scanImage?: ImageScanner }): CampaignItemImages {
+export function createCampaignItemImages(options: { pool: Pool; scanImage?: ImageScanner; reportError?: ErrorReporter }): CampaignItemImages {
   const pool = options.pool, scan = options.scanImage ?? createClamScanner();
   const campaigns = createCampaignPersistenceRepository(pool), catalog = createTemplateRepository(pool), proposals = createProposalRepository();
   function failure<T>(cause: unknown): ImageAttachmentResult<T> {
-    return { ok: false, error: cause instanceof Denial ? cause.error : cause instanceof ImageProcessingError ? { code: cause.code, message: cause.message } : cause instanceof ItemImageMissing ? { code: "not_found", message: "The requested image does not exist." } : { code: "internal", message: "The image could not be loaded or saved. Try again later." } };
+    if (cause instanceof Denial) return { ok: false, error: cause.error };
+    if (cause instanceof ImageProcessingError) return { ok: false, error: { code: cause.code, message: cause.message } };
+    if (cause instanceof ItemImageMissing) return { ok: false, error: { code: "not_found", message: "The requested image does not exist." } };
+    (options.reportError ?? ignoreErrors)(cause, { operation: "campaigns.itemImage" });
+    return { ok: false, error: unexpectedFailure(cause, "The image could not be loaded or saved. Try again later.") };
   }
   async function transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
     const client = await pool.connect();

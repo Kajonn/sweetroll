@@ -1,5 +1,5 @@
 import { createTemplateRepository } from "../campaigns/templatePersistence.js";
-import { loadConfig, createLogger, createPool } from "../platform/index.js";
+import { loadConfig, createErrorReporter, createLogger, createPool } from "../platform/index.js";
 import { loadCampaignLimits } from "../platform/config.js";
 import { pruneExpiredRows, startPruneScheduler, type PruneScheduler } from "../platform/prune.js";
 import { createIdentityModule } from "../identity/index.js";
@@ -32,6 +32,8 @@ import {
 const config = loadConfig();
 const logger = createLogger(config.logLevel);
 const pool = createPool(config.databaseUrl, logger);
+// Design 11.4: modules report unexpected failures with the request ID.
+const reportError = createErrorReporter(logger);
 
 // Reference template fixtures are global rows (NULL owner, link) used by
 // CloneFromTemplate. Insert missing fixtures without rewriting published versions.
@@ -92,14 +94,16 @@ const identity = createIdentityModule({
   // Hosted token issuance requires a real sign-in provider. The current
   // deterministic provider is only suitable for local API development.
   allowPersonalTokens: config.nodeEnv !== "production" && process.env.SWEETROLL_LOCAL_API_TOKENS === "1",
+  reportError,
 });
 
 const systemRepository = createSystemPersistenceRepository(pool);
 const authoring = createSystemAuthoringModule({
   pool,
   repo: systemRepository,
+  reportError,
 });
-const extensionAuthoring = createExtensionAuthoringModule({ pool, repo: systemRepository });
+const extensionAuthoring = createExtensionAuthoringModule({ pool, repo: systemRepository, reportError });
 
 const runtime = createSystemRuntime({
   loadPackage: createPostgresPublishedPackageLoader(pool),
@@ -119,6 +123,7 @@ const characters = createCharactersModule({
   describeVersionChoices: authoring.describeVersionChoices,
   listExtensionUpgradeTargets: extensionAuthoring.listUpgradeTargets,
   describeCompositionChoices: extensionAuthoring.describeCompositionChoices,
+  reportError,
 });
 
 // I6 Task 9 (fix): one shared campaign policy/placement implementation. The
@@ -134,6 +139,7 @@ const placement = createCampaignPlacement({
   pool,
   runtime,
   maxAttachedCharacters: placementLimits.maxAttachedCharacters,
+  reportError,
 });
 // Scene streaming: one dedicated LISTEN connection per process, separate
 // from the request pool. Until it is listening, display streams answer 503
@@ -153,6 +159,7 @@ const campaigns = createCampaignsModule({
     describeVersionChoices: authoring.describeVersionChoices,
     listExtensionUpgradeTargets: extensionAuthoring.listUpgradeTargets,
     describeCompositionChoices: extensionAuthoring.describeCompositionChoices,
+  reportError,
 });
 
 const app = buildHttpApp({
@@ -189,7 +196,7 @@ registerApiRoutes(app, [
   buildCharactersRoutes({ characters }),
   buildCampaignsRoutes({
     campaigns, characters, runtime, identity,
-    ...(config.physicalDiceEnabled && {physicalDiceStreams:createPhysicalDiceStreams({pool,hub:sceneEvents})}),
+    ...(config.physicalDiceEnabled && {physicalDiceStreams:createPhysicalDiceStreams({pool,hub:sceneEvents,reportError})}),
   }),
 ], serveStatic, { pool });
 void app.register(buildPublicApi({ identity, authoring, characters, pool, campaigns, runtime, extensions: extensionAuthoring }), { prefix: publicApiPrefix });

@@ -12,6 +12,7 @@ import type {
 } from "./persistence.js";
 import { isActiveMember, isGameMaster } from "./policy.js";
 import type { CampaignError, CampaignResult, MemberView } from "./index.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 
 export type InvitationId = string;
 
@@ -166,6 +167,8 @@ export type CreateInvitationCommandsInput = {
   rateLimit?: InvitationRateLimit | undefined;
   /** Millisecond clock backing the adapter-level limiter (tests inject a fake). */
   rateNow?: (() => number) | undefined;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter | undefined;
 };
 
 /** 256-bit server randomness, base64url-encoded. Decodes to 32 bytes. */
@@ -244,6 +247,7 @@ export function createInvitationCommands(input: CreateInvitationCommandsInput): 
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? (() => randomUUID());
   const newToken = input.newToken ?? generateInvitationToken;
+  const unexpected = moduleFailures(input.reportError, "campaigns");
   const limiter = createInvitationRateLimiter(input.rateLimit ?? DEFAULT_INVITATION_RATE_LIMIT, {
     now: input.rateNow,
   });
@@ -615,8 +619,8 @@ export function createInvitationCommands(input: CreateInvitationCommandsInput): 
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await replayAdminMetadata({ ctx, inputHash, receipt: outcome.receipt ?? null });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("issueInvitation", error, ctx);
       }
     },
 
@@ -665,8 +669,8 @@ export function createInvitationCommands(input: CreateInvitationCommandsInput): 
                 : null,
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listInvitations", error, ctx);
       }
     },
 
@@ -705,8 +709,8 @@ export function createInvitationCommands(input: CreateInvitationCommandsInput): 
         });
         if (!outcome.available) return { ok: false, error: errors.unavailable() };
         return { ok: true, value: outcome.value };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("reviewInvitation", error, ctx);
       }
     },
 
@@ -916,8 +920,8 @@ export function createInvitationCommands(input: CreateInvitationCommandsInput): 
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await replayAccept(outcome.receipt ?? null);
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("acceptInvitation", error, ctx);
       }
     },
 
@@ -1081,8 +1085,8 @@ export function createInvitationCommands(input: CreateInvitationCommandsInput): 
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await replayDecline(outcome.receipt ?? null);
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("declineInvitation", error, ctx);
       }
     },
 
@@ -1225,8 +1229,8 @@ export function createInvitationCommands(input: CreateInvitationCommandsInput): 
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await replayAdminMetadata({ ctx, inputHash, receipt: outcome.receipt ?? null });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("rotateInvitation", error, ctx);
       }
     },
 
@@ -1385,8 +1389,8 @@ export function createInvitationCommands(input: CreateInvitationCommandsInput): 
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await replayRevoke(outcome.receipt ?? null);
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("revokeInvitation", error, ctx);
       }
     },
   };

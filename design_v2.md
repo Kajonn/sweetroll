@@ -815,6 +815,7 @@ interface SystemRuntime {
 - Publication performs a complete assessment of the exact source revision; a prior assessment is never proof of publishability.
 - `SystemRuntime.resolve` is side-effect free from its caller's perspective.
 - Programmer errors and infrastructure failures are logged with the request ID and become sanitized `internal` or `temporarily_unavailable` HTTP results.
+  Modules get an error reporter at composition and report each unexpected exception with its operation name and request ID; HTTP error handlers log every 5xx. Logged errors keep only allow-listed fields (type, message, stack, code, constraint, status code). Where a module's errors include `temporarily_unavailable`, lost PostgreSQL connections (pool timeout, terminated connection, SQLSTATE class 08, 53300, 57P01–57P03) map to it (issue #100).
 - Ordinary operations target p95 below 300 ms. Bounded validation and runtime resolution target p95 below 500 ms.
 
 ## 11.5 Request and transaction paths

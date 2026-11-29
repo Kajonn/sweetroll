@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { resolveMediaRoot } from "../platform/image-storage.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 export { resolveMediaRoot } from "../platform/image-storage.js";
 
 import type { Pool, PoolClient } from "pg";
@@ -80,6 +81,8 @@ export type CreateMediaCommandsInput = {
   repo: CampaignPersistenceRepository;
   now?: (() => Date) | undefined;
   newId?: (() => string) | undefined;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter | undefined;
 };
 
 export interface MediaCommands {
@@ -93,6 +96,7 @@ export function createMediaCommands(input: CreateMediaCommandsInput): MediaComma
   const scanImage = input.scanImage ?? createClamScanner();
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? (() => randomUUID());
+  const unexpected = moduleFailures(input.reportError, "campaigns");
 
   const errors = {
     bad_request: (message: string): CampaignError => ({ code: "bad_request", message }),
@@ -315,8 +319,8 @@ export function createMediaCommands(input: CreateMediaCommandsInput): MediaComma
           return { ok: false, error: errors.internal() };
         }
         return { ok: true, value: { file: toView(outcome.file), contentType: mediaType, bytes } };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("openImage", error, ctx);
       }
     },
 
@@ -442,7 +446,7 @@ export function createMediaCommands(input: CreateMediaCommandsInput): MediaComma
           await removeBytes(writtenStorageKey);
         }
         if (error instanceof ImageProcessingError) return { ok: false, error: { code: error.code, message: error.message } };
-        return { ok: false, error: errors.internal() };
+        return unexpected("uploadImage", error, ctx);
       }
     },
 
@@ -551,8 +555,8 @@ export function createMediaCommands(input: CreateMediaCommandsInput): MediaComma
           return { ok: true, value: outcome.value };
         }
         return await resolveDeleteReplay(ctx, { inputHash, receipt: outcome.receipt ?? null });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("deleteImage", error, ctx);
       }
     },
   };

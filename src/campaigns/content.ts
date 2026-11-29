@@ -26,6 +26,7 @@ import {
   isGameMaster,
 } from "./policy.js";
 import type { CampaignError, CampaignResult } from "./index.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 
 export type ContentId = string;
 
@@ -278,6 +279,8 @@ export type CreateContentCommandsInput = {
   limits: CampaignLimits;
   now?: (() => Date) | undefined;
   newId?: (() => string) | undefined;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter | undefined;
 };
 
 export interface ContentCommands {
@@ -311,6 +314,7 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
   const limits = input.limits;
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? (() => randomUUID());
+  const unexpected = moduleFailures(input.reportError, "campaigns");
 
   const errors = {
     bad_request: (message: string): CampaignError => ({ code: "bad_request", message }),
@@ -830,8 +834,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
           receipt: outcome.receipt ?? null,
           campaignId: createInput.campaignId,
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("createContent", error, ctx);
       }
     },
 
@@ -866,8 +870,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
             ? toView(outcome.content, outcome.grants)
             : toView(outcome.content);
         return { ok: true, value: view };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("openContent", error, ctx);
       }
     },
 
@@ -915,8 +919,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
                 : null,
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listContent", error, ctx);
       }
     },
 
@@ -1018,8 +1022,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
         if (!outcome.authorized) return { ok: false, error: outcome.error };
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         return { ok: true, value: outcome.value };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("previewContent", error, ctx);
       }
     },
 
@@ -1197,8 +1201,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
           receipt: outcome.receipt ?? null,
           campaignId: typeof stored?.campaignId === "string" ? stored.campaignId : "",
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("updateContent", error, ctx);
       }
     },
 
@@ -1346,8 +1350,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
         const denial = await reauthorizeContent(ctx, stored.contentId, stored.campaignId, true);
         if (denial !== null) return { ok: false, error: denial };
         return { ok: true, value: deserializeView(stored.value) };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("deleteContent", error, ctx);
       }
     },
 
@@ -1489,8 +1493,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
           receipt: outcome.receipt ?? null,
           campaignId: typeof stored?.campaignId === "string" ? stored.campaignId : "",
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("recoverContent", error, ctx);
       }
     },
 
@@ -1636,8 +1640,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
           receipt: outcome.receipt ?? null,
           campaignId: typeof stored?.campaignId === "string" ? stored.campaignId : "",
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("replaceGrants", error, ctx);
       }
     },
 
@@ -1685,8 +1689,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
                 : null,
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listActivity", error, ctx);
       }
     },
 
@@ -1903,8 +1907,8 @@ export function createContentCommands(input: CreateContentCommandsInput): Conten
 
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await replayExport(outcome.receipt ?? null);
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("exportCampaign", error, ctx);
       }
     },
   };

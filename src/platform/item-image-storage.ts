@@ -54,6 +54,15 @@ const RELEASE_ITEM_IMAGE = `DELETE FROM item_image_assets a WHERE a.id=$1
   AND NOT EXISTS(SELECT 1 FROM campaign_item_template_revisions WHERE image_asset_id=a.id)
   AND NOT EXISTS(SELECT 1 FROM campaign_proposal_images WHERE asset_id=a.id)
   RETURNING a.storage_key`;
+// Owner decision on PR #108 (option 2): a superseded template revision keeps
+// its link to earlier art while anything else retains that art (for example a
+// placed copy's pin). Only the current revision is read or placed, so these
+// links alone do not retain the art: the release drops them in the same
+// savepoint as the delete, and keeps them when the delete finds another
+// reference.
+const CLEAR_SUPERSEDED_TEMPLATE_LINKS = `UPDATE campaign_item_template_revisions r SET image_asset_id=NULL
+  FROM campaign_item_templates t
+ WHERE r.template_id=t.id AND r.image_asset_id=$1 AND r.content_revision<t.content_revision`;
 /**
  * Deletes candidate assets that no parent row references any longer, in the
  * caller's transaction, after it changed its own link. Pass the returned keys
@@ -65,7 +74,7 @@ export async function releaseItemImages(client: PoolClient, candidates: Iterable
   // per-asset release locks in one order and cannot deadlock.
   const ids = [...new Set([...candidates].filter((value): value is string => typeof value === "string"))].sort();
   for (const id of ids) {
-    const key = await deleteUnreferencedAsset(client, RELEASE_ITEM_IMAGE, id);
+    const key = await deleteUnreferencedAsset(client, RELEASE_ITEM_IMAGE, id, CLEAR_SUPERSEDED_TEMPLATE_LINKS);
     if (key) released.push(key);
   }
   return released;

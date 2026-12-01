@@ -128,8 +128,9 @@ replace/remove now releases the previous asset in its transaction when no
 portrait link, system permission, entry pin/override, current template revision
 or proposal image still holds it, and removes its files after commit. Systems
 drop their permission once neither the draft nor a published version uses the
-art (image command, draft save, system deletion); changing campaign template art
-clears superseded revisions' link to it; entry removal releases its pin and
+art (image command, draft save, system deletion); superseded campaign template
+revisions keep their link to earlier art until the release that deletes it
+(owner decision on PR #108: option 2); entry removal releases its pin and
 override. RESTRICT foreign keys and new reference indexes back the checks up. The
 quota is unchanged and now counts retained assets. See design Section 7.8;
 regression tests are in the portrait and character/system/campaign item-image

@@ -153,22 +153,30 @@ db("M2 retained character entry images", () => {
     const changed = await request("gm", "PUT", source, { ...data(), expectedTemplateRevision: hidden.value.revision }); expect(changed.statusCode).toBe(200);
     expect((await request("player", "GET", `${source}/${art.json().image.fileId}`)).statusCode).toBe(404);
     expect((await request("player", "GET", pinnedUrl)).statusCode).toBe(200);
-    // Issue #102: superseded revisions stop holding the replaced art; the
-    // placed copy's pin keeps it. Replaced art nothing placed is released.
+    // Issue #102, option 2: while the placed copy's pin keeps the replaced
+    // art, the superseded revision keeps its link to it as well.
+    const revisionLinks = async (fileId: string) => (await h.pool.query<{ n: number }>(
+      "SELECT count(*)::int n FROM campaign_item_template_revisions WHERE image_asset_id=$1", [fileId])).rows[0]!.n;
     expect(await stored(art.json().image.fileId)).toBe(1);
-    expect((await h.pool.query("SELECT count(*)::int n FROM campaign_item_template_revisions WHERE image_asset_id=$1", [art.json().image.fileId])).rows[0].n).toBe(0);
+    expect(await revisionLinks(art.json().image.fileId)).toBeGreaterThan(0);
+    // Replaced art that nothing placed is released, together with its
+    // superseded revision link.
     const again = await request("gm", "PUT", source, { ...data(), expectedTemplateRevision: changed.json().revision }); expect(again.statusCode).toBe(200);
     expect(await stored(changed.json().image.fileId)).toBe(0);
+    expect(await revisionLinks(changed.json().image.fileId)).toBe(0);
     expect(await files()).not.toContain(changed.json().image.fileId);
+    expect(await revisionLinks(art.json().image.fileId)).toBeGreaterThan(0);
     const c = await h.campaigns.open(ctxFor(h.users.gm), { campaignId }); if (!c.ok) throw new Error("Campaign missing");
     expect((await h.campaigns.removeMember(ctxFor(h.users.gm), { campaignId, userId: h.users.player.actorId, expectedCampaignRevision: c.value.revision, idempotencyKey: randomUUID() })).ok).toBe(true);
     expect((await request("player", "GET", pinnedUrl)).statusCode).toBe(200);
     expect((await request("gm", "GET", pinnedUrl)).statusCode).toBe(404);
-    // Removing the returned copy's entry releases the art only it retained.
+    // Removing the returned copy's entry releases the art only it retained,
+    // and with it the superseded revision's link.
     const returned = await h.characters.open(ctxFor(h.users.player), ch.characterId); if (!returned.ok) throw new Error("Character missing");
     const dropped = await h.characters.apply(ctxFor(h.users.player), { kind: "removeEntry", characterId: ch.characterId, entryId, expectedRevision: returned.value.revision, idempotencyKey: randomUUID() });
     if (!dropped.ok) throw new Error(JSON.stringify(dropped.error));
     expect(await stored(art.json().image.fileId)).toBe(0);
+    expect(await revisionLinks(art.json().image.fileId)).toBe(0);
     expect(await files()).not.toContain(art.json().image.fileId);
   });
 });

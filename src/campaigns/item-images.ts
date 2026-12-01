@@ -91,10 +91,8 @@ export function createCampaignItemImages(options: { pool: Pool; scanImage?: Imag
         if (current.template) {
           const updated = await catalog.update(client, current.template, current.template.content, ctx.actorId, descriptor);
           next = { revision: updated.revision, image: updated.image ?? null };
-          // Design 7.8: only the current revision is read or placed, so the
-          // superseded revisions stop retaining the replaced art. Placed copies
-          // keep their own pins.
-          if (replaced) await client.query("UPDATE campaign_item_template_revisions SET image_asset_id=NULL WHERE template_id=$1 AND content_revision<$2 AND image_asset_id=$3", [command.resourceId, updated.contentRevision, replaced]);
+          // Design 7.8: superseded revisions keep their link to the replaced
+          // art; releaseItemImages drops it only when nothing else retains it.
         } else {
           const revision = current.state.revision + 1;
           await client.query("INSERT INTO campaign_proposal_images(proposal_id,asset_id,description,revision) VALUES($1,$2,$3,$4) ON CONFLICT(proposal_id) DO UPDATE SET asset_id=EXCLUDED.asset_id,description=EXCLUDED.description,revision=EXCLUDED.revision", [command.resourceId, descriptor?.fileId ?? null, descriptor?.description ?? "", revision]);

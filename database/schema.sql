@@ -787,8 +787,8 @@ CREATE TABLE campaign_item_template_revisions (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY(template_id,content_revision)
 );
--- Design 7.8: an image change clears the superseded revisions' link to the
--- replaced art (only the current revision is read or placed).
+-- Design 7.8: superseded revisions keep their link to earlier art until the
+-- release that deletes it; only the current revision is read or placed.
 CREATE INDEX campaign_item_template_revisions_image_idx ON campaign_item_template_revisions(image_asset_id);
 -- Resolve the current-content reference after both sides of the cycle exist.
 ALTER TABLE campaign_item_templates ADD CONSTRAINT campaign_template_current_content_fk

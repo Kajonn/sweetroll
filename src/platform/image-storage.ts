@@ -34,6 +34,11 @@ export async function deleteUnreferencedAsset(
   client: PoolClient,
   sql: string,
   id: string,
+  /**
+   * Runs first, in the same savepoint, to drop references that must not keep
+   * an otherwise unreferenced asset. It is rolled back when the asset stays.
+   */
+  beforeDelete?: string,
 ): Promise<string | null> {
   const { rows } = await client.query<{ isolation: string }>(
     "SELECT pg_advisory_xact_lock(hashtextextended($1, 0)), current_setting('transaction_isolation') AS isolation",
@@ -46,7 +51,10 @@ export async function deleteUnreferencedAsset(
   }
   await client.query("SAVEPOINT release_image_asset");
   try {
+    if (beforeDelete !== undefined) await client.query(beforeDelete, [id]);
     const row = (await client.query<{ storage_key: string }>(sql, [id])).rows[0];
+    // Still retained: undo the preparation so its references stay intact.
+    if (row === undefined && beforeDelete !== undefined) await client.query("ROLLBACK TO SAVEPOINT release_image_asset");
     await client.query("RELEASE SAVEPOINT release_image_asset");
     return row?.storage_key ?? null;
   } catch (error) {

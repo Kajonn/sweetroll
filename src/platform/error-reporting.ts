@@ -27,7 +27,8 @@ export function createErrorReporter(logger: Pick<Logger, "error">): ErrorReporte
 // request pool's own timeouts (issue #103): 57014 (statement timeout or
 // cancel) and 55P03 (lock timeout). A retry may succeed for all of them.
 const UNAVAILABLE_SQLSTATE = /^(08[0-9A-Z]{3}|53300|57P0[123]|57014|55P03)$/;
-const CONNECTION_ERRNO = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EPIPE", "EAI_AGAIN"]);
+// Socket errors of a database host that is down or briefly unreachable.
+const CONNECTION_ERRNO = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EPIPE", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH"]);
 // node-postgres raises these as plain errors without a code.
 const CONNECTION_MESSAGE = [
   /^timeout exceeded when trying to connect$/,

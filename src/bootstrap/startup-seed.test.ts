@@ -14,12 +14,15 @@ describe("reference template seed on HTTP startup", () => {
     expect(log.warn).not.toHaveBeenCalled();
   });
 
-  it("continues startup when the database is briefly unreachable", async () => {
-    const log = logger();
-    const unreachable = Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:5432"), { code: "ECONNREFUSED" });
-    await expect(seedReferenceTemplatesOnStart(async () => { throw unreachable; }, log)).resolves.toBeUndefined();
-    expect(log.warn).toHaveBeenCalledWith({ err: unreachable }, expect.stringContaining("database is unavailable"));
-  });
+  it.each(["ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH"])(
+    "continues startup when the database is briefly unreachable (%s)",
+    async (code) => {
+      const log = logger();
+      const unreachable = Object.assign(new Error(`connect ${code} 10.0.0.5:5432`), { code });
+      await expect(seedReferenceTemplatesOnStart(async () => { throw unreachable; }, log)).resolves.toBeUndefined();
+      expect(log.warn).toHaveBeenCalledWith({ err: unreachable }, expect.stringContaining("database is unavailable"));
+    },
+  );
 
   it("stops startup when the schema is missing", async () => {
     const missing = Object.assign(new Error('relation "systems" does not exist'), { code: "42P01" });

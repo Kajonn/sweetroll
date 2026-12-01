@@ -60,6 +60,8 @@ describe("isDatabaseUnavailable", () => {
     ["statement timeout", withCode("canceling statement due to statement timeout", "57014")],
     ["lock timeout", withCode("canceling statement due to lock timeout", "55P03")],
     ["refused socket", withCode("connect ECONNREFUSED 127.0.0.1:5432", "ECONNREFUSED")],
+    ["unreachable host", withCode("connect EHOSTUNREACH 10.0.0.5:5432", "EHOSTUNREACH")],
+    ["unreachable network", withCode("connect ENETUNREACH 10.0.0.5:5432", "ENETUNREACH")],
     ["wrapped cause", new Error("load failed", { cause: withCode("reset", "ECONNRESET") })],
     ["aggregate", Object.assign(new AggregateError([withCode("refused", "ECONNREFUSED")], "all failed"))],
   ])("classifies a %s as unavailable", (_name, error) => {

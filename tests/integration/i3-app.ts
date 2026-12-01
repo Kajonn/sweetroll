@@ -44,13 +44,22 @@ export async function dropI3Schema(databaseUrl: string, schema: string): Promise
   await admin.end();
 }
 
-export function createI3Pool(databaseUrl: string, schema: string, max = 16): Pool {
+export function createI3Pool(
+  databaseUrl: string,
+  schema: string,
+  max = 16,
+  /** Session default isolation, to prove code does not rely on the server default. */
+  defaultTransactionIsolation?: "read committed" | "repeatable read" | "serializable",
+): Pool {
   return new Pool({
     connectionString: databaseUrl,
     application_name: schema,
     max,
     onConnect: async (client) => {
       await client.query(`SET search_path TO ${schema}`);
+      if (defaultTransactionIsolation !== undefined) {
+        await client.query(`SET default_transaction_isolation TO '${defaultTransactionIsolation}'`);
+      }
     },
   });
 }

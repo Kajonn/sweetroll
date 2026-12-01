@@ -44,7 +44,8 @@ export function createCampaignItemImages(options: { pool: Pool; scanImage?: Imag
     return { ok: false, error: unexpectedFailure(cause, "The image could not be loaded or saved. Try again later.") };
   }
   async function transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    return withTransaction(pool, work);
+    // Image commands may release an asset, which needs READ COMMITTED (design 7.8).
+    return withTransaction(pool, work, { isolation: "read committed" });
   }
   async function parent(client: PoolClient, ctx: RequestContext, loc: Location) {
     const campaign = await campaigns.lockCampaign(client, loc.campaignId);

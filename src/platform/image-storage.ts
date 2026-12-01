@@ -23,8 +23,8 @@ export function resolveMediaRoot(): string {
  * example a reference committed concurrently) keeps the asset and leaves the
  * caller's transaction usable. Returns the released storage key, if any.
  *
- * Call it after the caller removed its own link, in a READ COMMITTED
- * transaction. Release checks of one asset are serialized by a transaction
+ * Call it after the caller removed its own link, in a transaction that
+ * explicitly selects READ COMMITTED (it refuses any other isolation level). Release checks of one asset are serialized by a transaction
  * advisory lock: two transactions that each drop one of the last two links
  * would otherwise both still see the other's uncommitted link and both keep
  * the asset. The second waits until the first commits, and its DELETE then
@@ -35,7 +35,15 @@ export async function deleteUnreferencedAsset(
   sql: string,
   id: string,
 ): Promise<string | null> {
-  await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`image-asset-release:${id}`]);
+  const { rows } = await client.query<{ isolation: string }>(
+    "SELECT pg_advisory_xact_lock(hashtextextended($1, 0)), current_setting('transaction_isolation') AS isolation",
+    [`image-asset-release:${id}`],
+  );
+  // Under REPEATABLE READ or SERIALIZABLE the DELETE below would reuse the
+  // transaction's first snapshot and could keep an asset nothing references.
+  if (rows[0]?.isolation !== "read committed") {
+    throw new Error(`Image asset release requires a READ COMMITTED transaction, not ${rows[0]?.isolation ?? "unknown"}.`);
+  }
   await client.query("SAVEPOINT release_image_asset");
   try {
     const row = (await client.query<{ storage_key: string }>(sql, [id])).rows[0];

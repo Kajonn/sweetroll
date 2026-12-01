@@ -132,6 +132,8 @@ export async function buildI6Harness(input?: {
   displayStream?: { heartbeatMs?: number; stallTimeoutMs?: number };
   /** Registers public API v1 and cookie token issuance at /me/personal-tokens. */
   publicApi?: boolean;
+  /** Session default isolation for every pooled connection (default: the server's). */
+  defaultTransactionIsolation?: "read committed" | "repeatable read" | "serializable";
 }): Promise<I6Harness> {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   if (databaseUrl === undefined || databaseUrl.length === 0) {
@@ -139,7 +141,7 @@ export async function buildI6Harness(input?: {
   }
   const schema = `i6_${randomUUID().replaceAll("-", "")}`;
   await createI3Schema(databaseUrl, schema);
-  const pool = createI3Pool(databaseUrl, schema);
+  const pool = createI3Pool(databaseUrl, schema, 16, input?.defaultTransactionIsolation);
 
   // I6 Task 9 (fix): campaign HTTP registers pre-boot through extraRoutes
   // (Fastify forbids register() after boot). The factory closes over pool

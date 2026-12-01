@@ -33,7 +33,8 @@ export function createSystemItemImages(options: { pool: Pool; scanImage?: ImageS
     return { ok: false, error: unexpectedFailure(cause, "The image could not be loaded or saved. Try again later.") };
   };
   async function transaction<T>(write: boolean, work: (client: PoolClient) => Promise<T>): Promise<T> {
-    return withTransaction(pool, work, { readOnly: !write });
+    // Writes may release an asset, which needs READ COMMITTED (design 7.8).
+    return withTransaction(pool, work, write ? { isolation: "read committed" } : { readOnly: true });
   }
   async function draft(client: PoolClient, ctx: RequestContext, input: SystemItemImageLocation, write = false) {
     const system = (await client.query<{ owner_id: string | null; lifecycle: string }>(`SELECT owner_id,lifecycle FROM systems WHERE id=$1${write ? " FOR UPDATE" : ""}`, [input.systemId])).rows[0];

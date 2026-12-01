@@ -32,7 +32,8 @@ export function createCharacterEntryImages(options: { pool: Pool; scanImage?: Im
     return { ok: false, error: unexpectedFailure(cause, "The entry image could not be loaded or saved. Try again later.") };
   }
   async function transaction<T>(write: boolean, work: (client: PoolClient) => Promise<T>): Promise<T> {
-    return withTransaction(pool, work, write ? {} : { isolation: "repeatable read", readOnly: true });
+    // Writes may release an asset, which needs READ COMMITTED (design 7.8).
+    return withTransaction(pool, work, write ? { isolation: "read committed" } : { isolation: "repeatable read", readOnly: true });
   }
   async function current(client: PoolClient, loc: Location): Promise<{ state: ImageAttachmentState; asset: ItemImageRecord | null }> {
     const row = (await client.query<{ state_json: RuntimeStateV1 }>("SELECT state_json FROM characters WHERE id=$1", [loc.characterId])).rows[0];

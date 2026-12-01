@@ -127,7 +127,8 @@ export function createCharacterImages(options: {
     write: boolean,
     work: (client: PoolClient) => Promise<T>,
   ): Promise<T> {
-    return withTransaction(pool, work, write ? {} : { isolation: "repeatable read", readOnly: true });
+    // Writes may release an asset, which needs READ COMMITTED (design 7.8).
+    return withTransaction(pool, work, write ? { isolation: "read committed" } : { isolation: "repeatable read", readOnly: true });
   }
   async function authority(client: PoolClient, actorId: string, location: PortraitLocation, lock: boolean): Promise<Authority> {
     const result = await authorizeCharacterImage(client, actorId, location.characterId, lock, location.standaloneOnly);

@@ -238,50 +238,7 @@ describeDB("M1 character portraits", () => {
     expect(await portraitFiles()).not.toContain(added.value.portrait.fileId);
   });
   it("releases a shared portrait when both last links are removed in overlapping transactions", async () => {
-    const ch = await character();
-    const added = await h.characters.setPortrait(ctxFor(h.users.player), body(ch.characterId, ch.revision));
-    if (!added.ok || !added.value.portrait) throw new Error("Upload failed");
-    const fileId = added.value.portrait.fileId;
-    const copy = await h.characters.duplicate(ctxFor(h.users.player), { characterId: ch.characterId, idempotencyKey: randomUUID() });
-    if (!copy.ok) throw new Error(JSON.stringify(copy.error));
-
-    // Hold the asset's release lock so both removals have dropped their own
-    // link and wait at the release check at the same time. Without the lock
-    // each would still see the other's uncommitted link and keep the asset.
-    const holder = await h.pool.connect();
-    const waiting = async () => (await h.pool.query<{ n: number }>(
-      `SELECT count(*)::int n FROM pg_locks l JOIN pg_database d ON d.oid = l.database
-        WHERE l.locktype = 'advisory' AND NOT l.granted AND d.datname = current_database()`,
-    )).rows[0]!.n;
-    let removals: Array<Promise<unknown>> = [];
-    try {
-      await holder.query("BEGIN");
-      await holder.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`image-asset-release:${fileId}`]);
-      removals = [
-        h.characters.removePortrait(ctxFor(h.users.player), {
-          characterId: ch.characterId, expectedCharacterRevision: ch.revision, expectedPortraitRevision: 1, idempotencyKey: randomUUID(),
-        }),
-        h.characters.removePortrait(ctxFor(h.users.player), {
-          characterId: copy.value.characterId, expectedCharacterRevision: copy.value.revision, expectedPortraitRevision: 1, idempotencyKey: randomUUID(),
-        }),
-      ];
-      const deadline = Date.now() + 3_000;
-      while ((await waiting()) < 2) {
-        if (Date.now() > deadline) throw new Error("The removals did not both reach the release check.");
-        await new Promise((resolve) => setTimeout(resolve, 25));
-      }
-    } finally {
-      await holder.query("COMMIT");
-      holder.release();
-    }
-
-    for (const result of await Promise.all(removals)) {
-      expect(result).toMatchObject({ ok: true, value: { portrait: null } });
-    }
-    expect(await stored(fileId)).toBe(0);
-    const files = await portraitFiles();
-    expect(files).not.toContain(fileId);
-    expect(files).not.toContain(`${fileId}.thumb.webp`);
+    await removeSharedPortraitConcurrently(h, dir, character, body);
   });
   it("serves bounded private portrait HTTP workflows without caching", async () => {
     const ch = await character(),
@@ -749,5 +706,101 @@ describeDB("M1 character portraits", () => {
     } finally {
       await unseed(seeded);
     }
+  });
+});
+
+/**
+ * Review of PR #108: two transactions that each remove one of a shared
+ * portrait's last two links must release it. A test connection holds the
+ * asset's release lock until both removals have dropped their own link and
+ * wait at the release check, so the two checks overlap.
+ */
+async function removeSharedPortraitConcurrently(
+  h: I6Harness,
+  mediaDir: string,
+  createCharacter: () => Promise<{ characterId: string; revision: number }>,
+  upload: (characterId: string, revision: number) => Parameters<I6Harness["characters"]["setPortrait"]>[1],
+): Promise<void> {
+  const ch = await createCharacter();
+  const added = await h.characters.setPortrait(ctxFor(h.users.player), upload(ch.characterId, ch.revision));
+  if (!added.ok || !added.value.portrait) throw new Error("Upload failed");
+  const fileId = added.value.portrait.fileId;
+  const copy = await h.characters.duplicate(ctxFor(h.users.player), { characterId: ch.characterId, idempotencyKey: randomUUID() });
+  if (!copy.ok) throw new Error(JSON.stringify(copy.error));
+
+  // Hold the asset's release lock so both removals have dropped their own
+  // link and wait at the release check at the same time. Without the lock
+  // each would still see the other's uncommitted link and keep the asset.
+  const holder = await h.pool.connect();
+  const waiting = async () => (await h.pool.query<{ n: number }>(
+    `SELECT count(*)::int n FROM pg_locks l JOIN pg_database d ON d.oid = l.database
+      WHERE l.locktype = 'advisory' AND NOT l.granted AND d.datname = current_database()`,
+  )).rows[0]!.n;
+  let removals: Array<Promise<unknown>> = [];
+  try {
+    await holder.query("BEGIN");
+    await holder.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`image-asset-release:${fileId}`]);
+    removals = [
+      h.characters.removePortrait(ctxFor(h.users.player), {
+        characterId: ch.characterId, expectedCharacterRevision: ch.revision, expectedPortraitRevision: 1, idempotencyKey: randomUUID(),
+      }),
+      h.characters.removePortrait(ctxFor(h.users.player), {
+        characterId: copy.value.characterId, expectedCharacterRevision: copy.value.revision, expectedPortraitRevision: 1, idempotencyKey: randomUUID(),
+      }),
+    ];
+    const deadline = Date.now() + 3_000;
+    while ((await waiting()) < 2) {
+      if (Date.now() > deadline) throw new Error("The removals did not both reach the release check.");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  } finally {
+    await holder.query("COMMIT");
+    holder.release();
+  }
+
+  for (const result of await Promise.all(removals)) {
+    expect(result).toMatchObject({ ok: true, value: { portrait: null } });
+  }
+  const assets = await h.pool.query<{ n: number }>("SELECT count(*)::int n FROM character_image_assets WHERE id=$1", [fileId]);
+  expect(assets.rows[0]!.n).toBe(0);
+  const files = await readdir(join(mediaDir, "portraits"));
+  expect(files).not.toContain(fileId);
+  expect(files).not.toContain(`${fileId}.thumb.webp`);
+}
+
+describeDB("M1 portrait release under a REPEATABLE READ database default", () => {
+  // The release lock needs a fresh snapshot after it is acquired, so the
+  // releasing transactions must select READ COMMITTED themselves.
+  let h: I6Harness, dir: string, png: string;
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), "sweetroll-portraits-rr-"));
+    process.env.SWEETROLL_MEDIA_DIR = dir;
+    h = await buildI6Harness({ scanImage: async () => "clean", defaultTransactionIsolation: "repeatable read" });
+    await h.pool.query("UPDATE systems SET access='public' WHERE id=$1", [h.systemId]);
+    png = (await sharp({ create: { width: 40, height: 20, channels: 3, background: "#235477" } }).png().toBuffer()).toString("base64");
+  });
+  afterAll(async () => {
+    await h?.close();
+    delete process.env.SWEETROLL_MEDIA_DIR;
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+  it("still releases a shared portrait removed in overlapping transactions", async () => {
+    const isolation = await h.pool.query<{ level: string }>("SELECT current_setting('default_transaction_isolation') AS level");
+    expect(isolation.rows[0]!.level).toBe("repeatable read");
+    await removeSharedPortraitConcurrently(
+      h,
+      dir,
+      async () => {
+        const created = await h.characters.create(ctxFor(h.users.player), {
+          name: "Isolated hero", systemVersionId: h.versionId, entityDefinitionId: "character", idempotencyKey: randomUUID(),
+        });
+        if (!created.ok) throw new Error(JSON.stringify(created.error));
+        return created.value;
+      },
+      (characterId, revision) => ({
+        characterId, expectedCharacterRevision: revision, expectedPortraitRevision: 0, contentType: "image/png" as const,
+        dataBase64: png, description: "A grey-cloaked explorer", idempotencyKey: randomUUID(),
+      }),
+    );
   });
 });

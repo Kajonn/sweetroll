@@ -1304,7 +1304,8 @@ export function createCharacterPersistenceRepository(pool: Pool): CharacterPersi
     async applyCommandTx(transaction) {
       const client = await pool.connect();
       try {
-        await client.query("BEGIN");
+        // Entry commands may release item art, which needs READ COMMITTED (design 7.8).
+        await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
         const execResult = await client.query<{ status: string; result_json: unknown }>(
           `SELECT status, result_json FROM character_command_executions WHERE execution_id = $1 FOR UPDATE`,
           [transaction.executionId],

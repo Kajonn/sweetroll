@@ -920,7 +920,9 @@ function transactionMethods(connection: Pool | PoolClient): ReceiptTransaction {
 class SystemNotFound extends Error {}
 
 async function inTransaction<T>(pool: Pool, execute: (client: PoolClient) => Promise<T>): Promise<T> {
-  return withTransaction(pool, execute);
+  // Draft saves and system deletion may release item art, which needs
+  // READ COMMITTED whatever the database default is (design 7.8).
+  return withTransaction(pool, execute, { isolation: "read committed" });
 }
 
 async function lockReceipt(client: PoolClient, input: Pick<ReceiptCommand, "actorId" | "commandKind" | "key">) {

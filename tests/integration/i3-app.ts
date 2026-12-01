@@ -1,3 +1,4 @@
+import type { ErrorReporter } from "../../src/platform/error-reporting.js";
 import { readFile } from "node:fs/promises";
 import { createTemplateRepository } from "../../src/campaigns/templatePersistence.js";
 import { Client, Pool } from "pg";
@@ -78,6 +79,8 @@ export type BuildI3AppInput = {
   /** Wraps the runtime (e.g. to count resolve calls); defaults to identity. */
   wrapRuntime?: (runtime: SystemRuntime) => SystemRuntime;
   rollSecret?: string;
+  /** Receives the Characters module's unexpected failures (design 11.4). */
+  reportError?: ErrorReporter;
   /**
    * I6 Task 9: extra route plugins needing the built modules. Fastify
    * forbids register() after boot, so dependents (campaign HTTP) register
@@ -139,6 +142,7 @@ export async function buildI3App(input: BuildI3AppInput): Promise<I3AppHandle> {
     describeVersionChoices: authoring.describeVersionChoices,
     listExtensionUpgradeTargets: extensions.listUpgradeTargets,
     describeCompositionChoices: extensions.describeCompositionChoices,
+    ...(input.reportError === undefined ? {} : { reportError: input.reportError }),
   });
 
   const authHook = fp(async (app) => {

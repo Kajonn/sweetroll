@@ -2469,7 +2469,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
 
         const resolveSource: CharacterRecord = attachedRecord ?? snapshot!;
         if (access?.standaloneOnly && resolveSource.revision !== command.expectedRevision) {
-          return finishCommandTx({
+          return await finishCommandTx({
             ctx, outcome: { kind: "conflict", latestRevision: resolveSource.revision },
             characterId: command.characterId, expectedRevision: command.expectedRevision,
             attachedCampaignId, resultScope, executionId, replayExpiresAt,
@@ -2478,7 +2478,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
 
         // Entry writes validate against the pinned package's slots and templates.
         if (command.kind === "addEntry" || command.kind === "removeEntry" || command.kind === "updateEntryValues") {
-          return applyEntryCommand(
+          return await applyEntryCommand(
             ctx, command, resolveSource, attachedCampaignId, resultScope, executionId, replayExpiresAt,
             access?.standaloneOnly ?? false,
           );
@@ -2683,7 +2683,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           outcome = await repo.applyCommandTx(makeCommit(resolved.value));
         }
 
-        return finishCommandTx({
+        return await finishCommandTx({
           ctx,
           outcome,
           characterId: command.characterId,

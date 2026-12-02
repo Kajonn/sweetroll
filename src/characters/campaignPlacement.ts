@@ -27,6 +27,7 @@ import {
 } from "../systems/implementation/runtime/package-loader.js";
 
 import { claimExecutionOnClient } from "./idempotency.js";
+import { ignoreErrors, type ErrorReporter } from "../platform/error-reporting.js";
 
 export type CharacterId = string;
 export type UserId = string;
@@ -177,6 +178,8 @@ export type CreateCampaignPlacementInput = {
   newExecutionId?: () => string;
   /** Supported bound for attached characters per campaign (default 200). */
   maxAttachedCharacters?: number;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter;
   hooks?: {
     /** Test seam: invoked inside the removal transaction after each single-character return. */
     afterSingleReturn?: (info: { campaignId: string; characterId: string }) => Promise<void>;
@@ -245,6 +248,7 @@ export async function prepareCampaignCharacter(
     initialValues?: Record<DefinitionId, unknown>;
     presetId?: DefinitionId;
   },
+  failure?: { reportError: ErrorReporter; requestId: string },
 ): Promise<
   | { ok: true; value: PreparedCampaignCharacter }
   | { ok: false; error: { code: "bad_request" | "not_found" | "internal"; message: string } }
@@ -277,7 +281,8 @@ export async function prepareCampaignCharacter(
         packageChecksum: resolved.value.packageChecksum,
       },
     };
-  } catch {
+  } catch (error) {
+    failure?.reportError(error, { operation: "characters.prepareCampaignCharacter", requestId: failure.requestId });
     return { ok: false, error: { code: "internal", message: "An internal error occurred." } };
   }
 }
@@ -305,6 +310,13 @@ export function createCampaignPlacement(input: CreateCampaignPlacementInput): Ca
       ...(latestRevision === undefined ? {} : { latestRevision }),
     }),
     internal: (): PlacementError => ({ code: "internal", message: "An internal error occurred." }),
+  };
+  const reportError = input.reportError ?? ignoreErrors;
+  // Placement runs inside the caller's transaction and its error union has no
+  // temporarily_unavailable: failures are reported and stay internal.
+  const unexpected = (operation: string, error: unknown, ctx: RequestContext): { ok: false; error: PlacementError } => {
+    reportError(error, { operation: `characters.${operation}`, requestId: ctx.requestId });
+    return { ok: false, error: errors.internal() };
   };
 
   function checkIdempotencyKey(key: unknown): PlacementError | null {
@@ -699,8 +711,8 @@ export function createCampaignPlacement(input: CreateCampaignPlacementInput): Ca
         const value = toPlacedView(row, controllers, false);
         await completeExecution(client, claimed.executionId, { campaignId: campaign.id, value: serializePlaced(value), idempotencyKey: createInput.idempotencyKey });
         return { ok: true, value };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("createInCampaign", error, ctx);
       }
     },
 
@@ -870,8 +882,8 @@ export function createCampaignPlacement(input: CreateCampaignPlacementInput): Ca
         const value = toPlacedView(row, controllers, false);
         await completeExecution(client, claimed.executionId, { campaignId: campaign.id, value: serializePlaced(value), idempotencyKey: adoptInput.idempotencyKey });
         return { ok: true, value };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("adopt", error, ctx);
       }
     },
 
@@ -1031,8 +1043,8 @@ export function createCampaignPlacement(input: CreateCampaignPlacementInput): Ca
         const value = toPlacedView(locked, [...controllers].sort(), false);
         await completeExecution(client, claimed.executionId, { campaignId: campaign.id, value: serializePlaced(value), idempotencyKey: assignInput.idempotencyKey });
         return { ok: true, value };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("assign", error, ctx);
       }
     },
 
@@ -1146,8 +1158,8 @@ export function createCampaignPlacement(input: CreateCampaignPlacementInput): Ca
         const value = toPlacedView(character, controllers, false);
         await completeExecution(client, claimed.executionId, { campaignId: campaign.id, value: serializePlaced(value), idempotencyKey: claimInput.idempotencyKey });
         return { ok: true, value };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("claim", error, ctx);
       }
     },
 

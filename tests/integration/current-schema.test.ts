@@ -163,6 +163,85 @@ describeWithDatabase("current database schema", () => {
     );
   });
 
+  it("constrains user and system status columns and indexes system references", async () => {
+    await initializeDatabase(client);
+
+    const constraints = await client.query<{ definition: string }>(
+      `SELECT pg_get_constraintdef(oid) AS definition
+         FROM pg_constraint
+        WHERE connamespace = $1::regnamespace
+          AND contype = 'c'
+          AND conrelid IN ('users'::regclass, 'systems'::regclass, 'system_versions'::regclass)`,
+      [schema],
+    );
+    const definitions = constraints.rows.map(({ definition }) => definition);
+    expect(definitions).toContain(
+      "CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text, 'deleted'::text])))",
+    );
+    expect(definitions).toContain("CHECK ((access = ANY (ARRAY['private'::text, 'link'::text, 'public'::text])))");
+    expect(definitions).toContain("CHECK ((lifecycle = ANY (ARRAY['active'::text, 'archived'::text])))");
+    expect(definitions).toContain("CHECK ((lifecycle = ANY (ARRAY['published'::text, 'deprecated'::text])))");
+
+    const userId = randomUUID();
+    await expect(
+      client.query("INSERT INTO users (id, status) VALUES ($1, 'actve')", [userId]),
+    ).rejects.toMatchObject({ code: "23514" });
+    await client.query("INSERT INTO users (id, display_name) VALUES ($1, 'Author')", [userId]);
+    await expect(
+      client.query("INSERT INTO systems (owner_id, name, access) VALUES ($1, 'Typo', 'shared')", [userId]),
+    ).rejects.toMatchObject({ code: "23514" });
+    const systemId = (
+      await client.query<{ id: string }>("INSERT INTO systems (owner_id, name) VALUES ($1, 'Kept') RETURNING id", [userId])
+    ).rows[0]!.id;
+    await expect(
+      client.query("UPDATE systems SET lifecycle = 'deleted' WHERE id = $1", [systemId]),
+    ).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      client.query(
+        `INSERT INTO system_versions (system_id, semantic_version, checksum, package_json, lifecycle)
+         VALUES ($1, '1.0.0', 'draft-checksum', '{}'::jsonb, 'draft')`,
+        [systemId],
+      ),
+    ).rejects.toMatchObject({ code: "23514" });
+    expect(
+      (await client.query("SELECT access, lifecycle FROM systems WHERE id = $1", [systemId])).rows,
+    ).toEqual([{ access: "private", lifecycle: "active" }]);
+
+    const libraryIndex = await client.query<{ indexdef: string }>(
+      `SELECT indexdef FROM pg_indexes WHERE schemaname = $1 AND indexname = 'systems_owner_page_idx'`,
+      [schema],
+    );
+    expect(libraryIndex.rows.map(({ indexdef }) => indexdef)).toEqual([
+      expect.stringContaining("(owner_id, created_at DESC, id DESC) WHERE (kind = 'system'::text)"),
+    ]);
+
+    // Deleting a system cascades to its versions and checks every reference
+    // to both, so each referencing column must lead an index.
+    const references = await client.query<{ reference: string; indexed: boolean }>(
+      `SELECT con.conrelid::regclass::text || '.' || a.attname AS reference,
+              EXISTS (
+                SELECT 1 FROM pg_index i
+                 WHERE i.indrelid = con.conrelid AND i.indkey[0] = con.conkey[1]
+              ) AS indexed
+         FROM pg_constraint con
+         JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = con.conkey[1]
+        WHERE con.connamespace = $1::regnamespace
+          AND con.contype = 'f'
+          AND con.confrelid IN ('systems'::regclass, 'system_versions'::regclass)
+        ORDER BY reference`,
+      [schema],
+    );
+    expect(references.rows.map(({ reference }) => reference)).toEqual(
+      expect.arrayContaining([
+        "characters.system_version_id",
+        "campaigns.system_version_id",
+        "character_extensions.extension_id",
+        "campaign_extensions.extension_version_id",
+      ]),
+    );
+    expect(references.rows.filter(({ indexed }) => !indexed)).toEqual([]);
+  });
+
   it("applies the production campaign tables and enforces aggregate constraints", async () => {
     await initializeDatabase(client);
     await initializeDatabase(client);
@@ -274,23 +353,31 @@ describeWithDatabase("current database schema", () => {
       "campaign_content_grants_pkey",
       "campaign_content_items_page_idx",
       "campaign_content_items_pkey",
+      "campaign_extensions_extension_idx",
       "campaign_extensions_pkey",
+      "campaign_extensions_version_idx",
       "campaign_invitations_campaign_page_idx",
       "campaign_invitations_pending_expiry_idx",
       "campaign_invitations_pkey",
       "campaign_item_proposals_pkey",
       "campaign_item_template_grants_pkey",
+      "campaign_item_template_revisions_image_idx",
       "campaign_item_template_revisions_pkey",
       "campaign_item_templates_page_idx",
       "campaign_item_templates_pkey",
       "campaign_members_pkey",
       "campaign_members_user_idx",
+      "campaign_previous_extensions_extension_idx",
       "campaign_previous_extensions_pkey",
+      "campaign_previous_extensions_version_idx",
+      "campaign_proposal_images_asset_idx",
       "campaign_proposal_images_pkey",
       "campaign_proposals_page_idx",
       "campaign_proposals_self_idx",
       "campaigns_owner_page_idx",
       "campaigns_pkey",
+      "campaigns_previous_system_version_idx",
+      "campaigns_system_version_idx",
     ]);
 
     // The actor-scoped idempotency receipt holds exactly one row per key via

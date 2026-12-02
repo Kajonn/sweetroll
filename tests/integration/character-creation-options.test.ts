@@ -202,19 +202,13 @@ describeWithDatabase("Character creation options", () => {
     }
   });
 
-  it("rejects an unpublished version with 404 without describing", async () => {
+  it("cannot store a version that is neither published nor deprecated", async () => {
+    // Drafts live in system_drafts; the deprecated case below covers the only
+    // non-published version lifecycle the schema allows.
     const app = await makeApp();
-    const ada = app.users.ada;
-    const { versionId } = await insertVersion(app, ada.actorId, { versionLifecycle: "draft" });
-    const describeSpy = vi.spyOn(app.runtime, "describeVersion");
-    try {
-      const response = await creationOptions(app, ada, versionId);
-      expect(response.statusCode).toBe(404);
-      expect(response.json().error.code).toBe("not_found");
-      expect(describeSpy).not.toHaveBeenCalled();
-    } finally {
-      describeSpy.mockRestore();
-    }
+    await expect(
+      insertVersion(app, app.users.ada.actorId, { versionLifecycle: "draft" }),
+    ).rejects.toMatchObject({ code: "23514" });
   });
 
   it("rejects an inaccessible private version owned by another user without describing", async () => {

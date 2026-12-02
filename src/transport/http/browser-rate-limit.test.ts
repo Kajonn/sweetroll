@@ -59,6 +59,34 @@ it("checks browser account and upload quotas and bounds anonymous redeem attempt
   }
 });
 
+it("answers 503 with Retry-After when the budget check cannot reach PostgreSQL", async () => {
+  const app = Fastify();
+  const query = vi.fn().mockRejectedValue(new Error("timeout exceeded when trying to connect"));
+  app.addHook("onRequest", async (request) => {
+    request.auth = { state: "authenticated", actorId: "account-id", sessionId: "session-id" };
+  });
+  const handler = vi.fn(async () => ({ ok: true }));
+  registerApiRoutes(app, [(api, _opts, done) => {
+    api.get("/read", handler);
+    api.put("/image", { config: { browserRateBucket: "upload" } }, handler);
+    done();
+  }], true, { pool: { query } as unknown as Pool });
+  try {
+    for (const request of [{ method: "GET", url: "/api/read" }, { method: "PUT", url: "/api/image" }] as const) {
+      const response = await app.inject(request);
+      expect(response.statusCode).toBe(503);
+      expect(response.headers["retry-after"]).toBe("2");
+      expect(response.json()).toEqual({
+        error: { code: "temporarily_unavailable", message: "The request limit could not be checked. Try again." },
+        requestId: expect.any(String),
+      });
+    }
+    expect(handler).not.toHaveBeenCalled();
+  } finally {
+    await app.close();
+  }
+});
+
 it("counts only failed redeems toward the process-wide budget so a valid code still redeems", async () => {
   const clock = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
   const app = Fastify({ trustProxy: ["127.0.0.1"] });

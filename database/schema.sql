@@ -6,7 +6,9 @@ CREATE TABLE users (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   display_name text,
   locale       text NOT NULL DEFAULT 'en',
-  status       text NOT NULL DEFAULT 'active',
+  -- Only 'active' users authenticate; the others are the reserved identity
+  -- lifecycle values (identity module spec, Section 5).
+  status       text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'deleted')),
   created_at   timestamptz NOT NULL DEFAULT now(),
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
@@ -67,8 +69,8 @@ CREATE TABLE systems (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_id   uuid REFERENCES users(id) ON DELETE RESTRICT,
   name       text NOT NULL,
-  access     text NOT NULL DEFAULT 'private',
-  lifecycle  text NOT NULL DEFAULT 'active',
+  access     text NOT NULL DEFAULT 'private' CHECK (access IN ('private', 'link', 'public')),
+  lifecycle  text NOT NULL DEFAULT 'active' CHECK (lifecycle IN ('active', 'archived')),
   -- System extensions (design 6.8): an extension is a systems row of kind
   -- 'extension' that adds templates to exactly one base system.
   kind       text NOT NULL DEFAULT 'system' CHECK (kind IN ('system', 'extension')),
@@ -77,8 +79,14 @@ CREATE TABLE systems (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((kind = 'extension') = (base_system_id IS NOT NULL))
 );
+-- Extensions of a base system, newest first. `base_system_id IS NOT NULL` selects
+-- exactly the extensions (CHECK above) and also serves the RESTRICT check when
+-- a base system is deleted.
 CREATE INDEX systems_extensions_by_base ON systems (base_system_id, created_at DESC, id DESC)
-  WHERE kind = 'extension';
+  WHERE base_system_id IS NOT NULL;
+-- System library page (listSystemsPage): the owner's systems, newest first.
+CREATE INDEX systems_owner_page_idx ON systems (owner_id, created_at DESC, id DESC)
+  WHERE kind = 'system';
 
 CREATE TABLE system_drafts (
   system_id       uuid PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
@@ -96,7 +104,7 @@ CREATE TABLE system_versions (
   checksum         text NOT NULL UNIQUE,
   package_json     jsonb NOT NULL,
   release_notes    text NOT NULL DEFAULT '',
-  lifecycle        text NOT NULL DEFAULT 'published',
+  lifecycle        text NOT NULL DEFAULT 'published' CHECK (lifecycle IN ('published', 'deprecated')),
   compatibility_findings_json jsonb NOT NULL DEFAULT '[]'::jsonb,
   -- Extension versions: the base system version they were compiled against.
   built_against_version_id uuid REFERENCES system_versions(id) ON DELETE RESTRICT,
@@ -339,6 +347,8 @@ CREATE TABLE character_portraits (
   description text NOT NULL DEFAULT '' CHECK (length(description) <= 500),
   revision integer NOT NULL CHECK (revision >= 1)
 );
+-- Design 7.8: replace/remove releases an asset after its last link is gone.
+CREATE INDEX character_portraits_asset_idx ON character_portraits(asset_id);
 CREATE TABLE character_image_receipts (
   actor_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   idempotency_key text NOT NULL,
@@ -372,6 +382,10 @@ CREATE TABLE system_image_permissions (
   asset_id uuid NOT NULL REFERENCES item_image_assets(id) ON DELETE RESTRICT,
   PRIMARY KEY(system_id,asset_id)
 );
+-- Design 7.8: item art is released only when none of the referencing rows
+-- below (permissions, entry pins/overrides, current template revisions,
+-- proposals) points at it; these indexes back that check and the RESTRICT FKs.
+CREATE INDEX system_image_permissions_asset_idx ON system_image_permissions(asset_id);
 CREATE TABLE item_image_receipts (
   actor_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   idempotency_key text NOT NULL,
@@ -391,6 +405,8 @@ CREATE TABLE character_entry_images (
   revision integer NOT NULL CHECK (revision>=0),
   PRIMARY KEY(character_id,entry_id)
 );
+CREATE INDEX character_entry_images_pinned_idx ON character_entry_images(pinned_asset_id);
+CREATE INDEX character_entry_images_asset_idx ON character_entry_images(asset_id);
 
 CREATE TABLE character_command_executions (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -556,6 +572,28 @@ CREATE TABLE character_claim_designations (
 CREATE INDEX characters_campaign_page_idx
   ON characters (campaign_id, updated_at DESC, id DESC)
   WHERE campaign_id IS NOT NULL;
+
+-- Deleting a system (DELETE /systems/{id}) cascades to its versions and checks
+-- every RESTRICT reference to both. Index each referencing column so these
+-- checks do not scan characters, campaigns and their compositions. Nullable
+-- revert targets index only the rows that have one.
+CREATE INDEX system_versions_built_against_idx ON system_versions (built_against_version_id)
+  WHERE built_against_version_id IS NOT NULL;
+CREATE INDEX system_drafts_base_version_idx ON system_drafts (base_version_id)
+  WHERE base_version_id IS NOT NULL;
+CREATE INDEX campaigns_system_version_idx ON campaigns (system_version_id);
+CREATE INDEX campaigns_previous_system_version_idx ON campaigns (previous_system_version_id)
+  WHERE previous_system_version_id IS NOT NULL;
+CREATE INDEX campaign_extensions_extension_idx ON campaign_extensions (extension_id);
+CREATE INDEX campaign_extensions_version_idx ON campaign_extensions (extension_version_id);
+CREATE INDEX campaign_previous_extensions_extension_idx ON campaign_previous_extensions (extension_id);
+CREATE INDEX campaign_previous_extensions_version_idx ON campaign_previous_extensions (extension_version_id);
+CREATE INDEX characters_system_version_idx ON characters (system_version_id);
+CREATE INDEX characters_previous_system_version_idx ON characters (previous_system_version_id)
+  WHERE previous_system_version_id IS NOT NULL;
+CREATE INDEX character_extensions_extension_idx ON character_extensions (extension_id);
+CREATE INDEX character_previous_extensions_extension_idx ON character_previous_extensions (extension_id);
+CREATE INDEX character_previous_extensions_version_idx ON character_previous_extensions (extension_version_id);
 
 -- Invitations
 CREATE TABLE campaign_invitations (
@@ -749,6 +787,9 @@ CREATE TABLE campaign_item_template_revisions (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY(template_id,content_revision)
 );
+-- Design 7.8: superseded revisions keep their link to earlier art until the
+-- release that deletes it; only the current revision is read or placed.
+CREATE INDEX campaign_item_template_revisions_image_idx ON campaign_item_template_revisions(image_asset_id);
 -- Resolve the current-content reference after both sides of the cycle exist.
 ALTER TABLE campaign_item_templates ADD CONSTRAINT campaign_template_current_content_fk
   FOREIGN KEY(id,content_revision) REFERENCES campaign_item_template_revisions(template_id,content_revision)
@@ -786,6 +827,7 @@ CREATE TABLE campaign_proposal_images (
   description text NOT NULL DEFAULT '' CHECK (length(description)<=500),
   revision integer NOT NULL CHECK (revision>=1)
 );
+CREATE INDEX campaign_proposal_images_asset_idx ON campaign_proposal_images(asset_id);
 CREATE FUNCTION guard_campaign_proposal_image() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE parent_id uuid;
 BEGIN

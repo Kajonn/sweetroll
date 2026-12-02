@@ -1,3 +1,4 @@
+import { withTransaction } from "../platform/transactions.js";
 import { authorizeCharacterImage, type CharacterImageAuthority as Authority } from "./image-authority.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
@@ -5,7 +6,7 @@ import { join } from "node:path";
 import type { Pool, PoolClient } from "pg";
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
-import { resolveMediaRoot } from "../platform/image-storage.js";
+import { deleteUnreferencedAsset, removeAssetFiles, resolveMediaRoot } from "../platform/image-storage.js";
 import {
   processImage,
   decodeImageBase64,
@@ -14,6 +15,7 @@ import {
   type ImageScanner,
 } from "../platform/image-processing.js";
 import { createClamScanner } from "../platform/image-scanner.js";
+import { ignoreErrors, unexpectedFailure, type ErrorReporter } from "../platform/error-reporting.js";
 
 export type Portrait = {
   fileId: string;
@@ -105,12 +107,18 @@ const missing = (): never =>
 const root = () => join(resolveMediaRoot(), "portraits");
 const checksum = (bytes: Buffer) =>
   createHash("sha256").update(bytes).digest("hex");
+// Design 7.8 (issue #102): a portrait asset is retained only by portrait
+// links, including those of duplicated characters.
+const RELEASE_PORTRAIT = `DELETE FROM character_image_assets a WHERE a.id=$1
+  AND NOT EXISTS(SELECT 1 FROM character_portraits WHERE asset_id=a.id)
+  RETURNING a.storage_key`;
 
 /** Character-owned policy and transactions; no global asset read capability. */
 export function createCharacterImages(options: {
   pool: Pool;
   scanImage?: ImageScanner;
   now?: () => Date;
+  reportError?: ErrorReporter;
 }): CharacterImages {
   const { pool } = options;
   const scanImage = options.scanImage ?? createClamScanner();
@@ -119,18 +127,8 @@ export function createCharacterImages(options: {
     write: boolean,
     work: (client: PoolClient) => Promise<T>,
   ): Promise<T> {
-    const client = await pool.connect();
-    try {
-      await client.query(write ? "BEGIN" : "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-      const value = await work(client);
-      await client.query("COMMIT");
-      return value;
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+    // Writes may release an asset, which needs READ COMMITTED (design 7.8).
+    return withTransaction(pool, work, write ? { isolation: "read committed" } : { isolation: "repeatable read", readOnly: true });
   }
   async function authority(client: PoolClient, actorId: string, location: PortraitLocation, lock: boolean): Promise<Authority> {
     const result = await authorizeCharacterImage(client, actorId, location.characterId, lock, location.standaloneOnly);
@@ -182,13 +180,8 @@ export function createCharacterImages(options: {
     if (error instanceof Denial) return { ok: false, error: error.error };
     if (error instanceof ImageProcessingError)
       return { ok: false, error: { code: error.code, message: error.message } };
-    return {
-      ok: false,
-      error: {
-        code: "internal",
-        message: "The portrait could not be saved. Try again later.",
-      },
-    };
+    (options.reportError ?? ignoreErrors)(error, { operation: "characters.portrait" });
+    return { ok: false, error: unexpectedFailure(error, "The portrait could not be saved. Try again later.") };
   }
   async function replay(
     client: PoolClient,
@@ -270,7 +263,8 @@ export function createCharacterImages(options: {
     upload: SetPortraitInput | null,
   ): Promise<PortraitResult<PortraitState>> {
     let written: string | null = null,
-      committed = false;
+      committed = false,
+      released: string | null = null;
     try {
       check(command);
       if (
@@ -344,6 +338,8 @@ export function createCharacterImages(options: {
             "SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
             [`character-image-owner:${ctx.actorId}`],
           );
+          // Stored assets are the retained ones: replace/remove releases an
+          // asset with its last link. The replaced asset still counts here.
           const usage = (
             await client.query<{ count: string; bytes: string }>(
               "SELECT count(*)::text count,COALESCE(sum(size_bytes+thumbnail_bytes),0)::text bytes FROM character_image_assets WHERE created_by=$1 OR ($2::uuid IS NOT NULL AND campaign_id=$2)",
@@ -387,6 +383,9 @@ export function createCharacterImages(options: {
             revision,
           ],
         );
+        released = state.portrait
+          ? await deleteUnreferencedAsset(client, RELEASE_PORTRAIT, state.portrait.fileId)
+          : null;
         const next = (await current(client, command.characterId)).state;
         await client.query(
           "INSERT INTO character_image_receipts(actor_id,idempotency_key,input_hash,result_json,expires_at) VALUES ($1,$2,$3,$4,$5)",
@@ -401,6 +400,8 @@ export function createCharacterImages(options: {
         return next;
       });
       committed = assetId !== null && value.portrait?.fileId === assetId;
+      // The replaced asset's row delete has committed; only now drop its bytes.
+      if (released) await removeAssetFiles("portraits", [released]);
       return { ok: true, value };
     } catch (error) {
       return resultError(error);

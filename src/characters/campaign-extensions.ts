@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
 
-import type { EffectivePackageLoader } from "../systems/implementation/runtime/composition-loader.js";
+import { throwUnexpectedLoadFailure, type EffectivePackageLoader } from "../systems/implementation/runtime/composition-loader.js";
 import type { ExtensionRef } from "../systems/runtime.js";
 import { CHARACTER_EXTENSIONS_COLUMN, sortExtensionRefs, writeCharacterExtensions } from "./persistence.js";
 
@@ -82,7 +82,9 @@ export async function compositionProblem(
   extensions: readonly ExtensionRef[],
 ): Promise<string | null> {
   if (extensions.length > MAX_EXTENSIONS) return `A campaign may use at most ${MAX_EXTENSIONS} extensions.`;
-  const loaded = await loader(systemVersionId, extensions, client);
+  // An unexpected load failure is not a composition problem: rethrow it so
+  // the caller's transaction rolls back and the failure is reported.
+  const loaded = throwUnexpectedLoadFailure(await loader(systemVersionId, extensions, client));
   return loaded.ok ? null : loaded.error.message;
 }
 

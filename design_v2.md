@@ -628,6 +628,8 @@ Characters get one optional portrait independent of system-specific rules fields
 
 Reuse the existing bounded PNG/JPEG/WebP validation and image processing where useful, keeping policy inside the owning Module. Private durable storage, safe derivatives, quotas/scanning, revision/idempotency recovery, referenced-asset retention and metadata-plus-byte restoration are prerequisites. A volume must be provisioned and tested; a writable container directory alone does not establish durability. Image mutations begin online-only; authorized character thumbnails may follow existing offline cache/purge boundaries while GM originals, campaign catalogs and restricted displays remain online-only. A missing/offline image never blocks sheet play. Preserve server-redacted scene projections and reset fog safely on background replacement.
 
+**Asset release and quotas (issue #102, 2026-11-29):** portrait and item-art assets stay immutable and may be shared by duplicates, clones, placed copies and approved proposals. A transaction that replaces or removes a link releases the previous asset once nothing retains it: it deletes the asset row in that transaction and removes the original and thumbnail files only after commit. A portrait is retained by any character's portrait link. Item art is retained by a system permission, an entry pin or override, the current revision of a campaign template, or a proposal image (decided proposals keep theirs). A system keeps its permission while its draft or one of its published versions uses the art. Superseded template revisions keep their link to earlier art while anything else retains it, for example a placed copy's pin (owner decision on PR #108, 2026-12-01). Only the current revision is read or placed, so such a link alone does not retain the art: when nothing else does, the release clears the superseded links and deletes the asset in one savepoint, and leaves both in place if the delete finds another reference. Release runs on portrait, entry, template, proposal and system-draft image commands, on draft saves that drop art, on entry removal and on system deletion; a rules-version change that moves an entry pin needs none, because the earlier version keeps its art. Restricting foreign keys back up each check, and a violation keeps the asset. Release checks of one asset are serialized by a transaction-scoped advisory lock, so two transactions that remove its last two links concurrently cannot both keep it: the second check runs after the first commits and sees both links gone. This needs a fresh snapshot after the lock, so every transaction that can release an asset explicitly selects READ COMMITTED, whatever the database default is, and the release refuses to run under any other isolation level. The 256-asset/100 MiB (thumbnails included) quota per uploader or campaign therefore counts the stored, retained assets. It is checked before the replaced asset is released, so a replacement at the limit needs one free slot. Receipts replay only while the link still matches their result, so a replay never refers to released bytes. Files a crash leaves between write and commit, or between commit and file removal, have no row: they are unreachable and outside the quota, and a bounded sweep for them is a follow-up.
+
 # 8. Offline (MVP-critical)
 
 Because play happens at physical tables with unreliable venue connectivity, **offline read/cache is MVP-critical**, not optional:
@@ -762,7 +764,7 @@ Redis, object storage for package exports, a message broker, microservices, and 
 | HTTP Adapter | Maps versioned REST routes to one Module call each. Owns wire formats, request-size checks, authentication context creation, and stable HTTP error mapping, but no business ordering. |
 | OIDC Adapter | Satisfies the Identity Module's external port. Provider tokens and claims never enter Systems Interfaces. |
 
-`SystemAuthoring` and `SystemRuntime` share private package and expression functions and types in one code package. `SystemRuntime` receives a private published-package loader during process composition; production loads immutable versions from PostgreSQL and tests supply published fixtures directly. This internal seam is not exposed to callers.
+`SystemAuthoring` and `SystemRuntime` share private package and expression functions and types in one code package. `SystemRuntime` receives a private published-package loader during process composition; production loads immutable versions from PostgreSQL through an in-process cache (Section 11.5) and tests supply published fixtures directly. This internal seam is not exposed to callers.
 
 Later increments add deep `Characters` and `Campaigns` Modules when their workflows exist. Content visibility belongs inside Campaigns until its behavior and callers justify a separate Module. Activity records are written by the Module performing the behavior; a separate Activity Module is introduced only if feed construction develops independent complexity and more than one caller.
 
@@ -813,6 +815,7 @@ interface SystemRuntime {
 - Publication performs a complete assessment of the exact source revision; a prior assessment is never proof of publishability.
 - `SystemRuntime.resolve` is side-effect free from its caller's perspective.
 - Programmer errors and infrastructure failures are logged with the request ID and become sanitized `internal` or `temporarily_unavailable` HTTP results.
+  Modules get an error reporter at composition and report each unexpected exception with its operation name and request ID; HTTP error handlers log every 5xx. Logged errors keep only allow-listed fields (type, message, stack, code, constraint, status code). Where a module's errors include `temporarily_unavailable`, lost PostgreSQL connections (pool timeout, terminated connection, SQLSTATE class 08, 53300, 57P01–57P03) map to it (issue #100).
 - Ordinary operations target p95 below 300 ms. Bounded validation and runtime resolution target p95 below 500 ms.
 
 ## 11.5 Request and transaction paths
@@ -822,6 +825,8 @@ interface SystemRuntime {
 **Publication:** authorize actor; check the idempotency receipt; read the exact draft revision; compile, assess, canonicalize, and checksum outside a transaction; start a transaction; lock the draft; recheck its revision and source checksum; enforce semantic-version and lifecycle rules; insert the immutable version, audit record, and idempotency result; commit. Database permissions and an immutability trigger reject updates to published package bytes.
 
 **Runtime resolution:** load an immutable package; decode state and intent; enforce field, action, and resource constraints; resolve defaults and derived values; evaluate validations and optional dice; build the complete next state and render projection; return without persistence.
+
+Because published versions never change, each process keeps decoded and verified packages, and compositions of a base with extensions, in a bounded in-memory LRU keyed by version ID (compositions by component checksums), with limits on entry count and approximate JSON bytes (issue #101). A version is read, schema-checked and checksum-verified on its first load only. Only reads outside a transaction fill the cache, so an uncommitted or rolled-back version is never cached; missing and corrupt rows are never cached. The cache is not an existence or authorization check: callers authorize version use separately or follow foreign keys that keep the version alive. Cached packages are shared and deep-frozen, so callers must not mutate them.
 
 Authoritative dice derive from a server-secret HMAC of a server-generated command execution ID. The owning Module allocates and records that ID before runtime resolution; clients cannot supply it. Retries reuse the recorded ID and reproduce the result. Preview uses an explicit deterministic seed and is clearly non-authoritative.
 
@@ -916,6 +921,40 @@ disposable fixtures as needed. No historical-build migration, backfill, legacy
 decoder, previous-client bundle or mixed-version service-worker matrix is required
 for an increment's acceptance or merge. The release-phase policy in Section 17.0
 supersedes older implementation checklists that prescribe such work.
+
+## 12.5 Connection pool, timeouts and transactions (issue #103)
+
+Each HTTP process has one request pool: `DATABASE_POOL_MAX` connections (default
+10) and `DATABASE_CONNECT_TIMEOUT_MS` (default 250 ms) to wait for a free or new
+connection. Every pooled session gets PostgreSQL `statement_timeout`
+(`DATABASE_STATEMENT_TIMEOUT_MS`, default 30 s), `lock_timeout`
+(`DATABASE_LOCK_TIMEOUT_MS`, default 10 s) and
+`idle_in_transaction_session_timeout` (`DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS`,
+default 60 s), so a slow statement, a lock wait or an abandoned transaction
+cannot hold a connection indefinitely; `0` leaves a timeout to the server or role
+default. The defaults are well above the longest legitimate work (5 MiB package
+publication, exports, prune batches, image transactions, load tests). A timed-out
+statement fails like any other database error and its transaction rolls back.
+`db:init` and the scene-event `LISTEN` connection open their own clients and get
+none of these settings. A checked-out client whose session ends between queries
+is logged instead of stopping the process.
+
+Module transactions use the shared `withTransaction` and
+`withReadOnlyTransaction` helpers (`src/platform/transactions.ts`): BEGIN (with
+the module's isolation and READ ONLY choice), the work, COMMIT; on any failure
+ROLLBACK and rethrow the original error even if ROLLBACK fails. A client whose
+ROLLBACK failed is released with that error so the pool discards it. Flows with
+savepoints, several commit points or session advisory locks keep their own
+handling.
+
+The HTTP process also seeds missing reference templates on startup. Only a
+connection failure is tolerated: if the database is briefly unavailable it logs a
+warning and continues to listen, so `/health/ready` reports the outage and
+recovers. Any other seed failure, above all a missing schema (`db:init` never
+ran), stops startup. `/health/ready` answers 200 only when PostgreSQL is reachable
+and the schema is initialized (the same check `db:init` uses), so a reachable but
+empty database is never reported ready. `db:init` remains the authoritative
+initializer and seed (Railway runs it before each deployment).
 
 # 13. HTTP interface and real-time contract
 
@@ -1033,7 +1072,9 @@ requests, or 600 browser reads per minute. Browser reads spend one fifth of
 the budget used by a write. Upload, validate and publish requests also have
 their own bucket, which is checked first: a request it rejects spends nothing
 from the general budget, and a request the general budget rejects is refunded
-to its bucket (issue #67). `POST /displays/redeem` (unauthenticated) allows 10 attempts per client IP per
+to its bucket (issue #67). If a browser budget check itself fails, the request
+gets the same `503 temporarily_unavailable` with `Retry-After` as a failed
+session lookup (issue #107). `POST /displays/redeem` (unauthenticated) allows 10 attempts per client IP per
 minute, counting every attempt, and 120 failed redemptions (wrong, expired or
 unknown code) per process per minute. A correct code always redeems, so
 attackers cannot block pairing; when the failure budget is spent, invalid codes

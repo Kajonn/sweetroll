@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Pool, PoolClient } from "pg";
+import { withReadOnlyTransaction, withTransaction as runTransaction } from "../platform/transactions.js";
 import sharp from "sharp";
 
 import type { RequestContext } from "../systems/authoring.js";
@@ -13,6 +14,7 @@ import { canManageCampaign } from "./policy.js";
 import type { CampaignError, CampaignResult } from "./index.js";
 import { resolveMediaRoot } from "../platform/image-storage.js";
 import type { FogOp, TokenRecord } from "./scenes.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 
 export type DisplayProjection = {
   sceneId: string;
@@ -27,9 +29,9 @@ export type DisplayProjection = {
 
 export type PairDisplayInput = { campaignId: string };
 export type PairDisplaySuccess = { code: string };
-export type RedeemDisplayCodeInput = { code: string };
+export type RedeemDisplayCodeInput = { code: string; requestId?: string | undefined };
 export type RedeemDisplayCodeSuccess = { displayId: string; secret: string };
-export type DisplaySceneInput = { displayId: string; secret: string; sceneId: string };
+export type DisplaySceneInput = { displayId: string; secret: string; sceneId: string; requestId?: string | undefined };
 export type RevokeDisplayInput = { displayId: string };
 export type RevokeDisplaySuccess = { displayId: string };
 export type ListDisplayCredentialsInput = { campaignId: string };
@@ -49,6 +51,8 @@ export type GetDisplaySceneImageInput = {
   secret: string;
   sceneId: string;
   rev: number;
+  /** Reported with unexpected failures (design 11.4); never authorizes anything. */
+  requestId?: string | undefined;
 };
 export type GetDisplayTokenImageInput = {
   displayId: string;
@@ -57,6 +61,8 @@ export type GetDisplayTokenImageInput = {
   tokenId: string;
   /** The token's current image file (stable URL key); a mismatch reads as not_found. */
   file?: string | undefined;
+  /** Reported with unexpected failures (design 11.4); never authorizes anything. */
+  requestId?: string | undefined;
 };
 /** I7b Task 4: image bytes for the display-credential binary routes. */
 export type DisplayImageBytes = {
@@ -158,6 +164,8 @@ export type CreateDisplayCommandsInput = {
   now?: (() => Date) | undefined;
   newId?: (() => string) | undefined;
   observer?: DisplayObserver | undefined;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter | undefined;
 };
 
 export interface DisplayCommands {
@@ -183,6 +191,7 @@ export function createDisplayCommands(input: CreateDisplayCommandsInput): Displa
   const repo = input.repo;
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? (() => randomUUID());
+  const unexpected = moduleFailures(input.reportError, "campaigns");
 
   const errors = {
     bad_request: (message: string): CampaignError => ({ code: "bad_request", message }),
@@ -191,41 +200,11 @@ export function createDisplayCommands(input: CreateDisplayCommandsInput): Displa
   };
 
   async function withClient<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN READ ONLY");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          // Preserve the original failure when rollback itself errors.
-        }
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return withReadOnlyTransaction(input.pool, work);
   }
 
   async function withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return runTransaction(input.pool, work);
   }
 
   function checkPresent(value: unknown): value is string {
@@ -629,8 +608,8 @@ export function createDisplayCommands(input: CreateDisplayCommandsInput): Displa
           }
           throw new Error("display code mint collided repeatedly");
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("pairDisplay", error, ctx);
       }
     },
 
@@ -658,8 +637,8 @@ export function createDisplayCommands(input: CreateDisplayCommandsInput): Displa
           });
           return { ok: true, value: { displayId: credential.displayId, secret } };
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("redeemDisplayCode", error, redeemInput);
       }
     },
 
@@ -705,8 +684,8 @@ export function createDisplayCommands(input: CreateDisplayCommandsInput): Displa
               })),
           } },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("getDisplaySnapshot", error, projectionInput);
       }
     },
 
@@ -738,8 +717,8 @@ export function createDisplayCommands(input: CreateDisplayCommandsInput): Displa
         // the transaction: the revoke already committed.
         await purgeCampaignDerivatives(revoked.campaignId);
         return { ok: true, value: { displayId: revoked.displayId } };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("revokeDisplay", error, ctx);
       }
     },
 
@@ -766,8 +745,8 @@ export function createDisplayCommands(input: CreateDisplayCommandsInput): Displa
             createdAt: record.createdAt,
           })),
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listDisplayCredentials", error, ctx);
       }
     },
 
@@ -816,8 +795,8 @@ export function createDisplayCommands(input: CreateDisplayCommandsInput): Displa
         }
         input.observer?.onSceneImageServed?.(scene.sceneId, scene.imageRevision, bytes.length);
         return { ok: true, value: { contentType: "image/png", bytes, revision: scene.imageRevision } };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("getDisplaySceneImage", error, imageInput);
       }
     },
 
@@ -874,8 +853,8 @@ export function createDisplayCommands(input: CreateDisplayCommandsInput): Displa
           }
         }
         return { ok: true, value: { contentType: "image/png", bytes: normalized, revision: scene.revision } };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("getDisplayTokenImage", error, tokenImageInput);
       }
     },
   };

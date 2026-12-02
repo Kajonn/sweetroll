@@ -144,6 +144,7 @@ export const buildIdentityRoutes: (input: BuildIdentityRoutesInput) => FastifyPl
         return;
       }
       const status = err.statusCode ?? 500;
+      if (status >= 500) request.log.error({ err: error, requestId }, "request failed");
       const code = status === 401 ? "unauthorized" : "internal";
       void reply.code(status).send({
         error: {

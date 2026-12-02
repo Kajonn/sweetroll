@@ -23,6 +23,7 @@ import type {
 } from "../../campaigns/index.js";
 import type { Characters } from "../../characters/index.js";
 import { prepareCampaignCharacter } from "../../characters/campaignPlacement.js";
+import { createErrorReporter } from "../../platform/error-reporting.js";
 import type { SystemRuntime } from "../../systems/runtime.js";
 import {
   CharacterViewDto,
@@ -1722,6 +1723,7 @@ export const buildCampaignsRoutes: (input: BuildCampaignsRoutesInput) => Fastify
         return;
       }
       const status = err.statusCode ?? 500;
+      if (status >= 500) request.log.error({ err: error, requestId }, "request failed");
       // Oversized JSON bodies hit Fastify's body limit before any handler
       // runs: surface them as too_large (matching oversized-image module
       // errors) instead of a bare internal with a 413 status.
@@ -2258,7 +2260,7 @@ export const buildCampaignsRoutes: (input: BuildCampaignsRoutesInput) => Fastify
           entityDefinitionId: body.entityDefinitionId,
           ...(body.initialValues === undefined ? {} : { initialValues: body.initialValues }),
           ...(body.presetId === undefined ? {} : { presetId: body.presetId }),
-        });
+        }, { reportError: createErrorReporter(request.log), requestId: request.id });
         if (!prepared.ok) {
           return sendError(reply, prepared.error, request.id);
         }
@@ -2808,7 +2810,7 @@ export const buildCampaignsRoutes: (input: BuildCampaignsRoutesInput) => Fastify
 
       post_displays_redeem: async (request, reply) => {
         const body = request.body as { code: string };
-        const result = await campaigns.redeemDisplayCode({ code: body.code });
+        const result = await campaigns.redeemDisplayCode({ code: body.code, requestId: request.id });
         if (!result.ok) return sendError(reply, result.error, request.id);
         return { display: result.value, requestId: request.id };
       },
@@ -2847,6 +2849,7 @@ export const buildCampaignsRoutes: (input: BuildCampaignsRoutesInput) => Fastify
           displayId: params.id,
           secret: displaySecretOf(request),
           sceneId: params.sceneId,
+          requestId: request.id,
         });
         if (!opened.ok) {
           if (opened.error.code === "unavailable") {
@@ -2901,6 +2904,7 @@ export const buildCampaignsRoutes: (input: BuildCampaignsRoutesInput) => Fastify
           secret: displaySecretOf(request),
           sceneId: params.sceneId,
           rev,
+          requestId: request.id,
         });
         if (!result.ok) return sendError(reply, result.error, request.id);
         reply.header("content-type", result.value.contentType);
@@ -2922,6 +2926,7 @@ export const buildCampaignsRoutes: (input: BuildCampaignsRoutesInput) => Fastify
           sceneId: params.sceneId,
           tokenId: params.tokenId,
           file,
+          requestId: request.id,
         });
         if (!result.ok) return sendError(reply, result.error, request.id);
         reply.header("content-type", result.value.contentType);

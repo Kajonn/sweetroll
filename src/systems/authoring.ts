@@ -6,6 +6,7 @@ import { InvalidSystemImage, assertSystemImages, systemImages } from "./implemen
 import { exportSystemItemImages, prepareImportedItemImages } from "./item-image-bundle.js";
 import { discardPreparedItemImage, ItemImageMissing, type PreparedItemImage } from "../platform/item-image-storage.js";
 import { createClamScanner } from "../platform/image-scanner.js";
+import { ignoreErrors, unexpectedFailure, type ErrorReporter } from "../platform/error-reporting.js";
 
 import {
   assessDocument,
@@ -235,6 +236,8 @@ export type CreateSystemAuthoringInput = {
   pool: Pool;
   scanImage?: ImageScanner;
   repo: SystemPersistenceRepository;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter;
 };
 
 export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): SystemAuthoring {
@@ -245,11 +248,14 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
     const client = await input.pool.connect();
     try { await assertSystemImages(client, systemId, document); } finally { client.release(); }
   }
-  function imageError(cause: unknown): AppError {
+  const reportError = input.reportError ?? ignoreErrors;
+  /** Maps a caught exception; unexpected ones are reported (design 11.4). */
+  function imageError(cause: unknown, operation: string, ctx?: RequestContext): AppError {
     if (cause instanceof InvalidSystemImage) return errors.invalid_package([{ code: "unavailable_image", path: "/templates", message: cause.message }]);
     if (cause instanceof ImageProcessingError) return { code: cause.code, message: cause.message };
     if (cause instanceof ItemImageMissing) return { code: "unprocessable", message: "A referenced image is unavailable. Restore its private bytes before exporting." };
-    return errors.internal();
+    reportError(cause, { operation: `systems.${operation}`, requestId: ctx?.requestId });
+    return unexpectedFailure(cause);
   }
   const now = () => new Date();
 
@@ -343,7 +349,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
   }
 
   return {
-    ...createSystemItemImages({ pool: input.pool, scanImage: scanner }),
+    ...createSystemItemImages({ pool: input.pool, scanImage: scanner, ...(input.reportError ? { reportError: input.reportError } : {}) }),
     validateDocument(document) {
       const assessed = assessDocument(document);
       return {
@@ -441,7 +447,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
         }
         return { ok: true, value: result.value };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "createDraft", ctx) };
       } finally {
         if (!imagesCommitted) await Promise.all(newImages.map(discardPreparedItemImage));
       }
@@ -459,7 +465,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
           draft === null ? { ok: true, diagnostics: [] } : assessDocument(draft.document).assessment;
         return { ok: true, value: toWorkspace(system, draft, versions, assessment) };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "open", ctx) };
       }
     },
 
@@ -481,7 +487,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
           },
         };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "list", ctx) };
       }
     },
 
@@ -517,7 +523,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
           : { ...system, name: assessed.document.metadata.name, updatedAt: saved.draft.updatedAt };
         return { ok: true, value: toWorkspace(renamedSystem, saved.draft, versions, assessed.assessment) };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "saveDraft", ctx) };
       }
     },
 
@@ -555,7 +561,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
           },
         };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "previewDraft", ctx) };
       }
     },
 
@@ -668,7 +674,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
         if (!publication.ok) return "mismatch" in publication ? { ok: false, error: errors.mismatch() } : publication;
         return { ok: true, value: publication.value };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "publish", ctx) };
       }
     },
 
@@ -678,7 +684,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
         if (version === null) return { ok: false, error: errors.not_found() };
         return { ok: true, value: version };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "authorizeVersionUse", ctx) };
       }
     },
 
@@ -686,7 +692,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
       try {
         return { ok: true, value: await repo.listLaterAuthorizedVersions(ctx.actorId, fromVersionId) };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "listUpgradeTargets", ctx) };
       }
     },
 
@@ -694,7 +700,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
       try {
         return { ok: true, value: await repo.describeVersionChoices(versionIds) };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "describeVersionChoices") };
       }
     },
 
@@ -721,7 +727,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
         });
         return { ok: true, value: { versions: page.versions, nextCursor: page.nextCursor } };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "listAuthorizedVersions", ctx) };
       }
     },
 
@@ -744,7 +750,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
         if (Buffer.byteLength(JSON.stringify(exported), "utf8") > 16 * 1024 * 1024) return { ok: false, error: { code: "too_large", message: "System export exceeds the 16 MiB envelope limit." } };
         return { ok: true, value: exported };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "exportVersion", ctx) };
       }
     },
 
@@ -755,7 +761,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
         const versions = await repo.listVersions(input.systemId);
         return { ok: true, value: { versions: versions.map(summarizeVersion) } };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "listVersions", ctx) };
       }
     },
 
@@ -801,7 +807,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
           },
         };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "changeLifecycle", ctx) };
       }
     },
 
@@ -817,7 +823,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
           value: { systemId: updated.systemId, access: updated.access },
         };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "changeSharing", ctx) };
       }
     },
 
@@ -835,7 +841,7 @@ export function createSystemAuthoringModule(input: CreateSystemAuthoringInput): 
         }
         return { ok: true, value: { systemId } };
       } catch (cause) {
-        return { ok: false, error: imageError(cause) };
+        return { ok: false, error: imageError(cause, "deleteSystem", ctx) };
       }
     },
   };

@@ -69,3 +69,65 @@ describe.each([false, true])("public API with combined deployment = %s", (combin
     }
   });
 });
+
+describe("public API request checks", () => {
+  const token = `sr_pat_${"a".repeat(43)}`;
+  const build = async (identity: Identity, pool: Pool) => {
+    const app = Fastify();
+    await app.register(buildPublicApi({
+      identity,
+      authoring: {} as SystemAuthoring,
+      characters: {} as Characters,
+      campaigns: {} as Campaigns,
+      runtime: {} as SystemRuntime,
+      pool,
+    }), { prefix: publicApiPrefix });
+    return app;
+  };
+  const failingPool = { query: async () => { throw new Error("Connection terminated unexpectedly"); } } as unknown as Pool;
+
+  it("answers a retryable 503 when the token lookup cannot reach PostgreSQL", async () => {
+    const identity = {
+      personalTokens: { resolve: async () => { throw new Error("timeout exceeded when trying to connect"); } },
+    } as unknown as Identity;
+    const app = await build(identity, failingPool);
+    try {
+      const response = await app.inject({ url: "/api/v1/systems", headers: { authorization: `Bearer ${token}` } });
+      expect(response.statusCode).toBe(503);
+      expect(response.headers["retry-after"]).toBe("2");
+      expect(response.json()).toMatchObject({ error: { code: "temporarily_unavailable" }, requestId: expect.any(String) });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("answers a retryable 503 when the request budget cannot be charged", async () => {
+    const identity = {
+      personalTokens: { resolve: async () => ({ actorId: "00000000-0000-4000-8000-000000000001", scopes: ["systems:read"] }) },
+    } as unknown as Identity;
+    const app = await build(identity, failingPool);
+    try {
+      const response = await app.inject({ url: "/api/v1/systems", headers: { authorization: `Bearer ${token}` } });
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toMatchObject({ error: { code: "temporarily_unavailable" } });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("still rejects a missing scope with 403 without charging the budget", async () => {
+    let charged = false;
+    const identity = {
+      personalTokens: { resolve: async () => ({ actorId: "00000000-0000-4000-8000-000000000001", scopes: ["characters:read"] }) },
+    } as unknown as Identity;
+    const pool = { query: async () => { charged = true; return { rowCount: 1, rows: [{ window_at: new Date() }] }; } } as unknown as Pool;
+    const app = await build(identity, pool);
+    try {
+      const response = await app.inject({ url: "/api/v1/systems", headers: { authorization: `Bearer ${token}` } });
+      expect(response.statusCode).toBe(403);
+      expect(charged).toBe(false);
+    } finally {
+      await app.close();
+    }
+  });
+});

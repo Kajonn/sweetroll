@@ -8,6 +8,7 @@ export type {PushContext} from "./implementation/runtime/push-context.js";
 import type { DieResult, RollBreakdown } from "./implementation/rules/result.js";
 import type { PublishedExtensionLoader, PublishedPackageLoader } from "./implementation/runtime/package-loader.js";
 import { createEffectivePackageLoader, type EffectivePackageLoader } from "./implementation/runtime/composition-loader.js";
+import type { ErrorReporter } from "../platform/error-reporting.js";
 import { unqualifiedId, type ExtensionRef } from "./implementation/rules/compose.js";
 export type { ExtensionRef } from "./implementation/rules/compose.js";
 import { buildCharacterProjection } from "./implementation/runtime/projection.js";
@@ -391,6 +392,8 @@ export function createSystemRuntime(input: {
   /** Design 6.8: required to resolve characters built with extensions. */
   loadExtensionPackage?: PublishedExtensionLoader;
   authoritativeRollSecret: string;
+  /** Design 11.4: reports unexpected package-load failures. */
+  reportError?: ErrorReporter;
 }): SystemRuntime {
   if (Buffer.byteLength(input.authoritativeRollSecret, "utf8") < 32) {
     throw new Error("Authoritative roll secret must be at least 32 UTF-8 bytes.");
@@ -398,6 +401,7 @@ export function createSystemRuntime(input: {
   const loadEffective = createEffectivePackageLoader({
     loadPackage: input.loadPackage,
     ...(input.loadExtensionPackage === undefined ? {} : { loadExtensionPackage: input.loadExtensionPackage }),
+    ...(input.reportError === undefined ? {} : { reportError: input.reportError }),
   });
 
   const runtime: SystemRuntime = {

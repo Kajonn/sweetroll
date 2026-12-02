@@ -7,6 +7,7 @@ import { ExpressionAstV1Schema } from "../../../systems/implementation/package/s
 import { SystemPackageV1Schema } from "../../../systems/implementation/package/schema/package.js";
 import { SystemExportV1Schema } from "../../../systems/implementation/package/schema/export.js";
 import type { Identity } from "../../../identity/index.js";
+import { createErrorReporter } from "../../../platform/error-reporting.js";
 import type { AuthoringWorkspace, SystemAuthoring } from "../../../systems/authoring.js";
 import type { SystemRuntime } from "../../../systems/runtime.js";
 import { documentDiagnosticPointers } from "../../../systems/implementation/authoring/assess.js";
@@ -101,7 +102,7 @@ export function buildPublicApi({ identity, authoring, characters, pool, campaign
       const error = cause as { statusCode?: number; code?: string; validation?: unknown };
       const status = error.statusCode ?? 500;
       if (status >= 500) {
-        request.log.error({ requestId: request.id, code: error.code }, "public API request failed");
+        request.log.error({ err: cause, requestId: request.id }, "public API request failed");
         return failure(reply, request.id, 500, "internal", "An internal error occurred.");
       }
       const code = status === 413 ? "too_large" : status === 415 ? "unsupported_media_type" : "bad_request";
@@ -342,7 +343,7 @@ export function buildPublicApi({ identity, authoring, characters, pool, campaign
 
     registerSystemRoutes(route, { authoring });
     registerCharacterRoutes(route, { characters });
-    registerCampaignRoutes(route, { campaigns, characters, runtime, identity });
+    registerCampaignRoutes(route, { campaigns, characters, runtime, identity, reportError: createErrorReporter(app.log) });
     registerSceneRoutes(route, { campaigns });
     if (extensions !== undefined) registerExtensionRoutes(route, { extensions, characters, campaigns });
 

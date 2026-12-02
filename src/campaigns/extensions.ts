@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from "pg";
+import { withTransaction } from "../platform/transactions.js";
 
 import {
   compositionProblem,
@@ -13,6 +14,7 @@ import { sortExtensionRefs } from "../characters/persistence.js";
 import type { RequestContext } from "../systems/authoring.js";
 import type { ExtensionAuthoring } from "../systems/extensions.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 import { createEffectivePackageLoader } from "../systems/implementation/runtime/composition-loader.js";
 import {
   createPostgresPublishedExtensionLoader,
@@ -82,8 +84,10 @@ export function createCampaignExtensionCommands(deps: {
   now: () => Date;
   newId: () => string;
   authorizeExtensionUse?: ExtensionAuthoring["authorizeExtensionUse"];
+  reportError?: ErrorReporter | undefined;
 }): CampaignExtensionCommands {
   const { pool, repo, now, newId } = deps;
+  const unexpected = moduleFailures(deps.reportError, "campaigns");
   const loadEffective = createEffectivePackageLoader({
     loadPackage: createPostgresPublishedPackageLoader(pool),
     loadExtensionPackage: createPostgresPublishedExtensionLoader(pool),
@@ -94,20 +98,7 @@ export function createCampaignExtensionCommands(deps: {
   const notFound = () => fail("not_found", "The requested resource does not exist.");
 
   async function transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return withTransaction(pool, work);
   }
 
   async function view(client: PoolClient, campaignId: string, revision: number): Promise<CampaignExtensionsView> {
@@ -197,8 +188,8 @@ export function createCampaignExtensionCommands(deps: {
       if ("failure" in outcome) return { ok: false, error: outcome.failure };
       if ("value" in outcome) return { ok: true, value: outcome.value };
       return await replay(outcome.receipt);
-    } catch {
-      return { ok: false, error: fail("internal", "An internal error occurred.") };
+    } catch (error) {
+      return unexpected(kind, error, ctx);
     }
   }
 
@@ -218,8 +209,8 @@ export function createCampaignExtensionCommands(deps: {
           if (campaign === null || !canReadCampaign(campaign, membership)) return { ok: false, error: notFound() } as const;
           return { ok: true, value: await view(client, campaign.campaignId, campaign.revision) } as const;
         });
-      } catch {
-        return { ok: false, error: fail("internal", "An internal error occurred.") };
+      } catch (error) {
+        return unexpected("listExtensions", error, ctx);
       }
     },
 

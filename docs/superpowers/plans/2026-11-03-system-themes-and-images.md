@@ -117,3 +117,22 @@ pass hosted GUI upload, placement/reload and safe replacement. See the
 [correction acceptance](../../acceptance/campaign-upload-limit-2026-11-06.md).
 This fixes the existing M0/M3/V1 behavior and does not close other visual/device
 release gates.
+
+## Asset release correction (issue #102, 2026-11-29)
+
+The M0 rule "release files only when no retained published snapshot, placed copy
+or retained character references them" had no release step: replace/remove only
+moved a link, and the per-uploader/campaign quota counted every asset ever
+created, so 256 uploads (or one busy campaign) locked out further uploads. Each
+replace/remove now releases the previous asset in its transaction when no
+portrait link, system permission, entry pin/override, current template revision
+or proposal image still holds it, and removes its files after commit. Systems
+drop their permission once neither the draft nor a published version uses the
+art (image command, draft save, system deletion); superseded campaign template
+revisions keep their link to earlier art until the release that deletes it
+(owner decision on PR #108: option 2); entry removal releases its pin and
+override. RESTRICT foreign keys and new reference indexes back the checks up. The
+quota is unchanged and now counts retained assets. See design Section 7.8;
+regression tests are in the portrait and character/system/campaign item-image
+integration suites. Open follow-up: a bounded sweep for files a crash leaves
+without a row.

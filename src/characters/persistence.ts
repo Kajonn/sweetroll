@@ -4,6 +4,7 @@ import { sameComposition, type CampaignRollContext, type Composition, type DeckC
 import {preparePushCommit,insertPushRoll,narrowerAudience} from "./push.js";
 import type {PushContext, ExtensionRef} from "../systems/runtime.js";
 import type { Pool, PoolClient } from "pg";
+import { releaseItemImages, removeReleasedItemImages } from "../platform/item-image-storage.js";
 
 import type {
   DefinitionId,
@@ -704,7 +705,7 @@ async function applyCommandCampaignTx(
     );
     updatedRow = requireRow(updated.rows[0], "applyCommandCampaignTx.update");
   }
-  await syncEntryImages(client, input);
+  const releasedArt = await syncEntryImages(client, input);
 
   // I6 Task 8: the effective audience is fixed here, under the campaign
   // lock, at first claim: an explicit permitted audience wins, otherwise the
@@ -784,6 +785,7 @@ async function applyCommandCampaignTx(
     [JSON.stringify(resultJson), input.resultExpiresAt, input.executionId],
   );
   await client.query("COMMIT");
+  await removeReleasedItemImages(releasedArt);
   return { kind: "applied", record, resultJson };
 }
 
@@ -918,11 +920,20 @@ export async function repinEntryImages(
   }
 }
 
-async function syncEntryImages(client: PoolClient, input: ApplyCommandInput): Promise<void> {
-  if (input.activity.kind !== "entry_added" && input.activity.kind !== "entry_removed") return;
+/**
+ * Keeps the entry art links in step with entry placement and removal. Returns
+ * the storage keys of item art this released (design 7.8): the caller removes
+ * those files after COMMIT.
+ */
+async function syncEntryImages(client: PoolClient, input: ApplyCommandInput): Promise<string[]> {
+  if (input.activity.kind !== "entry_added" && input.activity.kind !== "entry_removed") return [];
   const payload = input.activity.payloadJson as { entryId?: unknown } | null;
   if (typeof payload?.entryId !== "string") throw new Error("Entry activity needs its validated entry ID");
   const entryId = payload.entryId;
+  const previous = (await client.query<{ pinned_asset_id: string | null; asset_id: string | null }>(
+    "SELECT pinned_asset_id,asset_id FROM character_entry_images WHERE character_id=$1 AND entry_id=$2",
+    [input.characterId, entryId],
+  )).rows[0];
   if (input.activity.kind === "entry_removed") {
     await client.query("UPDATE character_entry_images SET pinned_asset_id=NULL,asset_id=NULL,description='',overridden=false,revision=revision+1 WHERE character_id=$1 AND entry_id=$2", [input.characterId, entryId]);
   } else {
@@ -933,6 +944,8 @@ async function syncEntryImages(client: PoolClient, input: ApplyCommandInput): Pr
       SELECT $1,$2,$3,false,0 WHERE $3::uuid IS NOT NULL OR EXISTS(SELECT 1 FROM character_entry_images WHERE character_id=$1 AND entry_id=$2)
       ON CONFLICT(character_id,entry_id) DO UPDATE SET pinned_asset_id=EXCLUDED.pinned_asset_id,asset_id=NULL,description='',overridden=false,revision=character_entry_images.revision+1`, [input.characterId, entryId, image?.fileId ?? null]);
   }
+  // Released only when no other entry, duplicate, system or campaign link keeps it.
+  return releaseItemImages(client, [previous?.pinned_asset_id, previous?.asset_id]);
 }
 
 export function createCharacterPersistenceRepository(pool: Pool): CharacterPersistenceRepository {
@@ -1291,7 +1304,8 @@ export function createCharacterPersistenceRepository(pool: Pool): CharacterPersi
     async applyCommandTx(transaction) {
       const client = await pool.connect();
       try {
-        await client.query("BEGIN");
+        // Entry commands may release item art, which needs READ COMMITTED (design 7.8).
+        await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
         const execResult = await client.query<{ status: string; result_json: unknown }>(
           `SELECT status, result_json FROM character_command_executions WHERE execution_id = $1 FOR UPDATE`,
           [transaction.executionId],
@@ -1363,7 +1377,7 @@ export function createCharacterPersistenceRepository(pool: Pool): CharacterPersi
           );
           updatedRow = requireRow(updated.rows[0], "applyCommandTx.update");
         }
-        await syncEntryImages(client, input);
+        const releasedArt = await syncEntryImages(client, input);
 
         let rollId: string | null = null;
         if(input.roll?.push&&pushCommit.value){rollId=await insertPushRoll(client,input,pushCommit.value);}
@@ -1422,6 +1436,7 @@ export function createCharacterPersistenceRepository(pool: Pool): CharacterPersi
           [JSON.stringify(resultJson), input.resultExpiresAt, input.executionId],
         );
         await client.query("COMMIT");
+        await removeReleasedItemImages(releasedArt);
         return { kind: "applied", record, resultJson };
       } catch (error) {
         await client.query("ROLLBACK");

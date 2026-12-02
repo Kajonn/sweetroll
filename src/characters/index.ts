@@ -7,6 +7,7 @@ import { materializeDefaults, slotsForEntity, templateApplicable, validDefaults 
 import {readPushRoll,mayReadPush,narrowerAudience,type StoredPushRoll} from "./push.js";
 import {pushEligibility} from "../systems/implementation/rules/push.js";
 import { mapRuntimeError, isFinalizableRuntimeError } from "./runtime-errors.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 import type { EntrySource, EntrySnapshot } from "../systems/implementation/package/schema/dynamic.js";
 import type { createTemplateRepository } from "../campaigns/templatePersistence.js";
 import { randomUUID } from "node:crypto";
@@ -39,7 +40,7 @@ import {
 } from "../systems/composition-change.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
 import { templateKey, validateEntryForSlot } from "../systems/implementation/runtime/entries.js";
-import { createEffectivePackageLoader } from "../systems/implementation/runtime/composition-loader.js";
+import { createEffectivePackageLoader, throwUnexpectedLoadFailure } from "../systems/implementation/runtime/composition-loader.js";
 import { unqualifiedId } from "../systems/implementation/rules/compose.js";
 import {
   createPostgresPublishedExtensionLoader,
@@ -673,6 +674,8 @@ export type CreateCharactersModuleInput = {
   listExtensionUpgradeTargets?: ExtensionAuthoring["listUpgradeTargets"];
   describeCompositionChoices?: ExtensionAuthoring["describeCompositionChoices"];
   campaignTemplates?: ReturnType<typeof createTemplateRepository>;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter;
   now?: () => Date;
   newId?: () => string;
   newExecutionId?: () => string;
@@ -685,6 +688,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? (() => randomUUID());
   const newExecutionId = input.newExecutionId ?? (() => randomUUID());
+  const unexpected = moduleFailures(input.reportError, "characters");
   // Task 7: entry validation needs the version's slots/templates. The
   // runtime loads the same package internally during resolve; the module
   // loads it directly here (precedent: the direct hashInput import above) so
@@ -1181,7 +1185,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
     replayExpiresAt: Date,
     resultScope: StoredResultScope,
   ): Promise<{ ok: true; value: SystemPackageV1 } | { ok: false; error: CharacterError }> {
-    const loaded = await loadEffective(source.systemVersionId, source.extensions);
+    const loaded = throwUnexpectedLoadFailure(await loadEffective(source.systemVersionId, source.extensions));
     if (loaded.ok) return loaded;
     if (loaded.error.code === "invalid_package") {
       const mapped = mapRuntimeError({
@@ -1734,8 +1738,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
   }
 
   const characters: Characters = {
-    ...createCharacterImages({ pool: input.pool, now, ...(input.scanImage ? { scanImage: input.scanImage } : {}) }),
-    ...createCharacterEntryImages({ pool: input.pool, ...(input.scanImage ? { scanImage: input.scanImage } : {}) }),
+    ...createCharacterImages({ pool: input.pool, now, ...(input.scanImage ? { scanImage: input.scanImage } : {}), ...(input.reportError ? { reportError: input.reportError } : {}) }),
+    ...createCharacterEntryImages({ pool: input.pool, ...(input.scanImage ? { scanImage: input.scanImage } : {}), ...(input.reportError ? { reportError: input.reportError } : {}) }),
     async create(ctx, createInput) {
       const extensions = sortExtensionRefs(createInput.extensions ?? []);
       const inputHash = hashInput({
@@ -1871,9 +1875,14 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
       } catch (error) {
         if ((error as { code?: string }).code === "23505") {
           // The loser rolled back its character and can read the winning receipt.
-          return await replayCreate().catch(() => null) ?? { ok: false, error: errors.internal() };
+          try {
+            const replayed = await replayCreate();
+            if (replayed !== null) return replayed;
+          } catch (replayError) {
+            return unexpected("create", replayError, ctx);
+          }
         }
-        return { ok: false, error: errors.internal() };
+        return unexpected("create", error, ctx);
       }
     },
 
@@ -1894,12 +1903,12 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
         for (const choice of choices.value.available) {
           const ref = { extensionId: choice.extensionId, versionId: choice.version.versionId };
           // Only extensions that validate against this base version are offered.
-          if (!(await loadEffective(authorized.value.versionId, [ref])).ok) continue;
+          if (!throwUnexpectedLoadFailure(await loadEffective(authorized.value.versionId, [ref])).ok) continue;
           extensions.push({ ...ref, name: choice.name, semanticVersion: choice.version.semanticVersion });
         }
         return { ok: true, value: { ...described.value, extensions } };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("creationOptions", error, ctx);
       }
     },
 
@@ -1916,8 +1925,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           ok: true,
           value: { versions: authorized.value.versions, nextCursor: authorized.value.nextCursor },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listCreationVersions", error, ctx);
       }
     },
 
@@ -1944,8 +1953,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           ok: true,
           value: { characters: page.map(toSummary), nextCursor },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("list", error, ctx);
       }
     },
 
@@ -2129,8 +2138,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
         const stored = outcome.resultJson as StoredDuplicateOutcome;
         if (!stored.ok) return { ok: false, error: stored.error };
         return { ok: true, value: deserializeView(stored.value.character) };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("duplicate", error, ctx);
       }
     },
 
@@ -2212,8 +2221,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           { controllers: attached.auth.controllers },
         );
         return { ok: true, value: view };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("open", error, ctx);
       }
     },
 
@@ -2238,8 +2247,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           ...(action.target ? { targetEntityIds: targetEntityIds(action.target) } : {}),
         });
         return options ? { ok: true, value: options } : { ok: false, error: errors.not_found() };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("rollOptions", error, ctx);
       }
     },
     async readRoll(ctx,rollInput){
@@ -2254,7 +2263,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
         const current=await repo.openOwnedCharacter(record.characterId,ctx.actorId),live=current?null:await loadAttachedSnapshot(ctx,record.characterId);
         if(!(current??live?.auth.record)||!mayReadPush(saved,ctx.actorId,(current??live!.auth.record),live?toMembershipRecord(live.auth.membership!):null))return {ok:false,error:errors.not_found()};
         return {ok:true,value:saved.roll};
-      }catch{return {ok:false,error:errors.internal()};}
+      }catch(error){return unexpected("readRoll",error,ctx);}
     },
     async pushOptions(ctx,optionsInput){
       try{
@@ -2280,7 +2289,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
         if(!(current??live?.auth.record)||!mayReadPush(parent,ctx.actorId,(current??live!.auth.record),live?toMembershipRecord(live.auth.membership!):null))return {ok:false,error:errors.not_found()};
         if(live && !canReadRoll({roll:{campaignId:live.auth.record.campaignId!,actorId:parent.principalId,audience:narrowerAudience(parent.roll.audience,live.auth.campaign!.rollAudienceDefault)},membership:toMembershipRecord(live.auth.membership!)}))reason="audience_restricted";
         return {ok:true,value:{canPush:reason===null,reason,eligibleDiceIds:reason===null?eligible.eligibleDiceIds:[],revision:record.revision,nextAttempt:parent.roll.push!.attempt+1,maxAttempts:parent.context.policy.maxAttempts}};
-      }catch{return {ok:false,error:errors.internal()};}
+      }catch(error){return unexpected("pushOptions",error,ctx);}
     },
     async apply(ctx, command, access) {
       try {
@@ -2460,7 +2469,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
 
         const resolveSource: CharacterRecord = attachedRecord ?? snapshot!;
         if (access?.standaloneOnly && resolveSource.revision !== command.expectedRevision) {
-          return finishCommandTx({
+          return await finishCommandTx({
             ctx, outcome: { kind: "conflict", latestRevision: resolveSource.revision },
             characterId: command.characterId, expectedRevision: command.expectedRevision,
             attachedCampaignId, resultScope, executionId, replayExpiresAt,
@@ -2469,7 +2478,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
 
         // Entry writes validate against the pinned package's slots and templates.
         if (command.kind === "addEntry" || command.kind === "removeEntry" || command.kind === "updateEntryValues") {
-          return applyEntryCommand(
+          return await applyEntryCommand(
             ctx, command, resolveSource, attachedCampaignId, resultScope, executionId, replayExpiresAt,
             access?.standaloneOnly ?? false,
           );
@@ -2674,7 +2683,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           outcome = await repo.applyCommandTx(makeCommit(resolved.value));
         }
 
-        return finishCommandTx({
+        return await finishCommandTx({
           ctx,
           outcome,
           characterId: command.characterId,
@@ -2685,8 +2694,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           executionId,
           replayExpiresAt,
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("apply", error, ctx);
       }
     },
     async listApplicableRolls(ctx, request) {
@@ -2710,8 +2719,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
               ORDER BY r.occurred_at DESC, r.id DESC LIMIT 20`,
             [ctx.actorId, membership !== null && isGameMaster(membership), record.campaignId]);
         return { ok: true, value: rows.map((row) => ({ rollId: row.id, output: row.rendered_output, total: Number(row.total) })) };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listApplicableRolls", error, ctx);
       }
     },
     async readReferenceData(ctx, request) {
@@ -2734,7 +2743,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           versionId = record.systemVersionId;
           extensions = record.extensions;
         }
-        const loaded = await loadEffective(versionId, extensions);
+        const loaded = throwUnexpectedLoadFailure(await loadEffective(versionId, extensions));
         if (!loaded.ok) {
           return loaded.error.code === "invalid_package"
             ? { ok: false, error: mapRuntimeError({ code: "invalid_package", message: "Published package runtime references are invalid." }) }
@@ -2750,8 +2759,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           datasetId: dataset.id, label: dataset.label,
           records: dataset.records.map(({ id, label, values }) => ({ id, label, values: structuredClone(values) })),
         } } };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("readReferenceData", error, ctx);
       }
     },
     async listDecks(ctx, request) {
@@ -2764,7 +2773,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           if (attached === null) return { ok: false, error: errors.not_found() };
           record = attached.auth.record;
         }
-        const loaded = await loadEffective(record.systemVersionId, record.extensions);
+        const loaded = throwUnexpectedLoadFailure(await loadEffective(record.systemVersionId, record.extensions));
         if (!loaded.ok) {
           return loaded.error.code === "invalid_package"
             ? { ok: false, error: mapRuntimeError({ code: "invalid_package", message: "Published package runtime references are invalid." }) }
@@ -2787,8 +2796,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
             };
           }),
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listDecks", error, ctx);
       }
     },
     async listEntryTemplates(ctx, input): Promise<CharacterResult<EntryTemplateSummary[]>> {
@@ -2806,7 +2815,7 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           record = attached.auth.record;
         }
         // Read path: no execution was claimed, so nothing is finalized.
-        const loaded = await loadEffective(record.systemVersionId, record.extensions);
+        const loaded = throwUnexpectedLoadFailure(await loadEffective(record.systemVersionId, record.extensions));
         if (!loaded.ok) {
           return loaded.error.code === "invalid_package"
             ? { ok: false, error: mapRuntimeError({ code: "invalid_package", message: "Published package runtime references are invalid." }) }
@@ -2869,8 +2878,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
           if (live === null || live.auth.record.campaignId !== record.campaignId) return {ok:false,error:errors.not_found()};
         }
         return {ok:true,value:[...systemChoices,...campaignChoices]};
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listEntryTemplates", error, ctx);
       }
     },
     async listVersionOptions(ctx, request) {
@@ -2912,8 +2921,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
             available: choices.value.available.filter((choice) => !record.extensions.some((ref) => ref.extensionId === choice.extensionId)),
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listVersionOptions", error, ctx);
       }
     },
 
@@ -2934,8 +2943,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
             report: withoutNextState(planned.value.report),
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("checkVersionChange", error, ctx);
       }
     },
 
@@ -2943,8 +2952,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
       if (command.kind === "changeVersion") {
         try {
           return await changeVersion(ctx, command);
-        } catch {
-          return { ok: false, error: errors.internal() };
+        } catch (error) {
+          return unexpected("changeVersion", error, ctx);
         }
       }
       try {
@@ -3185,8 +3194,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
         if (!stored.ok) return { ok: false, error: stored.error };
         const view = deserializeView(stored.value.character);
         return { ok: true, value: { character: view, roll: stored.value.roll, nominal: stored.value.nominal ?? null } };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("manage", error, ctx);
       }
     },
     async listActivity(ctx, listInput) {
@@ -3252,8 +3261,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
             nextCursor,
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listActivity", error, ctx);
       }
     },
     async exportCharacter(ctx, exportInput) {
@@ -3314,8 +3323,8 @@ export function createCharactersModule(input: CreateCharactersModuleInput): Char
         });
 
         return { ok: true, value: document };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("exportCharacter", error, ctx);
       }
     },
   };

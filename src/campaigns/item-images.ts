@@ -1,10 +1,12 @@
+import { withTransaction } from "../platform/transactions.js";
 import type { Pool, PoolClient } from "pg";
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
 import { ImageProcessingError, decodeImageBase64, type ImageContentType, type ImageScanner } from "../platform/image-processing.js";
 import { createClamScanner } from "../platform/image-scanner.js";
+import { ignoreErrors, unexpectedFailure, type ErrorReporter } from "../platform/error-reporting.js";
 import type { ImageAttachmentError, ImageAttachmentResult, ImageAttachmentState } from "../platform/image-attachment.js";
-import { discardPreparedItemImage, imageChecksum, insertPreparedItemImage, itemImageDescriptor, ItemImageMissing, loadItemImage, prepareItemImage, readItemImageBytes, type PreparedItemImage } from "../platform/item-image-storage.js";
+import { discardPreparedItemImage, imageChecksum, insertPreparedItemImage, itemImageDescriptor, ItemImageMissing, loadItemImage, prepareItemImage, readItemImageBytes, releaseItemImages, removeReleasedItemImages, type PreparedItemImage } from "../platform/item-image-storage.js";
 import { createCampaignPersistenceRepository } from "./persistence.js";
 import { createTemplateRepository } from "./templatePersistence.js";
 import { createProposalRepository } from "./proposalPersistence.js";
@@ -31,16 +33,19 @@ export interface CampaignItemImages {
 class Denial extends Error { constructor(readonly error: ImageAttachmentError) { super(error.message); } }
 const deny = (code: ImageAttachmentError["code"], message: string, latestRevision?: number): never => { throw new Denial({ code, message, ...(latestRevision === undefined ? {} : { latestRevision }) }); };
 const missing = (): never => deny("not_found", "The requested image does not exist.");
-export function createCampaignItemImages(options: { pool: Pool; scanImage?: ImageScanner }): CampaignItemImages {
+export function createCampaignItemImages(options: { pool: Pool; scanImage?: ImageScanner; reportError?: ErrorReporter }): CampaignItemImages {
   const pool = options.pool, scan = options.scanImage ?? createClamScanner();
   const campaigns = createCampaignPersistenceRepository(pool), catalog = createTemplateRepository(pool), proposals = createProposalRepository();
   function failure<T>(cause: unknown): ImageAttachmentResult<T> {
-    return { ok: false, error: cause instanceof Denial ? cause.error : cause instanceof ImageProcessingError ? { code: cause.code, message: cause.message } : cause instanceof ItemImageMissing ? { code: "not_found", message: "The requested image does not exist." } : { code: "internal", message: "The image could not be loaded or saved. Try again later." } };
+    if (cause instanceof Denial) return { ok: false, error: cause.error };
+    if (cause instanceof ImageProcessingError) return { ok: false, error: { code: cause.code, message: cause.message } };
+    if (cause instanceof ItemImageMissing) return { ok: false, error: { code: "not_found", message: "The requested image does not exist." } };
+    (options.reportError ?? ignoreErrors)(cause, { operation: "campaigns.itemImage" });
+    return { ok: false, error: unexpectedFailure(cause, "The image could not be loaded or saved. Try again later.") };
   }
   async function transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await pool.connect();
-    try { await client.query("BEGIN"); const value = await work(client); await client.query("COMMIT"); return value; }
-    catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
+    // Image commands may release an asset, which needs READ COMMITTED (design 7.8).
+    return withTransaction(pool, work, { isolation: "read committed" });
   }
   async function parent(client: PoolClient, ctx: RequestContext, loc: Location) {
     const campaign = await campaigns.lockCampaign(client, loc.campaignId);
@@ -67,7 +72,7 @@ export function createCampaignItemImages(options: { pool: Pool; scanImage?: Imag
     return row.result_json;
   }
   async function change(ctx: RequestContext, command: Command, upload: Upload | null): Promise<ImageAttachmentResult<ImageAttachmentState>> {
-    let prepared: PreparedItemImage | undefined, committed = false;
+    let prepared: PreparedItemImage | undefined, committed = false, released: string[] = [];
     try {
       if (!Number.isSafeInteger(command.expectedRevision) || command.expectedRevision < (command.kind === "proposal" ? 0 : 1) || (command.kind === "proposal" && (!Number.isSafeInteger(command.expectedParentRevision) || command.expectedParentRevision! < 1)) || typeof command.idempotencyKey !== "string" || !command.idempotencyKey || command.idempotencyKey.length > 256) return deny("bad_request", "Expected revisions and an image request key are required.");
       const hash = hashInput({ operation: "campaign_item_image", ...command, ...(upload ? { description: upload.description, contentType: upload.contentType, checksum: imageChecksum(decodeImageBase64(upload.dataBase64)) } : { remove: true }) });
@@ -82,19 +87,24 @@ export function createCampaignItemImages(options: { pool: Pool; scanImage?: Imag
         if (image) await insertPreparedItemImage(client, image);
         const descriptor = image ? itemImageDescriptor(image.record, image.description) : null;
         let next: ImageAttachmentState;
+        const replaced = current.state.image?.fileId ?? null;
         if (current.template) {
           const updated = await catalog.update(client, current.template, current.template.content, ctx.actorId, descriptor);
           next = { revision: updated.revision, image: updated.image ?? null };
+          // Design 7.8: superseded revisions keep their link to the replaced
+          // art; releaseItemImages drops it only when nothing else retains it.
         } else {
           const revision = current.state.revision + 1;
           await client.query("INSERT INTO campaign_proposal_images(proposal_id,asset_id,description,revision) VALUES($1,$2,$3,$4) ON CONFLICT(proposal_id) DO UPDATE SET asset_id=EXCLUDED.asset_id,description=EXCLUDED.description,revision=EXCLUDED.revision", [command.resourceId, descriptor?.fileId ?? null, descriptor?.description ?? "", revision]);
           next = { revision, image: descriptor, parentRevision: current.proposal!.revision };
         }
+        released = await releaseItemImages(client, [replaced]);
         await campaigns.appendAudit(client, { campaignId: command.campaignId, actorId: ctx.actorId, kind: "item_image_changed", summary: "Campaign item artwork changed", requestId: ctx.requestId });
         await client.query("INSERT INTO item_image_receipts(actor_id,idempotency_key,input_hash,result_json,expires_at) VALUES($1,$2,$3,$4::jsonb,$5)", [ctx.actorId, command.idempotencyKey, hash, JSON.stringify(next), new Date(Date.now() + 30 * 86400000)]);
         return next;
       });
       committed = !!image && state.image?.fileId === image.record.id;
+      await removeReleasedItemImages(released);
       return { ok: true, value: state };
     } catch (cause) { return failure(cause); } finally { if (prepared && !committed) await discardPreparedItemImage(prepared); }
   }

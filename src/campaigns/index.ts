@@ -5,6 +5,7 @@ import { createCampaignItemImages, type CampaignItemImages } from "./item-images
 import { createTemplateCommands, type TemplateCommands } from "./templates.js";
 import { createCampaignExtensionCommands, type CampaignExtensionCommands } from "./extensions.js";
 import { createTemplateRepository } from "./templatePersistence.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 import {
   applyCampaignVersionPlan,
   loadCampaignComposition,
@@ -32,6 +33,7 @@ import {
 import { randomUUID } from "node:crypto";
 
 import type { Pool, PoolClient } from "pg";
+import { withReadOnlyTransaction, withTransaction as runTransaction } from "../platform/transactions.js";
 
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
@@ -613,6 +615,8 @@ export type CreateCampaignsModuleInput = {
    * single shared placement here.
    */
   charactersPlacement: CampaignPlacement;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter | undefined;
   now?: () => Date;
   newId?: () => string;
   /**
@@ -696,6 +700,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? (() => randomUUID());
   const hooks = input.hooks;
+  const reportError = input.reportError;
+  const unexpected = moduleFailures(reportError, "campaigns");
 
   const errors = {
     bad_request: (message: string): CampaignError => ({ code: "bad_request", message }),
@@ -856,27 +862,9 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
   }
 
   async function withClient<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    // Read-only snapshot: one checked-out connection wrapped in a single
-    // READ ONLY transaction so sequential SELECTs share one snapshot
-    // instead of per-statement READ-COMMITTED reads.
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN READ ONLY");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          // Preserve the original failure when rollback itself errors.
-        }
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    // Read-only: one checked-out connection wrapped in a single READ ONLY
+    // transaction.
+    return withReadOnlyTransaction(input.pool, work);
   }
 
   const templateCatalog = createTemplateRepository(input.pool);
@@ -935,20 +923,7 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
   }
 
   async function withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return runTransaction(input.pool, work);
   }
 
   async function resolveReplay<T>(options: {
@@ -1001,29 +976,30 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
     newId,
     newToken: input.newToken,
     rateLimit: input.invitationRateLimit ?? DEFAULT_INVITATION_RATE_LIMIT,
+    reportError,
   });
 
   // Task 7 content/grants/activity/export. Same shared dependencies; the
   // commands own audience validation, grant atomicity, source-filtered
   // reads and the bounded deterministic export projection.
-  const templates = createTemplateCommands({ pool: input.pool, now, newId, maxGrants:limits.maxMembers, ...(input.loadTemplatePackage ? {loadTemplatePackage:input.loadTemplatePackage}:{}) });
-  const content = createContentCommands({ pool: input.pool, repo, limits, now, newId });
+  const templates = createTemplateCommands({ pool: input.pool, now, newId, maxGrants:limits.maxMembers, ...(input.loadTemplatePackage ? {loadTemplatePackage:input.loadTemplatePackage}:{}), reportError });
+  const content = createContentCommands({ pool: input.pool, repo, limits, now, newId, reportError });
 
   // I7b Task 1: validated private image storage. Same shared dependencies;
   // the commands own magic-byte/sharp validation, disk writes and the
   // metadata rows Tasks 2-4 reference.
-  const media = createMediaCommands({ pool: input.pool, repo, now, newId, ...(input.scanImage ? { scanImage: input.scanImage } : {}) });
+  const media = createMediaCommands({ pool: input.pool, repo, now, newId, ...(input.scanImage ? { scanImage: input.scanImage } : {}), reportError });
 
   // I7b Task 2: revision-guarded scene/fog/token commands. Same shared
   // dependencies; the commands own guard checks, same-campaign pin checks
   // and the JSONB fog/token mutations Tasks 3-4 project and serve.
-  const scenes = createSceneCommands({ pool: input.pool, repo, now, newId });
+  const scenes = createSceneCommands({ pool: input.pool, repo, now, newId, reportError });
 
   // I7b Task 3: display pairing + redacted projection. Same shared
   // dependencies; the commands own code minting (hash-only storage),
   // single-use redeem, credential validation and the sharp redaction
   // composite Tasks 4-5 and 7 serve and poll.
-  const display = createDisplayCommands({ pool: input.pool, repo, now, newId, observer: input.displayObserver });
+  const display = createDisplayCommands({ pool: input.pool, repo, now, newId, observer: input.displayObserver, reportError });
   const displayStreams = createDisplayStreams({
     hub: input.sceneEvents ?? null,
     loadSnapshot: display.getDisplaySnapshot,
@@ -1064,20 +1040,20 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
       if (error instanceof PlacementRollback) {
         return { ok: false, error: error.error };
       }
-      return { ok: false, error: errors.internal() };
+      return unexpected("placement", error, ctx);
     }
   }
 
   const extensions = createCampaignExtensionCommands({
-    pool: input.pool, repo, now, newId,
+    pool: input.pool, repo, now, newId, reportError,
     ...(input.authorizeExtensionUse === undefined ? {} : { authorizeExtensionUse: input.authorizeExtensionUse }),
   });
 
   return {
     ...templates,
     ...extensions,
-    ...createCampaignItemImages({ pool: input.pool, ...(input.scanImage ? { scanImage: input.scanImage } : {}) }),
-    ...createProposalCommands({ pool: input.pool, now, newId }),
+    ...createCampaignItemImages({ pool: input.pool, ...(input.scanImage ? { scanImage: input.scanImage } : {}), ...(reportError ? { reportError } : {}) }),
+    ...createProposalCommands({ pool: input.pool, now, newId, reportError }),
     issueInvitation: invitations.issueInvitation,
     listInvitations: invitations.listInvitations,
     reviewInvitation: invitations.reviewInvitation,
@@ -1095,7 +1071,7 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
     replaceGrants: content.replaceGrants,
     listActivity: content.listActivity,
     exportCampaign: content.exportCampaign,
-    ...createSceneLibraryCommands(input.pool, repo),
+    ...createSceneLibraryCommands(input.pool, repo, reportError),
     uploadImage: media.uploadImage,
     deleteImage: media.deleteImage,
     openImage: media.openImage,
@@ -1210,8 +1186,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
           deserialize: deserializeView,
           reauthorize: (id) => reauthorizeMember(ctx, id),
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("create", error, ctx);
       }
     },
 
@@ -1237,8 +1213,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
         return { ok: true, value: { ...toView(outcome.campaign),
           ...(outcome.presentation === undefined ? {} : { presentation: outcome.presentation }),
         } };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("open", error, ctx);
       }
     },
 
@@ -1278,8 +1254,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
                 : null,
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("list", error, ctx);
       }
     },
 
@@ -1422,8 +1398,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
           deserialize: deserializeView,
           reauthorize: (id) => reauthorizeMember(ctx, id),
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("update", error, ctx);
       }
     },
 
@@ -1475,8 +1451,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
             available: choices.value.available,
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listVersionOptions", error, ctx);
       }
     },
 
@@ -1504,8 +1480,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
         });
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         return { ok: true, value: outcome.value };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("checkVersionChange", error, ctx);
       }
     },
 
@@ -1631,8 +1607,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await replay(outcome.receipt ?? null);
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("changeVersion", error, ctx);
       }
     },
 
@@ -1760,8 +1736,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
           deserialize: deserializeView,
           reauthorize: (id) => reauthorizeMember(ctx, id),
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("archive", error, ctx);
       }
     },
 
@@ -1889,8 +1865,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
           deserialize: deserializeView,
           reauthorize: (id) => reauthorizeMember(ctx, id),
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("recover", error, ctx);
       }
     },
 
@@ -1935,8 +1911,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
                 : null,
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listMembers", error, ctx);
       }
     },
 
@@ -1996,8 +1972,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
                 : null,
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listCharacters", error, ctx);
       }
     },
 
@@ -2047,8 +2023,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
                 : null,
           },
         };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("listClaimableCharacters", error, ctx);
       }
     },
 
@@ -2192,8 +2168,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
           deserialize: deserializeMember,
           reauthorize: (id) => reauthorizeMember(ctx, id),
         });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("changeRole", error, ctx);
       }
     },
 
@@ -2364,8 +2340,8 @@ export function createCampaignsModule(input: CreateCampaignsModuleInput): Campai
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return replayRemoval(outcome.receipt ?? null);
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("removeMember", error, ctx);
       }
     },
 

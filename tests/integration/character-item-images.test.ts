@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -30,6 +30,8 @@ db("M2 retained character entry images", () => {
     expect(published.statusCode, published.body).toBe(200); artVersion = published.json().version.versionId;
   });
   afterAll(async () => { await h?.close(); delete process.env.SWEETROLL_MEDIA_DIR; if (root) await rm(root, { recursive: true, force: true }); });
+  const stored = async (id: string) => (await h.pool.query<{ n: number }>("SELECT count(*)::int n FROM item_image_assets WHERE id=$1", [id])).rows[0]!.n;
+  const files = () => readdir(join(root, "items"));
   async function hero(version = artVersion) {
     const r = await h.characters.create(ctxFor(h.users.player), { name: "Armed explorer", systemVersionId: version, entityDefinitionId: "character", idempotencyKey: randomUUID() });
     if (!r.ok) throw new Error(JSON.stringify(r.error)); return r.value;
@@ -97,11 +99,39 @@ db("M2 retained character entry images", () => {
     if (!removed.ok) throw new Error(JSON.stringify(removed.error));
     expect((await request("player", "GET", `${url}/${first.image.fileId}`)).statusCode).toBe(404);
     expect((await request("player", "GET", `${copiedUrl}/${first.image.fileId}`)).statusCode).toBe(200);
+    expect(await stored(first.image.fileId)).toBe(1);
     const fresh = await h.characters.apply(ctxFor(h.users.player), { kind: "addEntry", characterId: ch.characterId, expectedRevision: removed.value.character.revision, idempotencyKey: randomUUID(), entry: { entryId, slotId: "inventory", templateId: null, source: { kind: "personal" }, values: { name: "Different key", description: "", notes: "" }, quantity: 1 } });
     expect(fresh.ok).toBe(true);
     const current = (await request("player", "GET", url)).json();
     expect(current.image).toBeNull(); expect(current.revision).toBeGreaterThan(first.revision);
     expect((await request("player", "PUT", url, input)).statusCode).toBe(409);
+    // Issue #102: removing the copy's entry drops the override's last link.
+    const copyRemoved = await h.characters.apply(ctxFor(h.users.player), { kind: "removeEntry", characterId: copy.value.characterId, entryId, expectedRevision: copy.value.revision, idempotencyKey: randomUUID() });
+    if (!copyRemoved.ok) throw new Error(JSON.stringify(copyRemoved.error));
+    expect(await stored(first.image.fileId)).toBe(0);
+    expect(await files()).not.toContain(first.image.fileId);
+    expect(await stored(systemArt.image.fileId)).toBe(1);
+  });
+  it("releases a replaced or removed override, keeps the pinned art and replays only the latest (issue #102)", async () => {
+    const { ch, entryId } = await sword(), url = `/characters/${ch.characterId}/entries/${entryId}/image`;
+    const firstInput = { ...data(), description: "A first blade", expectedCharacterRevision: ch.revision, expectedImageRevision: 0 };
+    const first = await request("player", "PUT", url, firstInput); expect(first.statusCode, first.body).toBe(200);
+    const a = first.json().image.fileId;
+    expect(await files()).toEqual(expect.arrayContaining([a, `${a}.thumb.webp`]));
+    const secondInput = { ...data(), description: "A second blade", expectedCharacterRevision: ch.revision, expectedImageRevision: first.json().revision };
+    const second = await request("player", "PUT", url, secondInput); expect(second.statusCode, second.body).toBe(200);
+    const b = second.json().image.fileId;
+    expect(await stored(a)).toBe(0);
+    expect(await files()).not.toContain(a); expect(await files()).not.toContain(`${a}.thumb.webp`);
+    const replayedFirst = await request("player", "PUT", url, firstInput);
+    expect(replayedFirst.statusCode).toBe(409); expect(replayedFirst.json().error.code).toBe("result_unavailable");
+    expect((await request("player", "PUT", url, secondInput)).json()).toMatchObject({ revision: second.json().revision, image: second.json().image });
+    expect((await request("player", "GET", `${url}/${b}`)).statusCode).toBe(200);
+    const removed = await request("player", "DELETE", url, { expectedCharacterRevision: ch.revision, expectedImageRevision: second.json().revision, idempotencyKey: randomUUID() });
+    expect(removed.statusCode, removed.body).toBe(200); expect(removed.json().image).toBeNull();
+    expect(await stored(b)).toBe(0); expect(await files()).not.toContain(b);
+    // The entry's pin and the published version keep the system art.
+    expect(await stored(systemArt.image.fileId)).toBe(1);
   });
   it("retains disclosed campaign art after source replacement, narrowing and authorized return", async () => {
     const created = await h.campaigns.create(ctxFor(h.users.gm), { systemVersionId: h.versionId, title: "Retained art", description: "", idempotencyKey: randomUUID() });
@@ -123,9 +153,30 @@ db("M2 retained character entry images", () => {
     const changed = await request("gm", "PUT", source, { ...data(), expectedTemplateRevision: hidden.value.revision }); expect(changed.statusCode).toBe(200);
     expect((await request("player", "GET", `${source}/${art.json().image.fileId}`)).statusCode).toBe(404);
     expect((await request("player", "GET", pinnedUrl)).statusCode).toBe(200);
+    // Issue #102, option 2: while the placed copy's pin keeps the replaced
+    // art, the superseded revision keeps its link to it as well.
+    const revisionLinks = async (fileId: string) => (await h.pool.query<{ n: number }>(
+      "SELECT count(*)::int n FROM campaign_item_template_revisions WHERE image_asset_id=$1", [fileId])).rows[0]!.n;
+    expect(await stored(art.json().image.fileId)).toBe(1);
+    expect(await revisionLinks(art.json().image.fileId)).toBeGreaterThan(0);
+    // Replaced art that nothing placed is released, together with its
+    // superseded revision link.
+    const again = await request("gm", "PUT", source, { ...data(), expectedTemplateRevision: changed.json().revision }); expect(again.statusCode).toBe(200);
+    expect(await stored(changed.json().image.fileId)).toBe(0);
+    expect(await revisionLinks(changed.json().image.fileId)).toBe(0);
+    expect(await files()).not.toContain(changed.json().image.fileId);
+    expect(await revisionLinks(art.json().image.fileId)).toBeGreaterThan(0);
     const c = await h.campaigns.open(ctxFor(h.users.gm), { campaignId }); if (!c.ok) throw new Error("Campaign missing");
     expect((await h.campaigns.removeMember(ctxFor(h.users.gm), { campaignId, userId: h.users.player.actorId, expectedCampaignRevision: c.value.revision, idempotencyKey: randomUUID() })).ok).toBe(true);
     expect((await request("player", "GET", pinnedUrl)).statusCode).toBe(200);
     expect((await request("gm", "GET", pinnedUrl)).statusCode).toBe(404);
+    // Removing the returned copy's entry releases the art only it retained,
+    // and with it the superseded revision's link.
+    const returned = await h.characters.open(ctxFor(h.users.player), ch.characterId); if (!returned.ok) throw new Error("Character missing");
+    const dropped = await h.characters.apply(ctxFor(h.users.player), { kind: "removeEntry", characterId: ch.characterId, entryId, expectedRevision: returned.value.revision, idempotencyKey: randomUUID() });
+    if (!dropped.ok) throw new Error(JSON.stringify(dropped.error));
+    expect(await stored(art.json().image.fileId)).toBe(0);
+    expect(await revisionLinks(art.json().image.fileId)).toBe(0);
+    expect(await files()).not.toContain(art.json().image.fileId);
   });
 });

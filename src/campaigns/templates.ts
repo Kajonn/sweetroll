@@ -8,8 +8,10 @@ import type { DerivedBase } from "../systems/implementation/package/schema/dynam
 import type { ObjectTemplateV1 } from "../systems/implementation/package/schema/index.js";
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
+import { withTransaction } from "../platform/transactions.js";
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 import type { TemplateKind } from "../systems/implementation/package/schema/index.js";
 import type { CampaignError, CampaignResult } from "./index.js";
 import { createCampaignPersistenceRepository } from "./persistence.js";
@@ -147,32 +149,24 @@ export function createTemplateCommands(input: {
   loadTemplatePackage?: PublishedPackageLoader;
   now?: () => Date;
   newId?: () => string;
+  reportError?: ErrorReporter | undefined;
 }) {
   const repo = createCampaignPersistenceRepository(input.pool);
   const catalog = createTemplateRepository(input.pool);
+  const unexpected = moduleFailures(input.reportError, "campaigns");
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? randomUUID;
 
   async function transaction<T>(
+    ctx: RequestContext,
+    operation: string,
     work: (client: PoolClient) => Promise<T>,
   ): Promise<CampaignResult<T>> {
-    const client = await input.pool.connect();
     try {
-      await client.query("BEGIN");
-      const value = await work(client);
-      await client.query("COMMIT");
-      return { ok: true, value };
+      return { ok: true, value: await withTransaction(input.pool, work) };
     } catch (error) {
-      await client.query("ROLLBACK");
-      return {
-        ok: false,
-        error:
-          error instanceof TemplateFailure
-            ? error.error
-            : { code: "internal", message: "An internal error occurred." },
-      };
-    } finally {
-      client.release();
+      if (error instanceof TemplateFailure) return { ok: false, error: error.error };
+      return unexpected(operation, error, ctx);
     }
   }
   async function authorize(
@@ -203,7 +197,7 @@ export function createTemplateCommands(input: {
     operation: "create" | "update" | "archive" | "recover" | "sharing",
     body: CreateTemplate | (TemplateMutation & { content?: TemplateContent;audience?:TemplateAudience;grants?:TemplateGrant[] }),
   ) {
-    return transaction(async (client) => {
+    return transaction(ctx, `${operation}Template`, async (client) => {
       const { campaign } = await authorize(
         client,
         ctx,
@@ -388,7 +382,7 @@ export function createTemplateCommands(input: {
       ctx: RequestContext,
       body: { campaignId: string },
     ): Promise<CampaignResult<ObjectTemplateV1[]>> =>
-      transaction(async (client) => {
+      transaction(ctx, "listTemplateBases", async (client) => {
         const { campaign } = await authorize(
           client,
           ctx,
@@ -408,7 +402,7 @@ export function createTemplateCommands(input: {
           .map((t) => structuredClone(t));
       }),
     shareTemplate: (ctx:RequestContext,body:TemplateMutation & TemplateSharing)=>mutate(ctx,'sharing',body),
-    previewTemplates: (ctx:RequestContext,body:ListTemplates & {targetUserId:string}):Promise<CampaignResult<TemplatePage>>=>transaction(async client=>{
+    previewTemplates: (ctx:RequestContext,body:ListTemplates & {targetUserId:string}):Promise<CampaignResult<TemplatePage>>=>transaction(ctx,"previewTemplates",async client=>{
       const {member:caller}=await authorize(client,ctx,body.campaignId,true,false);
       const member=await repo.loadMembership(client,body.campaignId,body.targetUserId);
       if(!isActiveMember(member)||member.role!=='player')fail('not_found','The requested player does not exist.');
@@ -427,7 +421,7 @@ export function createTemplateCommands(input: {
     recoverTemplate: (ctx: RequestContext, body: TemplateMutation) =>
       mutate(ctx, "recover", body),
     openTemplate: (ctx: RequestContext, body: TemplateLocation) =>
-      transaction(async (client) => {
+      transaction(ctx, "openTemplate", async (client) => {
         const { member } = await authorize(
           client,
           ctx,
@@ -447,7 +441,7 @@ export function createTemplateCommands(input: {
       ctx: RequestContext,
       body: ListTemplates,
     ): Promise<CampaignResult<TemplatePage>> =>
-      transaction(async (client) => {
+      transaction(ctx, "listTemplates", async (client) => {
         const {member}=await authorize(
           client,
           ctx,

@@ -1761,7 +1761,7 @@ describe("campaign media/scene/display HTTP routes (I7b Task 4)", () => {
     const redeemed = await anonymous.inject({ method: "POST", url: "/displays/redeem", payload: { code: "ABC123" } });
     expect(redeemed.statusCode).toBe(200);
     expect(redeemed.json()).toEqual({ display: { displayId, secret }, requestId: expect.any(String) });
-    expect(seen.redeem).toEqual({ code: "ABC123" });
+    expect(seen.redeem).toEqual({ code: "ABC123", requestId: redeemed.headers["x-request-id"] });
 
     const emptyCode = await anonymous.inject({ method: "POST", url: "/displays/redeem", payload: {} });
     expect(emptyCode.statusCode).toBe(400);
@@ -1778,7 +1778,7 @@ describe("campaign media/scene/display HTTP routes (I7b Task 4)", () => {
     expect(streamed.statusCode).toBe(200);
     expect(streamed.headers["content-type"]).toMatch(/^text\/event-stream/);
     expect(streamed.headers["cache-control"]).toBe("no-store");
-    expect(seen.projection).toEqual({ displayId, secret, sceneId });
+    expect(seen.projection).toEqual({ displayId, secret, sceneId, requestId: streamed.headers["x-request-id"] });
     expect(streamed.body).toContain("event: scene\ndata: ");
     expect(streamed.body).not.toContain("storage_key");
     expect(streamed.body).not.toContain(secret);
@@ -1852,7 +1852,7 @@ describe("campaign media/scene/display HTTP routes (I7b Task 4)", () => {
     expect(image.headers["content-type"]).toBe("image/png");
     expect(image.headers["cache-control"]).toBe("private, no-store");
     expect(image.rawPayload.equals(sceneBytes)).toBe(true);
-    expect(seen.sceneImage).toEqual({ displayId, secret, sceneId, rev: 4 });
+    expect(seen.sceneImage).toEqual({ displayId, secret, sceneId, rev: 4, requestId: expect.any(String) });
 
     // No GM session: the display credential alone authorizes the bytes.
     const sessionless = await unauthenticated.inject({
@@ -1887,7 +1887,7 @@ describe("campaign media/scene/display HTTP routes (I7b Task 4)", () => {
     expect(tokenImage.headers["content-type"]).toBe("image/png");
     expect(tokenImage.headers["cache-control"]).toBe("private, no-store");
     expect(tokenImage.rawPayload.equals(tokenBytes)).toBe(true);
-    expect(seen.tokenImage).toEqual({ displayId, secret, sceneId, tokenId, file: fileId });
+    expect(seen.tokenImage).toEqual({ displayId, secret, sceneId, tokenId, file: fileId, requestId: expect.any(String) });
 
     // The file key is required and must be a UUID (stable token art identity).
     const noFile = await app.inject({

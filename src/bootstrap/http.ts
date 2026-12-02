@@ -1,5 +1,6 @@
 import { createTemplateRepository } from "../campaigns/templatePersistence.js";
-import { loadConfig, createLogger, createPool } from "../platform/index.js";
+import { seedReferenceTemplatesOnStart } from "./startup-seed.js";
+import { loadConfig, createErrorReporter, createLogger, createPool } from "../platform/index.js";
 import { loadCampaignLimits } from "../platform/config.js";
 import { pruneExpiredRows, startPruneScheduler, type PruneScheduler } from "../platform/prune.js";
 import { createIdentityModule } from "../identity/index.js";
@@ -31,16 +32,21 @@ import {
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel);
-const pool = createPool(config.databaseUrl, logger);
+const pool = createPool(config.databaseUrl, logger, config.databasePool);
+// Design 11.4: modules report unexpected failures with the request ID.
+const reportError = createErrorReporter(logger);
 
 // Reference template fixtures are global rows (NULL owner, link) used by
 // CloneFromTemplate. Insert missing fixtures without rewriting published versions.
-const seeded = await seedReferenceTemplates(pool);
-if (seeded.systemsInserted > 0 || seeded.versionsInserted > 0) {
-  logger.info(
-    { systemsInserted: seeded.systemsInserted, versionsInserted: seeded.versionsInserted },
-    "reference templates seeded",
-  );
+// db:init (Railway's pre-deploy command) is the authoritative seed. A briefly
+// unavailable database does not stop startup (issue #103), but a missing or
+// broken schema does: the process must not serve without its tables.
+try {
+  await seedReferenceTemplatesOnStart(() => seedReferenceTemplates(pool), logger);
+} catch (error) {
+  logger.fatal({ err: error }, "HTTP process cannot start: the database schema is missing or invalid (run db:init)");
+  await pool.end();
+  process.exit(1);
 }
 
 // Non-production runs seed a deterministic test OIDC client so the dev sign-in
@@ -92,19 +98,22 @@ const identity = createIdentityModule({
   // Hosted token issuance requires a real sign-in provider. The current
   // deterministic provider is only suitable for local API development.
   allowPersonalTokens: config.nodeEnv !== "production" && process.env.SWEETROLL_LOCAL_API_TOKENS === "1",
+  reportError,
 });
 
 const systemRepository = createSystemPersistenceRepository(pool);
 const authoring = createSystemAuthoringModule({
   pool,
   repo: systemRepository,
+  reportError,
 });
-const extensionAuthoring = createExtensionAuthoringModule({ pool, repo: systemRepository });
+const extensionAuthoring = createExtensionAuthoringModule({ pool, repo: systemRepository, reportError });
 
 const runtime = createSystemRuntime({
   loadPackage: createPostgresPublishedPackageLoader(pool),
   loadExtensionPackage: createPostgresPublishedExtensionLoader(pool),
   authoritativeRollSecret: config.authoritativeRollSecret,
+  reportError,
 });
 
 const characters = createCharactersModule({
@@ -119,6 +128,7 @@ const characters = createCharactersModule({
   describeVersionChoices: authoring.describeVersionChoices,
   listExtensionUpgradeTargets: extensionAuthoring.listUpgradeTargets,
   describeCompositionChoices: extensionAuthoring.describeCompositionChoices,
+  reportError,
 });
 
 // I6 Task 9 (fix): one shared campaign policy/placement implementation. The
@@ -134,6 +144,7 @@ const placement = createCampaignPlacement({
   pool,
   runtime,
   maxAttachedCharacters: placementLimits.maxAttachedCharacters,
+  reportError,
 });
 // Scene streaming: one dedicated LISTEN connection per process, separate
 // from the request pool. Until it is listening, display streams answer 503
@@ -153,6 +164,7 @@ const campaigns = createCampaignsModule({
     describeVersionChoices: authoring.describeVersionChoices,
     listExtensionUpgradeTargets: extensionAuthoring.listUpgradeTargets,
     describeCompositionChoices: extensionAuthoring.describeCompositionChoices,
+  reportError,
 });
 
 const app = buildHttpApp({
@@ -189,7 +201,7 @@ registerApiRoutes(app, [
   buildCharactersRoutes({ characters }),
   buildCampaignsRoutes({
     campaigns, characters, runtime, identity,
-    ...(config.physicalDiceEnabled && {physicalDiceStreams:createPhysicalDiceStreams({pool,hub:sceneEvents})}),
+    ...(config.physicalDiceEnabled && {physicalDiceStreams:createPhysicalDiceStreams({pool,hub:sceneEvents,reportError})}),
   }),
 ], serveStatic, { pool });
 void app.register(buildPublicApi({ identity, authoring, characters, pool, campaigns, runtime, extensions: extensionAuthoring }), { prefix: publicApiPrefix });

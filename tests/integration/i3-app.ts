@@ -1,3 +1,4 @@
+import type { ErrorReporter } from "../../src/platform/error-reporting.js";
 import { readFile } from "node:fs/promises";
 import { createTemplateRepository } from "../../src/campaigns/templatePersistence.js";
 import { Client, Pool } from "pg";
@@ -43,13 +44,22 @@ export async function dropI3Schema(databaseUrl: string, schema: string): Promise
   await admin.end();
 }
 
-export function createI3Pool(databaseUrl: string, schema: string, max = 16): Pool {
+export function createI3Pool(
+  databaseUrl: string,
+  schema: string,
+  max = 16,
+  /** Session default isolation, to prove code does not rely on the server default. */
+  defaultTransactionIsolation?: "read committed" | "repeatable read" | "serializable",
+): Pool {
   return new Pool({
     connectionString: databaseUrl,
     application_name: schema,
     max,
     onConnect: async (client) => {
       await client.query(`SET search_path TO ${schema}`);
+      if (defaultTransactionIsolation !== undefined) {
+        await client.query(`SET default_transaction_isolation TO '${defaultTransactionIsolation}'`);
+      }
     },
   });
 }
@@ -78,6 +88,8 @@ export type BuildI3AppInput = {
   /** Wraps the runtime (e.g. to count resolve calls); defaults to identity. */
   wrapRuntime?: (runtime: SystemRuntime) => SystemRuntime;
   rollSecret?: string;
+  /** Receives the Characters module's unexpected failures (design 11.4). */
+  reportError?: ErrorReporter;
   /**
    * I6 Task 9: extra route plugins needing the built modules. Fastify
    * forbids register() after boot, so dependents (campaign HTTP) register
@@ -139,6 +151,7 @@ export async function buildI3App(input: BuildI3AppInput): Promise<I3AppHandle> {
     describeVersionChoices: authoring.describeVersionChoices,
     listExtensionUpgradeTargets: extensions.listUpgradeTargets,
     describeCompositionChoices: extensions.describeCompositionChoices,
+    ...(input.reportError === undefined ? {} : { reportError: input.reportError }),
   });
 
   const authHook = fp(async (app) => {

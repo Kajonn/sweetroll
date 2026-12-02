@@ -2,6 +2,7 @@ import type { Campaigns } from "../../../campaigns/index.js";
 import { prepareCampaignCharacter } from "../../../characters/campaignPlacement.js";
 import type { Characters } from "../../../characters/index.js";
 import type { Identity } from "../../../identity/index.js";
+import type { ErrorReporter } from "../../../platform/error-reporting.js";
 import type { RequestContext } from "../../../systems/authoring.js";
 import type { SystemRuntime } from "../../../systems/runtime.js";
 import * as c from "./campaign-schemas.js";
@@ -13,6 +14,7 @@ type Dependencies = {
   characters: Characters;
   runtime: SystemRuntime;
   identity: Pick<Identity, "getDisplayNames">;
+  reportError: ErrorReporter;
 };
 
 const asWire = <T>(result: Result<T>) => map(result, wire);
@@ -22,7 +24,7 @@ const campaignWrite = ["campaigns:write"] as const;
 // `characters:write` includes `characters:read` (grantsScope).
 const placementScopes = ["campaigns:write", "characters:write"] as const;
 
-export function registerCampaignRoutes(route: Route, { campaigns, characters, runtime, identity }: Dependencies) {
+export function registerCampaignRoutes(route: Route, { campaigns, characters, runtime, identity, reportError }: Dependencies) {
   /**
    * A placement transaction has committed when this runs. The sheet read
    * applies current policy; a commit-then-revoke race reads as
@@ -180,7 +182,7 @@ export function registerCampaignRoutes(route: Route, { campaigns, characters, ru
       systemVersionId: opened.value.systemVersionId, entityDefinitionId: body.entityDefinitionId,
       ...(body.initialValues === undefined ? {} : { initialValues: body.initialValues }),
       ...(body.presetId === undefined ? {} : { presetId: body.presetId }),
-    });
+    }, { reportError, requestId: ctx.requestId });
     if (!prepared.ok) return prepared;
     const placed = await campaigns.createCampaignCharacter(ctx, {
       campaignId: params.campaignId, expectedCampaignRevision: body.expectedCampaignRevision,

@@ -11,6 +11,7 @@ import {
   type UserId,
 } from "./repository.js";
 import { hashToken, newSessionToken } from "./util.js";
+import { ignoreErrors, type ErrorReporter } from "../platform/error-reporting.js";
 
 export type { AppError } from "./errors.js";
 export type { ThemeDefault, AccountPreferences } from "./repository.js";
@@ -51,10 +52,17 @@ export type CreateIdentityModuleInput = {
   pool: Pool;
   sessionTtlMs: number;
   allowPersonalTokens?: boolean;
+  /** Design 11.4: unexpected storage failures are reported (the interface carries no request ID). */
+  reportError?: ErrorReporter;
 };
 
 export function createIdentityModule(input: CreateIdentityModuleInput): Identity {
   const repo: IdentityRepository = createIdentityRepository(input.pool);
+  const reportError = input.reportError ?? ignoreErrors;
+  const internal = (operation: string, error: unknown): { ok: false; error: AppError } => {
+    reportError(error, { operation: `identity.${operation}` });
+    return { ok: false, error: { code: "internal", message: "An internal error occurred." } };
+  };
 
   return {
     personalTokens: createPersonalTokens(input.pool, input.allowPersonalTokens === true),
@@ -88,11 +96,8 @@ export function createIdentityModule(input: CreateIdentityModuleInput): Identity
         });
 
         return { ok: true, value: { token, userId, sessionId, expiresAt } };
-      } catch {
-        return {
-          ok: false,
-          error: { code: "internal", message: "An internal error occurred." },
-        };
+      } catch (error) {
+        return internal("completeSignIn", error);
       }
     },
 
@@ -113,9 +118,10 @@ export function createIdentityModule(input: CreateIdentityModuleInput): Identity
           actorId: session.userId,
           sessionId: session.sessionId,
         };
-      } catch {
+      } catch (error) {
         // A failed lookup (for example a busy connection pool) says nothing
         // about the token. Reporting it as anonymous would sign the user out.
+        reportError(error, { operation: "identity.resolveSession" });
         return { state: "unavailable" as const };
       }
     },
@@ -124,8 +130,8 @@ export function createIdentityModule(input: CreateIdentityModuleInput): Identity
       try {
         await repo.revokeSessionByTokenHash(hashToken(token));
         return { ok: true, value: undefined };
-      } catch {
-        return { ok: false, error: { code: "internal", message: "An internal error occurred." } };
+      } catch (error) {
+        return internal("signOut", error);
       }
     },
 
@@ -133,24 +139,24 @@ export function createIdentityModule(input: CreateIdentityModuleInput): Identity
       if (userIds.length > 100) return { ok: false, error: { code: "internal", message: "Display-name projection exceeds the page bound." } };
       try {
         return { ok: true, value: await repo.getDisplayNames(userIds) };
-      } catch {
-        return { ok: false, error: { code: "internal", message: "An internal error occurred." } };
+      } catch (error) {
+        return internal("getDisplayNames", error);
       }
     },
 
     async getPreferences(actorId) {
       try {
         return { ok: true, value: await repo.getPreferences(actorId) };
-      } catch {
-        return { ok: false, error: { code: "internal", message: "An internal error occurred." } };
+      } catch (error) {
+        return internal("getPreferences", error);
       }
     },
 
     async patchPreferences(actorId, patch) {
       try {
         return { ok: true, value: await repo.patchPreferences(actorId, patch) };
-      } catch {
-        return { ok: false, error: { code: "internal", message: "An internal error occurred." } };
+      } catch (error) {
+        return internal("patchPreferences", error);
       }
     },
   };

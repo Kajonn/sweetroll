@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { ImageDescriptor } from "../platform/image-attachment.js";
 import type { Pool, PoolClient } from "pg";
+import { withTransaction } from "../platform/transactions.js";
 import type { CampaignError, CampaignResult } from "./index.js";
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 import { createCampaignPersistenceRepository } from "./persistence.js";
 import type { CampaignRecord, MembershipRecord } from "./persistence.js";
 import { isActiveMember, isGameMaster } from "./policy.js";
@@ -92,32 +94,24 @@ export function createProposalCommands(input: {
   pool: Pool;
   now?: () => Date;
   newId?: () => string;
+  reportError?: ErrorReporter | undefined;
 }) {
   const repo = createCampaignPersistenceRepository(input.pool);
   const proposals = createProposalRepository();
+  const unexpected = moduleFailures(input.reportError, "campaigns");
   const catalog = createTemplateRepository(input.pool);
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? randomUUID;
   async function transaction<T>(
+    ctx: RequestContext,
+    operation: string,
     work: (client: PoolClient) => Promise<T>,
   ): Promise<CampaignResult<T>> {
-    const client = await input.pool.connect();
     try {
-      await client.query("BEGIN");
-      const value = await work(client);
-      await client.query("COMMIT");
-      return { ok: true, value };
+      return { ok: true, value: await withTransaction(input.pool, work) };
     } catch (error) {
-      await client.query("ROLLBACK");
-      return {
-        ok: false,
-        error:
-          error instanceof ProposalFailure
-            ? error.error
-            : { code: "internal", message: "An internal error occurred." },
-      };
-    } finally {
-      client.release();
+      if (error instanceof ProposalFailure) return { ok: false, error: error.error };
+      return unexpected(operation, error, ctx);
     }
   }
   async function authorize(
@@ -266,7 +260,7 @@ export function createProposalCommands(input: {
     body: DecideProposal,
     operation: "approve" | "reject",
   ): Promise<CampaignResult<ProposalDecision>> {
-    return transaction(async (client) => {
+    return transaction(ctx, `${operation}Proposal`, async (client) => {
       strictBody(body, [
         "campaignId",
         "proposalId",
@@ -377,7 +371,7 @@ export function createProposalCommands(input: {
       ctx: RequestContext,
       body: SubmitProposal,
     ): Promise<CampaignResult<ProposalDecision>> =>
-      transaction(async (client) => {
+      transaction(ctx, "submitProposal", async (client) => {
         strictBody(body, [
           "campaignId",
           "kind",
@@ -430,7 +424,7 @@ export function createProposalCommands(input: {
       ctx: RequestContext,
       body: ProposalLocation,
     ): Promise<CampaignResult<ProposalView>> =>
-      transaction(async (client) => {
+      transaction(ctx, "openProposal", async (client) => {
         const { campaign, member } = await authorize(
           client,
           ctx,
@@ -448,7 +442,7 @@ export function createProposalCommands(input: {
       ctx: RequestContext,
       body: ListProposals,
     ): Promise<CampaignResult<ProposalPage>> =>
-      transaction(async (client) => {
+      transaction(ctx, "listProposals", async (client) => {
         const { campaign, member } = await authorize(
           client,
           ctx,

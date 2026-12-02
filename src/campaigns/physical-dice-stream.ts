@@ -5,6 +5,7 @@ import type { RollAudience } from "../characters/persistence.js";
 import type { Settlement } from "../characters/physical-rolls.js";
 import type { PhysicalDie } from "../systems/physical-dice/resolution.js";
 import type { DiceLaunch } from "../systems/physical-dice/launch.js";
+import { ignoreErrors, type ErrorReporter } from "../platform/error-reporting.js";
 
 export type RollStarted = {
   serverTime: string;
@@ -105,10 +106,12 @@ export function createPhysicalDiceStreams({
   pool,
   hub,
   refreshMs = 5000,
+  reportError = ignoreErrors,
 }: {
   pool: Pool;
   hub: SceneEventHub;
   refreshMs?: number;
+  reportError?: ErrorReporter;
 }) {
   const connections = new Map<() => void, string>();
   return {
@@ -208,7 +211,8 @@ export function createPhysicalDiceStreams({
             }
             if (!dirty) deliver(snapshot);
           } while (dirty && !closed && !stall);
-        } catch {
+        } catch (error) {
+          reportError(error, { operation: "campaigns.physicalDiceStream.reload" });
           close();
         } finally {
           loading = false;
@@ -237,7 +241,8 @@ export function createPhysicalDiceStreams({
           return { ok: false, status: 404 };
         }
         initial = snapshot;
-      } catch {
+      } catch (error) {
+        reportError(error, { operation: "campaigns.physicalDiceStream.open" });
         close();
         return { ok: false, status: 503 };
       }

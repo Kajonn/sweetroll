@@ -142,12 +142,91 @@ export function loadCampaignLimits(env: NodeJS.ProcessEnv = process.env): Campai
   return limits;
 }
 
+/**
+ * Request-pool settings (issue #103). The three server-side timeouts are sent
+ * as PostgreSQL session settings on every pooled connection; `0` leaves the
+ * setting to the server or role default (no timeout unless configured there).
+ * They never apply to `db:init` or the dedicated scene-event LISTEN connection,
+ * which open their own clients.
+ */
+export type DatabasePoolSettings = {
+  /** Maximum pooled connections per process (DATABASE_POOL_MAX). */
+  max: number;
+  /** Bound on waiting for a free or new connection (DATABASE_CONNECT_TIMEOUT_MS). */
+  connectionTimeoutMs: number;
+  /** PostgreSQL statement_timeout (DATABASE_STATEMENT_TIMEOUT_MS); 0 = not set. */
+  statementTimeoutMs: number;
+  /** PostgreSQL lock_timeout (DATABASE_LOCK_TIMEOUT_MS); 0 = not set. */
+  lockTimeoutMs: number;
+  /** PostgreSQL idle_in_transaction_session_timeout (DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS); 0 = not set. */
+  idleInTransactionTimeoutMs: number;
+};
+
+export const DEFAULT_DATABASE_POOL_SETTINGS: DatabasePoolSettings = {
+  max: 10,
+  connectionTimeoutMs: 250,
+  statementTimeoutMs: 30_000,
+  lockTimeoutMs: 10_000,
+  idleInTransactionTimeoutMs: 60_000,
+};
+
+// PostgreSQL millisecond settings are 32-bit integers.
+const MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647;
+
+function parseBoundedInteger(
+  env: NodeJS.ProcessEnv,
+  name: string,
+  fallback: number,
+  min: number,
+  max: number,
+  hint = `an integer from ${min} through ${max}`,
+): number {
+  const raw = env[name];
+  if (raw === undefined || raw.length === 0) return fallback;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
+    throw new Error(`${name} must be ${hint}`);
+  }
+  return parsed;
+}
+
+export function loadDatabasePoolSettings(env: NodeJS.ProcessEnv = process.env): DatabasePoolSettings {
+  const defaults = DEFAULT_DATABASE_POOL_SETTINGS;
+  const timeout = (name: string, fallback: number) =>
+    parseBoundedInteger(
+      env,
+      name,
+      fallback,
+      0,
+      MAX_POSTGRES_TIMEOUT_MS,
+      `0 (not set) or an integer from 1 through ${MAX_POSTGRES_TIMEOUT_MS}`,
+    );
+  return {
+    max: parseBoundedInteger(env, "DATABASE_POOL_MAX", defaults.max, 1, 1000),
+    connectionTimeoutMs: parseBoundedInteger(
+      env,
+      "DATABASE_CONNECT_TIMEOUT_MS",
+      defaults.connectionTimeoutMs,
+      1,
+      60_000,
+    ),
+    statementTimeoutMs: timeout("DATABASE_STATEMENT_TIMEOUT_MS", defaults.statementTimeoutMs),
+    lockTimeoutMs: timeout("DATABASE_LOCK_TIMEOUT_MS", defaults.lockTimeoutMs),
+    idleInTransactionTimeoutMs: timeout(
+      "DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS",
+      defaults.idleInTransactionTimeoutMs,
+    ),
+  };
+}
+
 export type AppConfig = {
   physicalDiceEnabled: boolean;
   allowedOrigins: string[];
   authoritativeRollSecret: string;
   cookieSecure: boolean;
   databaseUrl: string;
+  /** Request-pool size and timeouts (DATABASE_POOL_MAX and DATABASE_*_TIMEOUT_MS). */
+  databasePool: DatabasePoolSettings;
   host: string;
   logLevel: LogLevel;
   metricsToken?: string;
@@ -170,6 +249,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (databaseUrl === undefined || databaseUrl.length === 0) {
     throw new Error("DATABASE_URL is required");
   }
+  const databasePool = loadDatabasePoolSettings(env);
 
   const port = Number(env.PORT ?? "3000");
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
@@ -240,6 +320,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     authoritativeRollSecret,
     cookieSecure,
     databaseUrl,
+    databasePool,
     host: env.HOST ?? "0.0.0.0",
     logLevel: logLevel as LogLevel,
     ...(metricsToken ? { metricsToken } : {}),

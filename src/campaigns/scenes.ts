@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 
 import type { Pool, PoolClient } from "pg";
+import { withReadOnlyTransaction, withTransaction as runTransaction } from "../platform/transactions.js";
 
 import type { RequestContext } from "../systems/authoring.js";
 import { hashInput } from "../systems/implementation/authoring/assess.js";
 import type { CampaignPersistenceRepository, SceneRecord } from "./persistence.js";
 import { canManageCampaign } from "./policy.js";
 import type { CampaignError, CampaignResult } from "./index.js";
+import { moduleFailures, type ErrorReporter } from "../platform/error-reporting.js";
 
 export type FogOp = { mode: "reveal" | "conceal"; runs: Array<{ x: number; y: number; r: number }> };
 export type TokenRecord = {
@@ -99,6 +101,8 @@ export type CreateSceneCommandsInput = {
   repo: CampaignPersistenceRepository;
   now?: (() => Date) | undefined;
   newId?: (() => string) | undefined;
+  /** Design 11.4: unexpected failures are reported with the request ID. */
+  reportError?: ErrorReporter | undefined;
 };
 
 export interface SceneCommands {
@@ -115,6 +119,7 @@ export function createSceneCommands(input: CreateSceneCommandsInput): SceneComma
   const repo = input.repo;
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? (() => randomUUID());
+  const unexpected = moduleFailures(input.reportError, "campaigns");
 
   const errors = {
     bad_request: (message: string): CampaignError => ({ code: "bad_request", message }),
@@ -233,41 +238,11 @@ export function createSceneCommands(input: CreateSceneCommandsInput): SceneComma
   }
 
   async function withClient<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN READ ONLY");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        try {
-          await client.query("ROLLBACK");
-        } catch {
-          // Preserve the original failure when rollback itself errors.
-        }
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return withReadOnlyTransaction(input.pool, work);
   }
 
   async function withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await input.pool.connect();
-    try {
-      await client.query("BEGIN");
-      try {
-        const value = await work(client);
-        await client.query("COMMIT");
-        return value;
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      }
-    } finally {
-      client.release();
-    }
+    return runTransaction(input.pool, work);
   }
 
   function isFogOp(value: unknown): value is FogOp {
@@ -453,8 +428,8 @@ export function createSceneCommands(input: CreateSceneCommandsInput): SceneComma
           return { ok: false, error: errors.not_found() };
         }
         return { ok: true, value: toView(outcome.scene) };
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("openScene", error, ctx);
       }
     },
 
@@ -531,8 +506,8 @@ export function createSceneCommands(input: CreateSceneCommandsInput): SceneComma
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await resolveSceneReplay(ctx, { inputHash, receipt: outcome.receipt ?? null });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("createScene", error, ctx);
       }
     },
 
@@ -631,8 +606,8 @@ export function createSceneCommands(input: CreateSceneCommandsInput): SceneComma
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await resolveSceneReplay(ctx, { inputHash, receipt: outcome.receipt ?? null });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("updateScene", error, ctx);
       }
     },
 
@@ -727,8 +702,8 @@ export function createSceneCommands(input: CreateSceneCommandsInput): SceneComma
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await resolveSceneReplay(ctx, { inputHash, receipt: outcome.receipt ?? null });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("applyFogEdit", error, ctx);
       }
     },
 
@@ -854,8 +829,8 @@ export function createSceneCommands(input: CreateSceneCommandsInput): SceneComma
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await resolveSceneReplay(ctx, { inputHash, receipt: outcome.receipt ?? null });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("placeToken", error, ctx);
       }
     },
 
@@ -962,8 +937,8 @@ export function createSceneCommands(input: CreateSceneCommandsInput): SceneComma
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await resolveSceneReplay(ctx, { inputHash, receipt: outcome.receipt ?? null });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("moveToken", error, ctx);
       }
     },
 
@@ -1062,8 +1037,8 @@ export function createSceneCommands(input: CreateSceneCommandsInput): SceneComma
         if ("failure" in outcome) return { ok: false, error: outcome.failure };
         if (outcome.committed) return { ok: true, value: outcome.value };
         return await resolveSceneReplay(ctx, { inputHash, receipt: outcome.receipt ?? null });
-      } catch {
-        return { ok: false, error: errors.internal() };
+      } catch (error) {
+        return unexpected("removeToken", error, ctx);
       }
     },
   };

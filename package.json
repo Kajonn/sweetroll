@@ -44,7 +44,7 @@
     "openapi-typescript": "7.13.0",
     "tsx": "4.20.5",
     "typescript": "5.9.2",
-    "vitest": "4.1.12"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "vite": "7.3.7"

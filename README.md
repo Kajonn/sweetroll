@@ -43,6 +43,20 @@ for timeouts; `0` leaves a timeout to the PostgreSQL server or role default):
 
 `npm run db:init` and the scene-event `LISTEN` connection use their own
 connections without these timeouts. See design Section 12.5.
+Tests open every PostgreSQL connection with the default timeouts above
+(`PGOPTIONS` in `vitest.config.ts`), so code that needs longer fails in tests
+too.
+
+### Package cache settings
+
+Each HTTP process caches decoded published system packages in memory (design
+Section 11.5). Sizes are the packages' JSON length; decoded objects take a few
+times that in heap.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES` | `256` | Cached packages and compositions (0-100000; `0` disables the cache). |
+| `SWEETROLL_PACKAGE_CACHE_MAX_BYTES` | `33554432` | Total approximate JSON bytes (32 MiB). A package larger than this is not cached. |
 
 ## Public API
 

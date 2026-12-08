@@ -1,3 +1,4 @@
+import { DEFAULT_PACKAGE_CACHE_SETTINGS } from "../../../platform/config.js";
 import { Buffer } from "node:buffer";
 
 import type { ExtensionPackageV1, SystemPackageV1 } from "../package/schema/index.js";
@@ -49,12 +50,10 @@ export type PackageCacheLimits = {
  * Defaults for the shared process cache: room for six packages at the 5 MiB
  * limit, or many ordinary ones, while keeping the worst-case heap use (a few
  * times the JSON size) modest for a single small server. A value larger than
- * `maxBytes` is returned to its caller but not cached.
+ * `maxBytes` is returned to its caller but not cached. Deployments override
+ * them with SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES and _MAX_BYTES (issue #112).
  */
-export const PACKAGE_CACHE_LIMITS: PackageCacheLimits = Object.freeze({
-  maxEntries: 256,
-  maxBytes: 32 * 1024 * 1024,
-});
+export const PACKAGE_CACHE_LIMITS: PackageCacheLimits = DEFAULT_PACKAGE_CACHE_SETTINGS;
 
 export type CachedPackage =
   | { kind: "system"; value: SystemPackageV1 }
@@ -69,7 +68,24 @@ export class PackageCache {
   readonly #pending = new Map<string, Promise<unknown>>();
   #bytes = 0;
 
-  constructor(readonly limits: PackageCacheLimits = PACKAGE_CACHE_LIMITS) {}
+  #limits: PackageCacheLimits;
+
+  constructor(limits: PackageCacheLimits = PACKAGE_CACHE_LIMITS) {
+    this.#limits = Object.freeze({ ...limits });
+  }
+
+  get limits(): PackageCacheLimits {
+    return this.#limits;
+  }
+
+  /**
+   * Replaces the limits, for example from configuration at startup, and
+   * evicts least recently used entries until the cache fits them.
+   */
+  configure(limits: PackageCacheLimits): void {
+    this.#limits = Object.freeze({ ...limits });
+    this.#evictToLimits();
+  }
 
   get size(): number {
     return this.#entries.size;
@@ -94,7 +110,11 @@ export class PackageCache {
     if (bytes > this.limits.maxBytes || this.limits.maxEntries < 1) return;
     this.#entries.set(key, { cached, bytes });
     this.#bytes += bytes;
-    while (this.#entries.size > this.limits.maxEntries || this.#bytes > this.limits.maxBytes) {
+    this.#evictToLimits();
+  }
+
+  #evictToLimits(): void {
+    while (this.#entries.size > this.#limits.maxEntries || this.#bytes > this.#limits.maxBytes) {
       const oldest = this.#entries.keys().next();
       if (oldest.done === true) break;
       this.delete(oldest.value);

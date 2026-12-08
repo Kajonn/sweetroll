@@ -6,6 +6,8 @@ import {
   loadCampaignLimits,
   loadConfig,
   loadDatabasePoolSettings,
+  loadPackageCacheSettings,
+  DEFAULT_PACKAGE_CACHE_SETTINGS,
 } from "./config.js";
 
 describe("loadConfig", () => {
@@ -42,6 +44,7 @@ describe("loadConfig", () => {
         lockTimeoutMs: 5_000,
         idleInTransactionTimeoutMs: 0,
       },
+      packageCache: { maxEntries: 256, maxBytes: 32 * 1024 * 1024 },
       host: "127.0.0.1",
       logLevel: "debug",
       nodeEnv: "production",
@@ -69,6 +72,7 @@ describe("loadConfig", () => {
         lockTimeoutMs: 10_000,
         idleInTransactionTimeoutMs: 60_000,
       },
+      packageCache: { maxEntries: 256, maxBytes: 32 * 1024 * 1024 },
       host: "0.0.0.0",
       logLevel: "info",
       nodeEnv: "development",
@@ -271,5 +275,31 @@ describe("loadCampaignLimits", () => {
     ],
   ])("rejects invalid limits %#", (env, message) => {
     expect(() => loadCampaignLimits(env)).toThrow(message);
+  });
+});
+
+describe("loadPackageCacheSettings", () => {
+  it("defaults to 256 entries and 32 MiB", () => {
+    expect(loadPackageCacheSettings({})).toEqual({ maxEntries: 256, maxBytes: 32 * 1024 * 1024 });
+    expect(loadPackageCacheSettings({ SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES: "" })).toEqual(DEFAULT_PACKAGE_CACHE_SETTINGS);
+  });
+
+  it("reads both limits and allows 0 to disable caching", () => {
+    expect(loadPackageCacheSettings({
+      SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES: "0", SWEETROLL_PACKAGE_CACHE_MAX_BYTES: "134217728",
+    })).toEqual({ maxEntries: 0, maxBytes: 134_217_728 });
+  });
+
+  it.each([
+    ["SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES", "-1", "SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES must be an integer from 0 through 100000"],
+    ["SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES", "100001", "SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES must be an integer from 0 through 100000"],
+    ["SWEETROLL_PACKAGE_CACHE_MAX_BYTES", "1.5", "SWEETROLL_PACKAGE_CACHE_MAX_BYTES must be an integer from 0 through 9007199254740991"],
+  ])("rejects %s=%s", (name, value, message) => {
+    expect(() => loadPackageCacheSettings({ [name]: value })).toThrow(message);
+  });
+
+  it("is part of the application config", () => {
+    expect(loadConfig({ DATABASE_URL: "postgres://localhost/db", NODE_ENV: "test", SWEETROLL_PACKAGE_CACHE_MAX_BYTES: "1048576" }).packageCache)
+      .toEqual({ maxEntries: 256, maxBytes: 1_048_576 });
   });
 });

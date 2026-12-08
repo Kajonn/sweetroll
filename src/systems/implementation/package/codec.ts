@@ -107,22 +107,30 @@ function noThrow<T>(operation: () => DecodeResult<T>): DecodeResult<T> {
   }
 }
 
+function tooLarge(maxBytes: number): DecodeResult<never> {
+  return {
+    ok: false,
+    diagnostics: [{
+      code: "document_too_large",
+      path: "",
+      message: `Input exceeds ${maxBytes} bytes.`,
+    }],
+  };
+}
+
 export function parseInput(input: unknown, maxBytes: number): DecodeResult<unknown> {
   if (typeof input !== "string" && !(input instanceof Uint8Array)) {
+    // Already-parsed JSON (an HTTP body, or a JSONB column that node-postgres
+    // parsed) is measured as its compact JSON encoding, so the limit holds
+    // whatever form the input arrives in (issue #110). A value that cannot be
+    // encoded throws here and is reported by the caller's noThrow wrapper.
+    const encoded = JSON.stringify(input) as string | undefined;
+    if (encoded !== undefined && Buffer.byteLength(encoded, "utf8") > maxBytes) return tooLarge(maxBytes);
     return { ok: true, value: input };
   }
 
   const bytes = typeof input === "string" ? Buffer.from(input, "utf8") : input;
-  if (bytes.byteLength > maxBytes) {
-    return {
-      ok: false,
-      diagnostics: [{
-        code: "document_too_large",
-        path: "",
-        message: `Input exceeds ${maxBytes} bytes.`,
-      }],
-    };
-  }
+  if (bytes.byteLength > maxBytes) return tooLarge(maxBytes);
 
   try {
     const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);

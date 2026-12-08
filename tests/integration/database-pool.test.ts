@@ -4,6 +4,7 @@ import { Client, type Pool } from "pg";
 import pino from "pino";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { DEFAULT_DATABASE_POOL_SETTINGS } from "../../src/platform/config.js";
 import { createPool } from "../../src/platform/database.js";
 import { withTransaction } from "../../src/platform/transactions.js";
 
@@ -85,5 +86,29 @@ describeWithDatabase("request pool settings (issue #103)", () => {
     expect(lines.join("\n")).toContain("postgres checked-out client error");
     expect(db.totalCount).toBe(0);
     await expect(db.query("SELECT 1 AS ok")).resolves.toMatchObject({ rows: [{ ok: 1 }] });
+  });
+});
+
+describeWithDatabase("test connections", () => {
+  // Issue #111: vitest.config.ts gives every test connection the request
+  // pool's production timeouts, including pools and clients tests build
+  // themselves.
+  it("run with the production request-pool timeouts", async () => {
+    const client = new Client({ connectionString: databaseUrl });
+    await client.connect();
+    try {
+      const shown = await client.query<{ statement: string; lock: string; idle: string }>(
+        `SELECT (EXTRACT(EPOCH FROM current_setting('statement_timeout')::interval) * 1000)::bigint::text AS statement,
+                (EXTRACT(EPOCH FROM current_setting('lock_timeout')::interval) * 1000)::bigint::text AS lock,
+                (EXTRACT(EPOCH FROM current_setting('idle_in_transaction_session_timeout')::interval) * 1000)::bigint::text AS idle`,
+      );
+      expect(shown.rows[0]).toEqual({
+        statement: String(DEFAULT_DATABASE_POOL_SETTINGS.statementTimeoutMs),
+        lock: String(DEFAULT_DATABASE_POOL_SETTINGS.lockTimeoutMs),
+        idle: String(DEFAULT_DATABASE_POOL_SETTINGS.idleInTransactionTimeoutMs),
+      });
+    } finally {
+      await client.end();
+    }
   });
 });

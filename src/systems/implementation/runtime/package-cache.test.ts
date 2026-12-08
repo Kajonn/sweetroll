@@ -9,6 +9,24 @@ function entry(versionId: string): { kind: "system"; value: SystemPackageV1 } {
 }
 
 describe("package cache bounds", () => {
+  it("applies configured limits and evicts down to them (issue #112)", () => {
+    const cache = new PackageCache();
+    expect(cache.limits).toEqual(PACKAGE_CACHE_LIMITS);
+    for (const id of ["a", "b", "c"]) cache.set(id, entry(id), 40);
+    cache.get("a");
+    cache.configure({ maxEntries: 2, maxBytes: 1_000 });
+    expect(cache.limits).toEqual({ maxEntries: 2, maxBytes: 1_000 });
+    expect(cache.get("b")).toBeUndefined();
+    expect(cache.size).toBe(2);
+    cache.configure({ maxEntries: 10, maxBytes: 40 });
+    expect(cache.size).toBe(1);
+    expect(cache.bytes).toBe(40);
+    cache.configure({ maxEntries: 0, maxBytes: 1_000 });
+    expect(cache.size).toBe(0);
+    cache.set("d", entry("d"), 1);
+    expect(cache.get("d")).toBeUndefined();
+  });
+
   it("evicts the least recently used entry beyond the entry limit", () => {
     const cache = new PackageCache({ maxEntries: 2, maxBytes: 1_000 });
     cache.set("a", entry("a"), 10);

@@ -219,6 +219,32 @@ export function loadDatabasePoolSettings(env: NodeJS.ProcessEnv = process.env): 
   };
 }
 
+/**
+ * In-process cache of decoded published packages (issue #112). Sizes are the
+ * packages' UTF-8 JSON length; decoded objects take a few times that in heap.
+ * `maxEntries` 0 disables caching.
+ */
+export type PackageCacheSettings = {
+  /** Cached packages and compositions (SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES). */
+  maxEntries: number;
+  /** Total approximate JSON bytes (SWEETROLL_PACKAGE_CACHE_MAX_BYTES). */
+  maxBytes: number;
+};
+
+/** Room for six packages at the 5 MiB package limit, or many ordinary ones. */
+export const DEFAULT_PACKAGE_CACHE_SETTINGS: PackageCacheSettings = Object.freeze({
+  maxEntries: 256,
+  maxBytes: 32 * 1024 * 1024,
+});
+
+export function loadPackageCacheSettings(env: NodeJS.ProcessEnv = process.env): PackageCacheSettings {
+  const defaults = DEFAULT_PACKAGE_CACHE_SETTINGS;
+  return {
+    maxEntries: parseBoundedInteger(env, "SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES", defaults.maxEntries, 0, 100_000),
+    maxBytes: parseBoundedInteger(env, "SWEETROLL_PACKAGE_CACHE_MAX_BYTES", defaults.maxBytes, 0, Number.MAX_SAFE_INTEGER),
+  };
+}
+
 export type AppConfig = {
   physicalDiceEnabled: boolean;
   allowedOrigins: string[];
@@ -227,6 +253,8 @@ export type AppConfig = {
   databaseUrl: string;
   /** Request-pool size and timeouts (DATABASE_POOL_MAX and DATABASE_*_TIMEOUT_MS). */
   databasePool: DatabasePoolSettings;
+  /** Published-package cache limits (SWEETROLL_PACKAGE_CACHE_MAX_*). */
+  packageCache: PackageCacheSettings;
   host: string;
   logLevel: LogLevel;
   metricsToken?: string;
@@ -250,6 +278,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error("DATABASE_URL is required");
   }
   const databasePool = loadDatabasePoolSettings(env);
+  const packageCache = loadPackageCacheSettings(env);
 
   const port = Number(env.PORT ?? "3000");
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
@@ -321,6 +350,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     cookieSecure,
     databaseUrl,
     databasePool,
+    packageCache,
     host: env.HOST ?? "0.0.0.0",
     logLevel: logLevel as LogLevel,
     ...(metricsToken ? { metricsToken } : {}),

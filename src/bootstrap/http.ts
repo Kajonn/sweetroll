@@ -1,5 +1,6 @@
 import { createTemplateRepository } from "../campaigns/templatePersistence.js";
 import { seedReferenceTemplatesOnStart } from "./startup-seed.js";
+import { sharedPackageCache } from "../systems/implementation/runtime/package-cache.js";
 import { loadConfig, createErrorReporter, createLogger, createPool } from "../platform/index.js";
 import { loadCampaignLimits } from "../platform/config.js";
 import { pruneExpiredRows, startPruneScheduler, type PruneScheduler } from "../platform/prune.js";
@@ -35,6 +36,8 @@ const logger = createLogger(config.logLevel);
 const pool = createPool(config.databaseUrl, logger, config.databasePool);
 // Design 11.4: modules report unexpected failures with the request ID.
 const reportError = createErrorReporter(logger);
+// Every published-package loader in the process shares this cache (issue #112).
+sharedPackageCache.configure(config.packageCache);
 
 // Reference template fixtures are global rows (NULL owner, link) used by
 // CloneFromTemplate. Insert missing fixtures without rewriting published versions.

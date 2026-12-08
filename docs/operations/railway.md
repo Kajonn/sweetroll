@@ -60,6 +60,8 @@ or secret variables.
 | `DATABASE_STATEMENT_TIMEOUT_MS` | Optional. PostgreSQL `statement_timeout` for request-pool sessions; default `30000`, `0` leaves the server default. |
 | `DATABASE_LOCK_TIMEOUT_MS` | Optional. PostgreSQL `lock_timeout` for request-pool sessions; default `10000`, `0` leaves the server default. |
 | `DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS` | Optional. PostgreSQL `idle_in_transaction_session_timeout` for request-pool sessions; default `60000`, `0` leaves the server default. |
+| `SWEETROLL_PACKAGE_CACHE_MAX_ENTRIES` | Optional. Published packages kept decoded in memory per process; default `256`, `0` disables the cache. |
+| `SWEETROLL_PACKAGE_CACHE_MAX_BYTES` | Optional. Total approximate JSON size of the cached packages; default `33554432` (32 MiB). Decoded packages use a few times this in heap, so size it against the service's memory limit. |
 | `RAILWAY_RUN_UID` | `0`, for Railway's root-owned media-volume mount (see below). |
 
 Allow Railway to supply `PORT`; the backend reads it. Do not copy the local

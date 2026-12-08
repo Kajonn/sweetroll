@@ -11,6 +11,7 @@ import {
   validSignedShapePackage,
 } from "./schema/test-values.js";
 import type { ExpressionAstV1 } from "./schema/expression.js";
+import { decodeExtensionDocument, decodeExtensionPackage } from "./extension.js";
 
 describe("system package codecs", () => {
   it("decodes object and UTF-8 byte document inputs into isolated values", () => {
@@ -53,6 +54,22 @@ describe("system package codecs", () => {
         },
       ],
     });
+  });
+
+  it("measures already-parsed input against the same limit (issue #110)", () => {
+    const tooLarge = {
+      ok: false,
+      diagnostics: [{ code: "document_too_large", path: "", message: `Input exceeds ${PACKAGE_LIMITS.encodedBytes} bytes.` }],
+    };
+    // Published packages arrive as objects that node-postgres parsed from JSONB.
+    const oversizedPackage = { ...validSignedShapePackage(), padding: "x".repeat(PACKAGE_LIMITS.encodedBytes) };
+    expect(decodeSystemPackage(oversizedPackage)).toEqual(tooLarge);
+    expect(decodeExtensionPackage(oversizedPackage)).toEqual(tooLarge);
+    const oversizedDocument = { ...validDocument(), padding: "x".repeat(PACKAGE_LIMITS.encodedBytes) };
+    expect(decodeSystemDocument(oversizedDocument)).toEqual(tooLarge);
+    expect(decodeExtensionDocument(oversizedDocument)).toEqual(tooLarge);
+    // Within the limit, an object is still decoded as before.
+    expect(decodeSystemDocument(validDocument())).toMatchObject({ ok: true });
   });
 
   it("returns invalid results instead of throwing for hostile caller-controlled inputs", () => {

@@ -35,12 +35,12 @@ repository root.
 |---|---|---|
 | Runtime | Node.js 24 (`.nvmrc`) | Same as the old app |
 | Packages | npm workspaces in `next/` | No new tool |
-| Language | TypeScript 5.9, `strict`, `noUncheckedIndexedAccess`, project references | Same compiler as the old app; stricter settings from the start |
+| Language | TypeScript 5.9, `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `erasableSyntaxOnly` | Node 24 runs `.ts` files directly by stripping types, so the server has no build step; `tsc` only type-checks. Imports name `.ts` files |
 | Format and lint | Biome | One fast tool for both (W8) |
 | Tests | Vitest 4 with real PostgreSQL for database tests | Same as the old app |
 | Server | Fastify 5, `pg`, TypeBox, Ajv | Same libraries; the old app's knowledge carries over |
 | Web (P6) | Vite, React, TanStack Query and Router | Chosen again in P6 against the bundle budget |
-| Budgets | `next/tools/check-budgets.mjs` | File size (500 lines for source files), later bundle and request budgets |
+| Budgets | `next/tools/check-budgets.ts` | File size (500 lines for source files), later bundle and request budgets |
 
 ## 3. P0: decide, measure, design
 
@@ -153,5 +153,20 @@ against the new app; `next.yml` is green.
 
 | Task | State |
 |---|---|
-| P0.1–P0.6 | Not started |
-| P1.1–P1.8 | Not started |
+| P0.1 | Baselines measured by hand on 2026-12-02 (parent plan Section 2); the repeatable script is not written |
+| P0.2–P0.6 | Not started |
+| P1.1 | Done: `next/` workspace, Biome, Vitest projects, line budgets, `next.yml` CI |
+| P1.2 | Done: rules engine in `packages/rules` with its tests (496); no `pg` dependency. Six ported files over the line budget are listed in `next/tools/budget-exceptions.json`, may not grow, and are split in P1.3 |
+| P1.3 | Not started |
+| P1.4 | Done: configuration, pool, transactions, schema initializer with a DML-only runtime role, logging, liveness, readiness and token-protected metrics |
+| P1.5 | Started: error envelope, request IDs, security headers and `503` with `Retry-After` are in place. Principal resolution, the Origin check and rate limits are not |
+| P1.6 | Done: `runCommand` with `command_receipts`, `audit_log`, `activity`, `pg_notify`, `assets` and `asset_refs`; PostgreSQL tests for replay, mismatch, conflict, rollback, notify-after-commit and both lock races |
+| P1.7–P1.8 | Not started |
+
+Choices made in P1.6 that the spec (P0.3) should confirm:
+
+- Idempotency keys are unique per user, not per user and command kind. Reusing a key for a different command is reported as `idempotency_mismatch`.
+- A rejected command stores no receipt, so a retry with the same key runs again.
+- Receipts replay for 30 days and are then pruned; there is no separate "replay expired" answer.
+- The asset quota (100 MiB, 256 images, the old app's numbers) counts per uploading user. The old app counted campaign media per campaign and item images per user.
+- Unreferenced assets are swept after 24 hours.

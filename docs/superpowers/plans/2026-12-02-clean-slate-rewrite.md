@@ -1,9 +1,11 @@
 # Clean-slate rewrite: assessment and plan
 
-Status: **proposed 2026-12-02. No owner decisions are recorded and nothing is
-implemented.** This plan selects no work until the owner decides W1–W14 below.
-It does not change `design_v2.md`; the design changes it proposes are listed as
-decisions.
+Status: **proposed 2026-12-02. Owner instruction 2026-12-15: "Write a plan for
+this on a branch and start implementation." W1–W14 are taken as recommended;
+see the [P0–P1 implementation plan](2026-12-15-rewrite-p0-p1-implementation.md)
+for what that covers, what stays open and progress.** The new code lives in
+`next/` until cutover (Section 5.2 shows the layout inside `next/`). This plan
+does not change `design_v2.md`, which describes the old app until cutover.
 
 Owner direction 2026-12-02: a rewrite must bring improvements: **faster, a
 better user experience, and easier to extend and change.** Section 2 turns

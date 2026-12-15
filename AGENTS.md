@@ -1,5 +1,12 @@
 # AGENTS.md
 
+**Rewrite in progress (owner instruction 2026-12-15).** A parallel rewrite is
+being built in `next/` following the [clean-slate rewrite plan](docs/superpowers/plans/2026-12-02-clean-slate-rewrite.md)
+and its [P0–P1 implementation plan](docs/superpowers/plans/2026-12-15-rewrite-p0-p1-implementation.md).
+The old app (everything outside `next/`) is frozen to bug fixes; each fix also
+adds a parity test. Work in `next/` follows the implementation plan's working
+rules, not the history below.
+
 The application design is described in **design_v2.md**
 
 Follow design and DO NOT increase scope without asking.

@@ -1,0 +1,157 @@
+# Rewrite P0–P1: implementation plan
+
+Status: **owner instruction 2026-12-15: "Write a plan for this on a branch and
+start implementation."** This plan implements phases P0 (the parts that need no
+people) and P1 of the [clean-slate rewrite plan](2026-12-02-clean-slate-rewrite.md).
+Progress is recorded in Section 6.
+
+## 1. Decisions taken
+
+The owner's instruction to start implementation takes the parent plan's
+recommendations for W1–W14:
+
+| ID | Taken as |
+|---|---|
+| W1 | Parallel rewrite with reuse. The old app is frozen to bug fixes. |
+| W2 | Keep every capability in `design_v2.md` as of 2026-12-02; screens may change. |
+| W3–W11 | As recommended: one API, invalidation events, in-process read limits, shared kernel tables, cache-and-outbox client, CI budgets, `spec/` documentation, same repository, separate runtime database role. |
+| W12 | The Section 2 targets of the parent plan are cutover gates. |
+| W13 | Task-first screens. The glossary and wireframes still need owner approval (P0.5, P0.6). |
+| W14 | Rules-owned versioned documents and registries. |
+
+Still open, because they need people: the P0 playtest (P0.4), wireframe approval
+(P0.5) and glossary approval (P0.6). They gate the P6 screens and the P7 cutover,
+not P1. The owner can still change any decision or target number.
+
+**One change to the parent plan's layout.** The new code lives in `next/` until
+cutover (`next/packages/*`, `next/apps/*`, `next/spec/`), with its own
+`package.json`, lockfile and CI workflow. The old app's install, CI, Docker image
+and Railway deployment stay exactly as they are. P7 moves `next/*` to the
+repository root.
+
+## 2. Toolchain
+
+| Concern | Choice | Why |
+|---|---|---|
+| Runtime | Node.js 24 (`.nvmrc`) | Same as the old app |
+| Packages | npm workspaces in `next/` | No new tool |
+| Language | TypeScript 5.9, `strict`, `noUncheckedIndexedAccess`, project references | Same compiler as the old app; stricter settings from the start |
+| Format and lint | Biome | One fast tool for both (W8) |
+| Tests | Vitest 4 with real PostgreSQL for database tests | Same as the old app |
+| Server | Fastify 5, `pg`, TypeBox, Ajv | Same libraries; the old app's knowledge carries over |
+| Web (P6) | Vite, React, TanStack Query and Router | Chosen again in P6 against the bundle budget |
+| Budgets | `next/tools/check-budgets.mjs` | File size (500 lines for source files), later bundle and request budgets |
+
+## 3. P0: decide, measure, design
+
+| Task | Work | Done when |
+|---|---|---|
+| P0.1 Baseline script | `next/tools/baseline/`: a Playwright script that measures the Section 2.1 numbers against any base URL (sheet open on the throttled profile, first-screen JavaScript, API calls per sheet open, idle GM requests) and writes JSON. | It reproduces the 2026-12-02 numbers on the old app. |
+| P0.2 Parity inventory | `next/spec/parity-inventory.md`, generated from both OpenAPI files, the scenario list and the e2e list, then mapped by hand to design sections and new tests. | Every old API operation and every e2e journey has a row with a planned proving test. |
+| P0.3 Spec skeleton | `next/spec/`: product, domain, api, rules language, offline, security and glossary files, written in the present tense from `design_v2.md`. | Each design section is either carried into `spec/` or recorded as superseded by a decision. |
+| P0.4 Playtest | One GM and three players play one session on the current app. Rank the problems found. | Needs people. |
+| P0.5 Wireframes | Player sheet (Play and Manage views), GM session view, system builder. | Needs owner approval. |
+| P0.6 Glossary approval | The user-facing terms in `spec/glossary.md`. | Needs owner approval. |
+
+## 4. P1: foundations
+
+Each task ends with its tests green, formatting and lint clean, and budgets met.
+
+### P1.1 Workspace scaffold
+
+- `next/package.json` (workspaces `packages/*`, `apps/*`), `tsconfig.base.json`,
+  `biome.json`, `vitest.workspace.ts`, `tools/check-budgets.mjs`.
+- `.github/workflows/next.yml`: runs on changes under `next/`; installs, checks
+  format and lint, typechecks, runs budgets and tests with a PostgreSQL service.
+  Actions pinned to commit SHAs, as in the old workflows.
+- Done when: `npm run check` in `next/` passes on an empty workspace.
+
+### P1.2 `packages/rules`: port
+
+Move the pure rules code with its tests, changing only import paths and the
+platform dependencies listed below. Behaviour must not change.
+
+| From `src/systems/` | To `next/packages/rules/src/` |
+|---|---|
+| `implementation/rules/*` | `language/` |
+| `implementation/package/*` (schema, codec, canonical, structural, compatibility, limits, diagnostics, extension, fixtures) | `package/` |
+| `implementation/runtime/*` except `package-loader`, `package-cache`, `composition-loader` | `engine/` |
+| `implementation/authoring/assess.ts` | `package/assess.ts` |
+| `runtime.ts` (types, `createSystemRuntime`, composition helpers) | `engine/runtime.ts` |
+| `physical-dice/*` | `dice/physical/` |
+| `templates.ts` | `package/templates.ts` |
+
+Platform dependencies are replaced:
+
+- `ImageDescriptorSchema` (`platform/image-attachment.ts`) moves into
+  `package/schema/image.ts`; it is part of the package contract.
+- `ErrorReporter` becomes an optional `report(operation, error)` callback.
+- The PostgreSQL package loaders and the package cache stay in the server
+  (P1.4). The engine receives loader functions, as it does today.
+
+Done when all ported tests pass in `next/` and the old copies are unchanged.
+
+### P1.3 `packages/rules`: registries and documents
+
+After the port is green, in separate commits:
+
+- A capability registry: each rules capability (custom dice, pools, named groups,
+  outcomes, push, opposed and targeted rolls, decks, datasets) registers its
+  schema fragment, type checks, evaluation and result shape in one place.
+- A field-type registry for sheet fields.
+- Versioned result documents (`RollResultV1`, `CharacterStateV1`,
+  `CharacterViewV1`) with TypeBox schemas exported for `packages/contracts`.
+- Done when the ported tests still pass and adding a capability touches only its
+  own folder and the registry list.
+
+### P1.4 `apps/server`: platform
+
+Config from the environment (validated), PostgreSQL pool with the #103 timeouts,
+`withTransaction`, PostgreSQL error mapping to `temporarily_unavailable`, a logger
+with the error-field allow-list, Prometheus metrics, `/health/live` and
+`/health/ready`, the package cache and loaders. Ported from the old `platform/`
+where it already fits. Done when unit and PostgreSQL tests pass.
+
+### P1.5 `apps/server`: HTTP kernel
+
+One Fastify app under `/api`: request IDs, the error envelope, a principal from
+a cookie session or a bearer token (with scopes), the Origin check for cookie
+writes, security headers, in-process read limits and PostgreSQL write limits,
+`503` with `Retry-After` when PostgreSQL is unavailable.
+
+### P1.6 `apps/server`: command kernel
+
+`runCommand` (parent plan Section 5.3) with `command_receipts`, `audit_log`,
+`activity` and `pg_notify`, plus `assets` and `asset_refs`. `schema.sql` baseline
+v0 with a separate runtime role (W11). Tests: replay with the same input, mismatch
+with different input, revision conflict, rollback leaves nothing behind, notify
+only after commit.
+
+### P1.7 Identity
+
+Users, external identities, sessions, dev sign-in, personal access tokens with
+scopes, preferences, and `GET /api/v1/session` (user and preferences in one call).
+
+### P1.8 Parity runner
+
+The scenario runner gets a base-URL mode that signs in and issues tokens over
+HTTP. The 13 scenarios run unchanged against the old app in that mode.
+
+### P1 exit gate
+
+The parity suite is green against the old app; the identity scenarios are green
+against the new app; `next.yml` is green.
+
+## 5. Working rules for `next/`
+
+- No plan or task IDs in code comments. Comments explain why, in the present tense.
+- Source files stay under 500 lines; test files under 1,000.
+- Every task lands as small commits with its tests.
+- Old-app fixes after 2026-12-15 also add a parity test (parent plan Section 7).
+
+## 6. Progress
+
+| Task | State |
+|---|---|
+| P0.1–P0.6 | Not started |
+| P1.1–P1.8 | Not started |

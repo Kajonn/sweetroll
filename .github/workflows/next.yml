@@ -1,0 +1,53 @@
+name: Next
+
+on:
+  pull_request:
+    paths:
+      - "next/**"
+      - ".github/workflows/next.yml"
+  push:
+    branches: [main]
+    paths:
+      - "next/**"
+      - ".github/workflows/next.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: sweetroll
+          POSTGRES_PASSWORD: sweetroll
+          POSTGRES_USER: sweetroll
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sweetroll -d sweetroll"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgres://sweetroll:sweetroll@localhost:5432/sweetroll
+    defaults:
+      run:
+        working-directory: next
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          cache: npm
+          cache-dependency-path: next/package-lock.json
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run budgets
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high

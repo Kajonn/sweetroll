@@ -1,0 +1,8 @@
+{
+  "packages/rules/src/engine/runtime.test.ts": 1372,
+  "packages/rules/src/engine/runtime.ts": 1040,
+  "packages/rules/src/language/compile-document.ts": 709,
+  "packages/rules/src/language/evaluate.ts": 607,
+  "packages/rules/src/package/schema/document.ts": 615,
+  "packages/rules/src/package/structural.ts": 728
+}

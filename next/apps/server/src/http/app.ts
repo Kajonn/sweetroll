@@ -1,0 +1,137 @@
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import Fastify, {
+  type FastifyBaseLogger,
+  type FastifyError,
+  type FastifyInstance,
+  type FastifyReply,
+} from "fastify";
+import type { Logger } from "pino";
+import { Counter, Histogram, Registry } from "prom-client";
+
+import { isDatabaseUnavailable } from "../platform/failures.ts";
+import { isSchemaReady, type SqlRunner } from "../platform/schema.ts";
+import { type ErrorCode, envelope, HttpError } from "./errors.ts";
+
+export type QueryRunner = SqlRunner;
+
+export type AppDependencies = {
+  logger: Logger;
+  /** Used for readiness only; feature routes receive their own dependencies. */
+  database: QueryRunner;
+  metricsToken?: string | undefined;
+  /** Registers the feature routes; they are mounted under /api. */
+  registerApi?: (api: FastifyInstance) => Promise<void> | void;
+};
+
+const RETRY_AFTER_SECONDS = "5";
+
+export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> {
+  const app = Fastify({
+    loggerInstance: deps.logger as FastifyBaseLogger,
+    // Request IDs are always generated here; a client-supplied header is ignored.
+    genReqId: () => randomUUID(),
+    requestIdHeader: false,
+    bodyLimit: 1024 * 1024,
+  });
+
+  const metrics = createMetrics();
+  app.addHook("onSend", async (request, reply) => {
+    reply.header("x-request-id", request.id);
+    reply.header("x-content-type-options", "nosniff");
+    reply.header("referrer-policy", "no-referrer");
+  });
+  app.addHook("onResponse", async (request, reply) => {
+    const labels = {
+      method: request.method,
+      route: request.routeOptions.url ?? "unmatched",
+      status_code: String(reply.statusCode),
+    };
+    metrics.requests.inc(labels);
+    metrics.duration.observe(labels, reply.elapsedTime / 1000);
+  });
+
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (error instanceof HttpError) {
+      return send(reply, error.code, error.message, request.id, error.details);
+    }
+    if (error.validation !== undefined) {
+      return send(reply, "bad_request", error.message, request.id);
+    }
+    if (error.statusCode === 413)
+      return send(reply, "too_large", "The request body is too large.", request.id);
+    if (error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500) {
+      return send(reply, "bad_request", error.message, request.id);
+    }
+    if (isDatabaseUnavailable(error)) {
+      request.log.warn({ err: error }, "database unavailable");
+      reply.header("retry-after", RETRY_AFTER_SECONDS);
+      return send(reply, "temporarily_unavailable", "The service is temporarily unavailable.", request.id);
+    }
+    request.log.error({ err: error }, "request failed");
+    return send(reply, "internal", "An internal error occurred.", request.id);
+  });
+  app.setNotFoundHandler((request, reply) => send(reply, "not_found", "Not found.", request.id));
+
+  app.get("/health/live", async () => ({ status: "ok" }));
+  app.get("/health/ready", async (_request, reply) => {
+    try {
+      if (!(await isSchemaReady(deps.database))) return reply.code(503).send({ status: "uninitialized" });
+      return { status: "ok" };
+    } catch {
+      return reply.code(503).send({ status: "unavailable" });
+    }
+  });
+
+  if (deps.metricsToken !== undefined) {
+    const expected = digest(deps.metricsToken);
+    app.get("/metrics", async (request, reply) => {
+      const header = request.headers.authorization ?? "";
+      const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
+      if (!timingSafeEqual(digest(token), expected)) {
+        return send(reply, "unauthenticated", "A valid metrics token is required.", request.id);
+      }
+      reply.type(metrics.registry.contentType);
+      return metrics.registry.metrics();
+    });
+  }
+
+  const registerApi = deps.registerApi;
+  if (registerApi !== undefined) {
+    await app.register(
+      async (api) => {
+        await registerApi(api);
+      },
+      { prefix: "/api" },
+    );
+  }
+  return app;
+}
+
+function send(reply: FastifyReply, code: ErrorCode, message: string, requestId: string, details?: unknown) {
+  return reply.code(new HttpError(code, message).status).send(envelope(code, message, requestId, details));
+}
+
+function digest(value: string): Buffer {
+  return createHash("sha256").update(value).digest();
+}
+
+function createMetrics() {
+  const registry = new Registry();
+  const labelNames = ["method", "route", "status_code"] as const;
+  return {
+    registry,
+    requests: new Counter({
+      name: "sweetroll_http_requests_total",
+      help: "Completed HTTP requests",
+      labelNames,
+      registers: [registry],
+    }),
+    duration: new Histogram({
+      name: "sweetroll_http_request_duration_seconds",
+      help: "HTTP response duration in seconds",
+      labelNames,
+      buckets: [0.01, 0.025, 0.05, 0.1, 0.25, 0.3, 0.5, 1, 2.5, 5, 10],
+      registers: [registry],
+    }),
+  };
+}

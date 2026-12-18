@@ -10,7 +10,7 @@ import {
   type PublishedPackageLoader,
 } from "./package-loader.ts";
 
-// System extensions, stage E3 (design 6.8). Loads a base system version plus
+// System extensions (design 6.8). Loads a base system version plus
 // the extension versions a character or campaign is built on and returns the
 // effective package the runtime evaluates (see `effectivePackage`).
 //

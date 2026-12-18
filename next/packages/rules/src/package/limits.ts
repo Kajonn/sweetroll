@@ -34,13 +34,10 @@ export const PACKAGE_LIMITS = {
   validations: 256,
 } as const;
 
-// Dynamic sheet objects budget notes (Task 2):
+// Dynamic sheet object budgets:
 // - `templates`/`slots` mirror the `maxItems: 128/64` literals in
 //   schema/document.ts (SystemDocumentV1) and schema/package.ts
-//   (SystemPackageV1). Those stay literals for now: this Task 2 commit is
-//   scoped to limits/structural/compatibility plus the structural test, so
-//   unifying the schemas to reference these constants is deferred — keep the
-//   values in sync with those literals until then.
+//   (SystemPackageV1). Keep the values in sync with those literals.
 // - `templateFields` is the global field budget shared with entity fields
 //   (entity fields + template fields, combined); `grantedActions` is the
 //   global action budget shared with entity actions (entity actions +

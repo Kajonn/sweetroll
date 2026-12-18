@@ -10,8 +10,8 @@ import {
 } from "./package-loader.ts";
 import { createSystemRuntime, type RuntimeStateV1, type SystemRuntime } from "./runtime.ts";
 
-// System extensions, stage E3: the runtime evaluates a character against its
-// base version plus extension versions (design 6.8, decision X5).
+// System extensions: the runtime evaluates a character against its
+// base version plus extension versions (design 6.8).
 
 const SYSTEM_ID = "a0000000-0000-4000-8000-000000000001";
 const BASE_ID = "a0000000-0000-4000-8000-000000000002";

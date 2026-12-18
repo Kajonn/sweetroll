@@ -23,7 +23,7 @@ import {
   validatePackageStructure,
 } from "./structural.ts";
 
-// System extensions (plan 2026-11-07-system-extensions, stage E1). Extension
+// System extensions (design 6.8). Extension
 // documents and packages reuse the system structural checks (unique IDs,
 // expression/resource references, budgets, push policies) by presenting their
 // templates and expressions as a system with no entities, sheets, slots,
@@ -113,7 +113,7 @@ export function decodeExtensionPackage(input: unknown): DecodeResult<ExtensionPa
 }
 
 function validationExpressions(expressions: readonly { context: string }[]): PackageDiagnostic[] {
-  // Outcome bands on extension actions are not supported yet (rules coverage R5).
+  // Outcome bands on extension actions are not supported yet.
   return expressions.flatMap((expression, index) =>
     expression.context === "validation" || expression.context === "outcome"
       ? [

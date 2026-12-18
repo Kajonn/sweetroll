@@ -13,7 +13,7 @@ export function entryItemScope(
   pkg: SystemPackageV1,
   template: ObjectTemplateV1,
   entry: CharacterEntryV1,
-  /** The character's stored fields; template formulas may read them through `fields.` (design 6.4, S11). */
+  /** The character's stored fields; template formulas may read them through `fields.` (design 6.4). */
   fields: Readonly<Record<string, BindingValue>> = {},
 ): {
   item: ItemBindings;

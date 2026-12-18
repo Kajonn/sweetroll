@@ -72,7 +72,7 @@ export type VersionChangeReport = {
 };
 
 export function checkVersionChange(input: {
-  /** Effective packages (design 6.8, E5): extension templates are keyed `<extensionId>:<id>`. */
+  /** Effective packages (design 6.8): extension templates are keyed `<extensionId>:<id>`. */
   from: SystemPackageV1;
   to: SystemPackageV1;
   entityId: string;
@@ -294,7 +294,7 @@ function moveEntry(stored: CharacterEntryV1, from: SystemPackageV1, to: SystemPa
   // Personal and data-only campaign entries carry no rules references.
   if (templateId === null) return { entry, change: null };
 
-  // Extension entries are looked up by their origin-qualified key (E5).
+  // Extension entries are looked up by their origin-qualified key.
   const key = templateKey(entry) ?? templateId;
   const fromTemplate = from.templates.find((t) => t.id === key);
   const toTemplate = to.templates.find((t) => t.id === key);

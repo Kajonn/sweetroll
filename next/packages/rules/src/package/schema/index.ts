@@ -2,8 +2,8 @@ export * from "./common.ts";
 export * from "./document.ts";
 // Explicit (not star) re-export: dynamic.ts re-exports three names also
 // exported by document.ts, and duplicate star exports would leave those names
-// ambiguous. Explicit names shadow the star legally. If Task 5+ adds new
-// exports to dynamic.ts, extend this list.
+// ambiguous. Explicit names shadow the star legally. Extend this list when
+// dynamic.ts gains exports.
 export {
   CharacterEntryV1Schema,
   GrantedActionV1Schema,

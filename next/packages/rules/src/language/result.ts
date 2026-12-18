@@ -25,7 +25,7 @@ export const DieResultSchema = Type.Object(
   { additionalProperties: false },
 );
 export type DieResult = Static<typeof DieResultSchema>;
-/** Design 6.4 (C13): the cards one draw took from a deck, in the order drawn. */
+/** Design 6.4: the cards one draw took from a deck, in the order drawn. */
 export const DrawnCardsSchema = Type.Object(
   {
     deckId: DefinitionIdSchema,

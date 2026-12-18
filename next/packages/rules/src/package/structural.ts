@@ -223,7 +223,7 @@ function validateStructure(value: StructuralValue, prefix: string, extension: bo
     template: boolean,
   ) => {
     if (field.kind === "resource" && field.maxExpressionId !== undefined) {
-      // Design 6.4 (SRD gaps S11): a template resource may have a calculated maximum; extension templates may not.
+      // Design 6.4: a template resource may have a calculated maximum; extension templates may not.
       missing(
         !(template && extension) && expressionIds.has(field.maxExpressionId),
         `${path}/maxExpressionId`,
@@ -300,9 +300,8 @@ function validateStructure(value: StructuralValue, prefix: string, extension: bo
         } else if (element.kind === "action") {
           missing(actionIds.has(element.actionId), `${elementPath}/actionId`);
         } else {
-          // Forward-compatible slot branch: the `slot` sheet-element kind
-          // lands in Task 6. Unknown element kinds are ignored; a slot
-          // element must reference a defined slot.
+          // Slot branch. Unknown element kinds are ignored; a slot element
+          // must reference a defined slot.
           const maybeSlot = element as { kind: string; slotId?: unknown };
           if (maybeSlot.kind === "slot") {
             missing(
@@ -315,7 +314,7 @@ function validateStructure(value: StructuralValue, prefix: string, extension: bo
     });
   });
 
-  // A deck's cards are the records of one dataset (design 6.4, C13).
+  // A deck's cards are the records of one dataset (design 6.4).
   value.decks?.forEach((deck, index) => {
     const dataset = value.referenceData.find((candidate) => candidate.id === deck.datasetId);
     missing(dataset !== undefined, `/decks/${index}/datasetId`);

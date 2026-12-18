@@ -1,4 +1,4 @@
-// OBJ-local outward normals in game-value order. See the physical dice plan, Appendix A.
+// OBJ-local outward normals in game-value order.
 export const faceNormals = {
   4: [
     [0.000019, -1.0, 0.000269],

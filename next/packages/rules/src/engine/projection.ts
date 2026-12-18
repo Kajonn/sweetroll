@@ -37,7 +37,7 @@ export function buildCharacterProjection(input: {
   const validationsFor = (id: string): RuntimeValidation[] =>
     validations.filter((validation) => validation.targetDefinitionId === id);
   const entitySheets = packageValue.sheets.filter((sheet) => sheet.targetEntityId === entity.id);
-  // Hidden sections and elements are left out of the sheet; their values stay in the API (S9).
+  // Hidden sections and elements are left out of the sheet; their values stay in the API.
   const visible = (fieldId: string | undefined) =>
     fieldId === undefined ||
     (Object.hasOwn(derivedValues, fieldId) ? derivedValues[fieldId] : state.values[fieldId]) === true;
@@ -168,7 +168,7 @@ function projectElement(
 }
 
 /**
- * Slot projection (Task 5): the slot element itself carries the slot's
+ * Slot projection: the slot element itself carries the slot's
  * entries, followed directly by one synthetic `action` element per granted
  * action of each templated entry (entry order, then template action order).
  * Custom entries are data-only and never gain synthetic actions; entries

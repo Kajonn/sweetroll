@@ -35,7 +35,7 @@ export type CompileDocumentOpts = {
 export function grantedEntityFieldsForKind(
   rules: Pick<SystemDocumentV1, "entities" | "sheets" | "slots">,
   kind: TemplateKind,
-  /** Template formulas read stored character fields only, so sheet values never depend on themselves (S11). */
+  /** Template formulas read stored character fields only, so sheet values never depend on themselves. */
   storedOnly = false,
 ): Record<string, FieldBindingType> {
   const eligibleSlots = new Set(
@@ -138,7 +138,7 @@ export function compileDocument(
 
   const actionsById = new Map(document.actions.map((action) => [action.id, action]));
   const actionTargets = new Map<string, string>();
-  // Design 6.3 (SRD gaps S9): a section or element shows while a boolean field is true.
+  // Design 6.3: a section or element shows while a boolean field is true.
   const isCondition = (entityId: string, fieldId: string | undefined) => {
     if (fieldId === undefined) return true;
     const field = entityFields.get(entityId)?.get(fieldId);
@@ -231,7 +231,7 @@ export function compileDocument(
   }
   // Dynamic sheet objects: template computed fields and granted roll actions
   // reference the same global expression pool. Several templates may share one
-  // expression (design 6.4, SRD gaps S1): it compiles against the fields every
+  // expression (design 6.4): it compiles against the fields every
   // owning template defines with the same type. Entities keep one owner.
   const templates = document.templates;
   const templateEnvironments = new Map<string, ExpressionCompileEnv>();

@@ -77,7 +77,7 @@ export function validateDiceGroups(
       const [condition, ...branches] = node.arguments;
       if (condition) walk(condition);
       // Only one branch runs, so each branch may name the same group (design
-      // 6.4, SRD gaps S8). A group rolled on every branch is available after.
+      // 6.4). A group rolled on every branch is available after.
       const beforeIds = new Set(ids);
       const beforeAvailable = new Set(available);
       const outcomes = branches.map((node) => {

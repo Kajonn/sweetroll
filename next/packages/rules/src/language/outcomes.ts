@@ -10,7 +10,7 @@ import {
   type RolledPools,
 } from "./evaluate.ts";
 
-/** Design 6.4 (rules coverage R5): what a finished roll means, beyond its number. */
+/** Design 6.4: what a finished roll means, beyond its number. */
 export type RollOutcome = { id: string; label: string };
 export type RollDetail = { id: string; label: string; value: number };
 export type RollDescription = {

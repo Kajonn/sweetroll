@@ -64,7 +64,7 @@ export type CampaignRollContext = {
   opposed?: { rollId: string; total: number };
 };
 
-/** Design 6.4 (C13): the remaining order of one deck, as stored for a campaign or a standalone character. */
+/** Design 6.4: the remaining order of one deck, as stored for a campaign or a standalone character. */
 export type DeckState = { deckId: DefinitionId; shuffleId: string; remaining: DefinitionId[]; total: number };
 /** The stored deck state read under the caller's lock; `state` is null before the deck is first used. */
 export type DeckContext = { state: Pick<DeckState, "shuffleId" | "remaining"> | null };
@@ -101,9 +101,9 @@ export type RuntimeIntent =
       inputs: Record<DefinitionId, unknown>;
       executionId: CommandExecutionId;
       /**
-       * Task 5: template-granted actions execute against the named character
-       * entry. Absent = entity action (unchanged path). Entry commands
-       * (add/remove/edit) belong to Task 7; only execution wires through here.
+       * Template-granted actions execute against the named character entry.
+       * Absent means an entity action. Entry commands (add, remove, edit) do
+       * not pass through here; only execution does.
        */
       entryId?: string;
       campaignRoll?: CampaignRollContext;
@@ -136,7 +136,7 @@ export type NormalizedRollBinding = {
 };
 
 /**
- * Roll visibility vocabulary shared by storage, DTOs and policy (I6 Task 8).
+ * Roll visibility vocabulary shared by storage, DTOs and policy.
  * The Runtime itself is a rules evaluator, never a campaign policy engine:
  * it always stamps freshly evaluated rolls `owner_only`, and the Characters
  * module composes the authorized campaign audience after resolution.
@@ -162,10 +162,9 @@ export type NormalizedRoll = {
 };
 
 /**
- * Task 5: activity-only outcome of a nominal template-granted action
- * (template action flagged `nominal: true`). No evaluation, no state change,
- * no roll — the caller records activity and surfaces `output` as display
- * text. Consumed by Task 7 (entry commands + sheet UI).
+ * Activity-only outcome of a nominal template-granted action (template
+ * action flagged `nominal: true`). No evaluation, no state change, no roll:
+ * the caller records activity and shows `output` as display text.
  */
 export type NominalActionResult = {
   actionId: DefinitionId;
@@ -241,14 +240,14 @@ export type CharacterProjectionElement =
       actionId: DefinitionId;
       label: string;
       actionKind: "roll" | "resourceBump" | "resourceBatch" | "draw" | "shuffle";
-      /** Design 6.4 (C13): the deck a draw or shuffle action uses, and how many cards a draw takes. */
+      /** Design 6.4: the deck a draw or shuffle action uses, and how many cards a draw takes. */
       deck?: { deckId: DefinitionId; label: string; count?: number };
       target?: { entityId: DefinitionId; otherEntityIds?: DefinitionId[]; optional?: true };
       respondsTo?: true;
       inputs: CharacterProjectionActionInput[];
       validations: RuntimeValidation[];
       /**
-       * Task 5: set on synthetic granted-action elements projected after
+       * Set on synthetic granted-action elements projected after
        * their entry inside a slot. Absent = sheet-placed entity action.
        */
       entryId?: string;
@@ -374,7 +373,7 @@ export type VersionDescription = {
     id: DefinitionId;
     label: string;
     kind: "playable" | "npc";
-    /** Ready-made characters of this entity (design 6.1, S3). */
+    /** Ready-made characters of this entity (design 6.1). */
     presets?: Array<{ id: DefinitionId; label: string }>;
     fields?: Exclude<FieldV1, { kind: "computed" | "image" }>[];
     slots?: SlotDefinitionV1[];
@@ -406,7 +405,7 @@ export interface SystemRuntime {
   }): Promise<RuntimeResult<VersionDescription>>;
   /** Design 6.7 dry run: verify a stored state against another version of its system. */
   /**
-   * Design 6.7/6.8 (E5): dry run of moving a character from one composition
+   * Design 6.7/6.8: dry run of moving a character from one composition
    * (base version plus extensions) to another. Omitted extensions mean none.
    */
   checkVersionChange(input: {
@@ -887,7 +886,7 @@ export function createSystemRuntime(input: {
   }
 }
 
-/** Design 6.8 (E5): a base version plus extension versions, compared as a set. */
+/** Design 6.8: a base version plus extension versions, compared as a set. */
 export type Composition = { systemVersionId: VersionId; extensions: readonly ExtensionRef[] };
 
 export function canonicalComposition(composition: Composition): {

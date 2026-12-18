@@ -6,8 +6,8 @@ import { DefinitionIdSchema } from "./common.ts";
 // Template/slot schemas are defined in document.ts (next to the field union
 // and action schemas they embed) to keep the schema import graph acyclic — a
 // dynamic.ts <-> document.ts runtime import cycle throws "Cannot access
-// before initialization" under native Node ESM (see Task 1 report). They are
-// re-exported here as the canonical path for downstream tasks. The field
+// before initialization" under native Node ESM. They are re-exported here as
+// the canonical path. The field
 // union is imported once in document.ts and never redefined. CharacterEntryV1
 // lives here: it only needs DefinitionIdSchema, so defining it here creates
 // no cycle.
@@ -101,7 +101,7 @@ export const CharacterEntryV1Schema = Type.Object(
     image: Type.Optional(ImageDescriptorSchema),
     slotId: DefinitionIdSchema,
     templateId: Type.Union([DefinitionIdSchema, Type.Null()]),
-    // Design 6.8 (decision X5): template IDs are scoped by origin. Absent means
+    // Design 6.8: template IDs are scoped by origin. Absent means
     // the base system; otherwise the extension the template belongs to.
     extensionId: Type.Optional(Type.String({ pattern: UUID_PATTERN })),
     source: Type.Optional(EntrySourceSchema),

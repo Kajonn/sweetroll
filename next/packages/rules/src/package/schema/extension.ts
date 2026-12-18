@@ -5,8 +5,7 @@ import { ObjectTemplateV1Schema, SourceExpressionV1Schema } from "./document.ts"
 import { CompiledExpressionV1Schema } from "./expression.ts";
 import { EffectivePackageLimitsV1Schema } from "./package.ts";
 
-// System extensions (design Section 6.8, plan 2026-11-07-system-extensions,
-// decision X1): an extension adds templates (item, spell, talent, effect) to
+// System extensions (design Section 6.8): an extension adds templates (item, spell, talent, effect) to
 // one system, plus the computed/roll expressions those templates use. It never
 // adds character fields, entities, sheets, slots, entity actions or
 // validations. Its expressions use the same grammar as system expressions.

@@ -15,10 +15,10 @@ import type { PackageDiagnostic } from "../package/diagnostics.ts";
 import type { CompileResult } from "./compile.ts";
 import { validateExtensionAgainst } from "./compile-extension.ts";
 
-// System extensions (plan 2026-11-07-system-extensions, stage E1). A
+// System extensions (design 6.8). A
 // composition is one base system version plus at most one version of each of
-// up to 16 extensions (decision X6). Template and expression IDs are scoped by
-// origin (decision X5): `null` is the base system, otherwise the stable
+// up to 16 extensions. Template and expression IDs are scoped by
+// origin: `null` is the base system, otherwise the stable
 // extension ID. Nothing is renamed or merged into a single package.
 
 /** `null` = base system; otherwise the extension ID. */
@@ -183,14 +183,14 @@ function fail(code: string, path: string, message: string): CompileResult<never>
 }
 
 // ---------------------------------------------------------------------------
-// Effective package (stage E3)
+// Effective package
 // ---------------------------------------------------------------------------
 //
 // The character runtime works on one `SystemPackageV1`. For a composition it
 // receives an in-memory *effective package*: the base package with each
 // extension's templates and expressions appended under origin-qualified keys
 // `<extensionId>:<id>`. ':' cannot occur in a definition ID, so qualified keys
-// never collide with base IDs or with each other (decision X5). Template field
+// never collide with base IDs or with each other. Template field
 // and granted-action IDs stay unqualified because they are scoped to their
 // template. Effective packages are never stored, exported or sent to clients;
 // stored entries keep the plain `templateId` plus `extensionId`, and

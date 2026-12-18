@@ -5,7 +5,7 @@ import { createDeterministicRng } from "./deterministic-rng.ts";
 export type DeckAction = DrawActionV1 | ShuffleActionV1;
 
 /**
- * Design 6.4 (C13). The order of a deck follows from the roll secret and the
+ * Design 6.4. The order of a deck follows from the roll secret and the
  * shuffle ID alone, so a stored order can be checked again later.
  */
 export function shuffledOrder(

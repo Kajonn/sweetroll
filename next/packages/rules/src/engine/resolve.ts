@@ -39,7 +39,7 @@ export function resolveObservedValues(
       return [];
     }),
   );
-  // Template resources with a calculated maximum (design 6.4, S11) are
+  // Template resources with a calculated maximum (design 6.4) are
   // normalized first, so aggregates and every later formula see the result.
   const normalized = normalizeEntryResources(packageValue, entity, state);
   if (!normalized.ok) return normalized;

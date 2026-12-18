@@ -1,7 +1,7 @@
 import type { EntityDefinitionV1, ReferenceDataV1 } from "../package/schema/index.ts";
 
 /**
- * Design 6.1 (SRD gaps S3): an entity's presets are the rows of a dataset.
+ * Design 6.1: an entity's presets are the rows of a dataset.
  * A row's values are keyed by field ID; a number fills a resource's current
  * value and maximum. Returns a problem for publication, or null.
  */

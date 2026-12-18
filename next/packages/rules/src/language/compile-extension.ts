@@ -16,9 +16,9 @@ import { actionInputTypes, cycleInComputedFields, grantedEntityFieldsForKind } f
 import { entityFieldTypes, type ExpressionCompileEnv } from "./typecheck.ts";
 import { targetEntityIds } from "./targets.ts";
 
-// System extensions (plan 2026-11-07-system-extensions, stage E1). An
+// System extensions (design 6.8). An
 // extension is compiled and validated against one published base package
-// (decision X3/X4). Its expressions are owned by its own templates only:
+// Its expressions are owned by its own templates only:
 // computed template fields and granted roll actions. A granted roll may read
 // the template's fields and the character fields the base exposes to that
 // template kind (`grantedEntityFieldsForKind`), exactly like base templates.
@@ -133,7 +133,7 @@ export function compileExtensionDocument(
 }
 
 /**
- * Decision X4: an extension version may be combined with any version of its
+ * An extension version may be combined with any version of its
  * system for which every expression still typechecks with the character
  * fields that base version exposes. Extensions never see each other.
  */

@@ -4,8 +4,7 @@ import { namedDicePoolDocument } from "./named-dice-pool.ts";
 import { pbta2d6Document } from "./pbta-2d6.ts";
 
 /**
- * Original reference systems for roll outcomes (rules coverage R5, design
- * Section 16.2): banded 2d6 moves (M3) and graded d100 roll-under (M5).
+ * Original reference systems for roll outcomes (design Section 16.2): banded 2d6 moves (M3) and graded d100 roll-under (M5).
  */
 function rollAction(document: SystemDocumentV1, id: string) {
   const action = document.actions.find((candidate) => candidate.id === id);

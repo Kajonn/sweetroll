@@ -5,6 +5,7 @@ import { buildApp } from "../http/app.ts";
 import { createIdentity, type Identity } from "../identity/identity.ts";
 import { devSignInProvider } from "../identity/provider.ts";
 import type { Scope } from "../kernel/principal.ts";
+import type { RateLimits } from "../http/rate-limits.ts";
 import type { AuthSettings } from "../platform/config.ts";
 import { createLogger } from "../platform/logging.ts";
 
@@ -25,7 +26,7 @@ export type TestApi = { app: FastifyInstance; identity: Identity };
 
 export async function buildTestApi(
   pool: pg.Pool,
-  options: { auth?: Partial<AuthSettings>; identity?: Identity } = {},
+  options: { auth?: Partial<AuthSettings>; identity?: Identity; rateLimits?: RateLimits } = {},
 ): Promise<TestApi> {
   const auth = { ...TEST_AUTH, ...options.auth };
   const identity =
@@ -34,7 +35,13 @@ export async function buildTestApi(
   const app = await buildApp({
     logger: createLogger("silent"),
     database: pool,
-    registerApi: registerApi({ identity, auth, kernel: { pool } }),
+    registerApi: registerApi({
+      identity,
+      auth,
+      kernel: { pool },
+      pool,
+      ...(options.rateLimits && { rateLimits: options.rateLimits }),
+    }),
   });
   return { app, identity };
 }

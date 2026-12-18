@@ -20,7 +20,7 @@ const app = await buildApp({
   logger,
   database: pool,
   metricsToken: config.metricsToken,
-  registerApi: registerApi({ identity, auth: config.auth, kernel: { pool } }),
+  registerApi: registerApi({ identity, auth: config.auth, kernel: { pool }, pool }),
 });
 logger.info({ authMode: config.auth.mode }, "sign-in mode");
 

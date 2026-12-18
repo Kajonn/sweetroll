@@ -135,3 +135,13 @@ CREATE TABLE asset_refs (
   PRIMARY KEY (holder_type, holder_id, slot)
 );
 CREATE INDEX asset_refs_asset_idx ON asset_refs (asset_id);
+
+-- Write budgets per user and minute, shared by every server process. Reads
+-- are limited in each process instead and never write here.
+CREATE TABLE rate_limits (
+  user_id   uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  bucket    text NOT NULL CHECK (bucket IN ('write', 'validate', 'publish', 'upload')),
+  window_at timestamptz NOT NULL,
+  hits      integer NOT NULL CHECK (hits > 0),
+  PRIMARY KEY (user_id, bucket)
+);

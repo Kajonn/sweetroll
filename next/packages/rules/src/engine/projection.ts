@@ -21,6 +21,7 @@ import type {
   SlotDefinitionV1,
   SystemPackageV1,
 } from "../package/schema/index.ts";
+import { actionKind } from "./actions/registry.ts";
 
 export function buildCharacterProjection(input: {
   packageValue: SystemPackageV1;
@@ -119,6 +120,8 @@ function projectElement(
   if (element.kind === "slot") return projectSlot(element.slotId, element.id, lookups, state);
   if (element.kind === "action") {
     const action = lookups.actions.get(element.actionId)!;
+    const behaviour = actionKind(action);
+    const deck = behaviour.deckView(action, lookups.packageValue);
     return [
       {
         kind: "action",
@@ -126,19 +129,9 @@ function projectElement(
         actionId: action.id,
         label: action.label,
         actionKind: action.kind,
-        ...(action.kind === "draw" || action.kind === "shuffle"
-          ? {
-              deck: {
-                deckId: action.deckId,
-                label:
-                  lookups.packageValue.decks?.find((deck) => deck.id === action.deckId)?.label ??
-                  action.deckId,
-                ...(action.kind === "draw" ? { count: action.count } : {}),
-              },
-            }
-          : {}),
+        ...(deck === undefined ? {} : { deck }),
         ...campaignRollRequirements(action),
-        inputs: action.kind === "roll" ? action.inputs.map((input) => ({ ...input })) : [],
+        inputs: behaviour.inputs(action).map((input) => ({ ...input })),
         validations: validationsFor(action.id),
       },
     ];

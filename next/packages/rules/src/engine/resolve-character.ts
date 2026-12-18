@@ -5,28 +5,25 @@ import { findOwnedAction } from "./action-ownership.ts";
 import { makePushContext, resolveRuntimePush } from "./push.ts";
 import type { PushContext } from "./push-context.ts";
 import { buildCharacterProjection } from "./projection.ts";
-import { decodeActionInputs, resolveGrantedAction } from "./resolve-entries.ts";
+import { actionKind } from "./actions/registry.ts";
+import type { PendingRoll } from "./actions/roll.ts";
+import { resolveGrantedAction } from "./resolve-entries.ts";
 import { resolveObservedValues } from "./resolve.ts";
 import { presetValues } from "./presets.ts";
 import { describeRoll, mergeBindings } from "../language/outcomes.ts";
-import { resolveDeckAction } from "./decks.ts";
 import { createDeterministicRng } from "./deterministic-rng.ts";
 import { decodeRuntimeState, initializeState } from "./state.ts";
 import { actionEvaluationFailure } from "./action-evaluation.ts";
 import { evaluate } from "../language/evaluate.ts";
 import type { EntityDefinitionV1, SystemPackageV1 } from "../package/schema/index.ts";
 import type {
-  CampaignRollContext,
-  CommandExecutionId,
   DeckState,
   DefinitionId,
   NominalActionResult,
   NormalizedRoll,
   RuntimeRequest,
   RuntimeResolution,
-  RuntimeResourceValue,
   RuntimeResult,
-  RuntimeScalar,
   RuntimeStateV1,
   RuntimeStoredValue,
 } from "./runtime-types.ts";
@@ -44,15 +41,7 @@ export function resolveCharacter(
 ): RuntimeResult<RuntimeResolution> {
   let stateResult: RuntimeResult<RuntimeStateV1>;
   let changedDefinitionIds: DefinitionId[] = [];
-  let pendingRoll: {
-    actionId: DefinitionId;
-    expressionId: DefinitionId;
-    inputs: Record<DefinitionId, RuntimeScalar>;
-    executionId: CommandExecutionId;
-    outputTemplate: string;
-    action: Extract<SystemPackageV1["actions"][number], { kind: "roll" }>;
-    campaignRoll?: CampaignRollContext;
-  } | null = null;
+  let pendingRoll: PendingRoll | null = null;
   let roll: NormalizedRoll | null = null;
   let nominal: NominalActionResult | null = null;
   let deck: DeckState | undefined;
@@ -170,85 +159,22 @@ export function resolveCharacter(
       const action = findOwnedAction(packageValue, entity.id, request.intent.actionId);
       if (action === undefined)
         return badRequest("Action does not belong to the entity.", request.intent.actionId);
-      if (action.kind === "resourceBump") {
-        if (request.intent.campaignRoll)
-          return badRequest("A resource action cannot use a campaign roll context.", action.id);
-        if (Object.keys(request.intent.inputs).length > 0) {
-          const definitionId = Object.keys(request.intent.inputs)[0]!;
-          return badRequest("Resource actions do not accept inputs.", definitionId);
-        }
-        const resource = entity.fields.find((field) => field.id === action.resourceId);
-        if (resource?.kind !== "resource") return invalidPackage(action.resourceId);
-        const current = stateResult.value.values[resource.id] as RuntimeResourceValue;
-        const target =
-          action.operation.kind === "reset"
-            ? resource.resetTo === "max"
-              ? current.max
-              : resource.min
-            : current.current + action.operation.amount;
-        const changed = target !== current.current;
-        const nextState = structuredClone(stateResult.value);
-        nextState.values[resource.id] = { current: target, max: current.max };
-        const decoded = decodeRuntimeState(entity, nextState);
-        if (!decoded.ok) return badRequest("Resource action exceeds its bounds.", resource.id);
-        stateResult = decoded;
-        changedDefinitionIds = changed ? [resource.id] : [];
-      } else if (action.kind === "resourceBatch") {
-        if (request.intent.campaignRoll)
-          return badRequest("A resource action cannot use a campaign roll context.", action.id);
-        if (Object.keys(request.intent.inputs).length > 0) {
-          return badRequest("Resource actions do not accept inputs.", Object.keys(request.intent.inputs)[0]!);
-        }
-        const nextState = structuredClone(stateResult.value);
-        const changed = new Set<string>();
-        for (const step of action.steps) {
-          const resource = entity.fields.find((field) => field.id === step.resourceId);
-          if (resource?.kind !== "resource") return invalidPackage(step.resourceId);
-          const current = nextState.values[resource.id] as RuntimeResourceValue;
-          const target =
-            step.operation.kind === "reset"
-              ? resource.resetTo === "max"
-                ? current.max
-                : resource.min
-              : Math.max(resource.min, Math.min(current.max, current.current + step.operation.amount));
-          if (target !== current.current) changed.add(resource.id);
-          nextState.values[resource.id] = { current: target, max: current.max };
-        }
-        const decoded = decodeRuntimeState(entity, nextState);
-        if (!decoded.ok) return badRequest("Resource action exceeds its bounds.", action.id);
-        stateResult = decoded;
-        changedDefinitionIds = [...changed].filter(
-          (id) => !sameValue(request.state!.values[id]!, decoded.value.values[id]!),
-        );
-      } else if (action.kind === "draw" || action.kind === "shuffle") {
-        if (request.intent.campaignRoll)
-          return badRequest("A deck action cannot use a campaign roll context.", action.id);
-        if (Object.keys(request.intent.inputs).length > 0) {
-          return badRequest("Deck actions do not accept inputs.", Object.keys(request.intent.inputs)[0]!);
-        }
-        const resolved = resolveDeckAction({
-          packageValue,
-          action,
-          context: request.intent.deck,
-          executionId: request.intent.executionId,
-          secret: secret,
-        });
-        if (!resolved.ok) return resolved;
-        deck = resolved.value.deck;
-        roll = resolved.value.roll;
-      } else {
-        const actionInputs = decodeActionInputs(action.inputs, request.intent.inputs);
-        if (!actionInputs.ok) return actionInputs;
-        pendingRoll = {
-          action,
-          actionId: action.id,
-          expressionId: action.expressionId,
-          inputs: actionInputs.value,
-          executionId: request.intent.executionId,
-          outputTemplate: action.outputTemplate,
-          ...(request.intent.campaignRoll ? { campaignRoll: request.intent.campaignRoll } : {}),
-        };
-      }
+      const effect = actionKind(action).execute(action, {
+        packageValue,
+        entity,
+        state: stateResult.value,
+        inputs: request.intent.inputs,
+        campaignRoll: request.intent.campaignRoll,
+        deck: request.intent.deck,
+        executionId: request.intent.executionId,
+        secret,
+      });
+      if (!effect.ok) return effect;
+      if (effect.value.state) stateResult = { ok: true, value: effect.value.state };
+      changedDefinitionIds = effect.value.changedDefinitionIds ?? [];
+      roll = effect.value.roll ?? null;
+      deck = effect.value.deck;
+      pendingRoll = effect.value.pendingRoll ?? null;
     }
   }
   if (!stateResult.ok) return stateResult;

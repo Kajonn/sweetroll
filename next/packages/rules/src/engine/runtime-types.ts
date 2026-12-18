@@ -201,7 +201,7 @@ export type CharacterProjectionElement =
       id: DefinitionId;
       actionId: DefinitionId;
       label: string;
-      actionKind: "roll" | "resourceBump" | "resourceBatch" | "draw" | "shuffle";
+      actionKind: import("../package/schema/index.ts").ActionV1["kind"];
       /** Design 6.4: the deck a draw or shuffle action uses, and how many cards a draw takes. */
       deck?: { deckId: DefinitionId; label: string; count?: number };
       target?: { entityId: DefinitionId; otherEntityIds?: DefinitionId[]; optional?: true };

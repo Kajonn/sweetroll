@@ -5,7 +5,6 @@ import { derivedEntryError, effectiveEntryDefinition } from "./effective-entry.t
 import { makePushContext } from "./push.ts";
 import type { PushContext } from "./push-context.ts";
 import type {
-  ActionInputV1,
   CharacterEntryV1,
   EntityDefinitionV1,
   GrantedActionV1,
@@ -19,7 +18,6 @@ import type {
   NominalActionResult,
   NormalizedRoll,
   RuntimeResult,
-  RuntimeScalar,
   RuntimeStateV1,
 } from "./runtime.ts";
 import { createDeterministicRng } from "./deterministic-rng.ts";
@@ -31,6 +29,7 @@ import { entryItemScope } from "./entry-values.ts";
 import { isResourceValue } from "../fields/resource.ts";
 import { buildFieldBindings } from "./state.ts";
 import { describeRoll, mergeBindings } from "../language/outcomes.ts";
+import { decodeActionInputs } from "./actions/inputs.ts";
 
 export type GrantedActionRequest = {
   physical?: import("../dice/physical/resolution.ts").PhysicalDraws | undefined;
@@ -213,45 +212,6 @@ export function resolveGrantedAction(request: GrantedActionRequest): RuntimeResu
       ...(pushContext === undefined ? {} : { pushContext }),
     },
   };
-}
-
-/**
- * Granted-action input decoding, shared with the entity action path in
- * `systems/runtime.ts`: granted roll actions supply `inputs` at execution
- * exactly like entity roll actions do.
- */
-export function decodeActionInputs(
-  definitions: ActionInputV1[],
-  supplied: Record<string, unknown>,
-): RuntimeResult<Record<string, RuntimeScalar>> {
-  const byId = new Map(definitions.map((definition) => [definition.id, definition]));
-  for (const id of Object.keys(supplied)) {
-    if (!byId.has(id)) return badRequest("Action input is unknown.", id);
-  }
-  const values: Record<string, RuntimeScalar> = {};
-  for (const definition of definitions) {
-    if (definition.required && !Object.hasOwn(supplied, definition.id)) {
-      return badRequest("Required action input is missing.", definition.id);
-    }
-    const value = Object.hasOwn(supplied, definition.id) ? supplied[definition.id] : definition.default;
-    if (!validActionInput(definition, value))
-      return badRequest("Action input value is invalid.", definition.id);
-    values[definition.id] = value as RuntimeScalar;
-  }
-  return { ok: true, value: values };
-}
-
-function validActionInput(definition: ActionInputV1, value: unknown): boolean {
-  switch (definition.valueType) {
-    case "integer":
-      return Number.isInteger(value);
-    case "decimal":
-      return typeof value === "number" && Number.isFinite(value);
-    case "boolean":
-      return typeof value === "boolean";
-    case "text":
-      return typeof value === "string";
-  }
 }
 
 function resolveGrantedBump(

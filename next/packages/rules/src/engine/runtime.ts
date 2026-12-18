@@ -27,6 +27,7 @@ import type {
   SystemRuntime,
   VersionId,
 } from "./runtime-types.ts";
+import { actionDeckId } from "./actions/registry.ts";
 import { resolveCharacter } from "./resolve-character.ts";
 
 export function createSystemRuntime(input: {
@@ -136,7 +137,7 @@ export function createSystemRuntime(input: {
           {
             deckIdFor(actionId: DefinitionId) {
               const action = findOwnedAction(packageValue, entity.id, actionId);
-              return action?.kind === "draw" || action?.kind === "shuffle" ? action.deckId : null;
+              return action === undefined ? null : actionDeckId(action);
             },
           },
         ),

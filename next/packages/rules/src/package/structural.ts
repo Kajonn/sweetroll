@@ -5,6 +5,7 @@ import { PACKAGE_LIMITS } from "./limits.ts";
 import type { PackageDiagnostic } from "./diagnostics.ts";
 import type { SystemDocumentV1, SystemPackageV1 } from "./schema/index.ts";
 import { validateBudgets } from "./budgets.ts";
+import { actionKind } from "../engine/actions/registry.ts";
 
 type StructuralValue = SystemDocumentV1 | SystemPackageV1;
 
@@ -294,18 +295,10 @@ function validateStructure(value: StructuralValue, prefix: string, extension: bo
     }
   });
 
+  const referenced = { expression: expressionIds, deck: deckIds, resource: resourceIds };
   value.actions.forEach((action, actionIndex) => {
-    if (action.kind === "roll") {
-      missing(expressionIds.has(action.expressionId), `/actions/${actionIndex}/expressionId`);
-      missingOutcomeExpressions(action, `/actions/${actionIndex}`);
-    } else if (action.kind === "draw" || action.kind === "shuffle") {
-      missing(deckIds.has(action.deckId), `/actions/${actionIndex}/deckId`);
-    } else if (action.kind === "resourceBatch") {
-      action.steps.forEach((step, stepIndex) => {
-        missing(resourceIds.has(step.resourceId), `/actions/${actionIndex}/steps/${stepIndex}/resourceId`);
-      });
-    } else {
-      missing(resourceIds.has(action.resourceId), `/actions/${actionIndex}/resourceId`);
+    for (const reference of actionKind(action).references(action)) {
+      missing(referenced[reference.kind].has(reference.id), `/actions/${actionIndex}${reference.path}`);
     }
   });
 

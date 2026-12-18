@@ -57,6 +57,13 @@ checked, how it evaluates and what a roll breakdown records for it. Add it to th
 list in `functions/registry.ts`; the expression schema, tokenizer, parser and
 evaluator read that list.
 
+An entity action kind, such as a roll or a deck draw, has its behaviour in one
+module under `packages/rules/src/engine/actions/`: the expressions, resources and
+decks it names (publication checks read these), the inputs and deck a sheet
+shows, and what running it changes. Its schema stays with the other action
+schemas in `package/schema/actions.ts`; `actions/registry.ts` fails to compile
+until it lists a behaviour for every kind that schema allows.
+
 ## Rules for code in `next/`
 
 - Source files stay under 500 lines; test files under 1,000 (`npm run budgets`).

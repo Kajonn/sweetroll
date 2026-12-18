@@ -121,7 +121,8 @@ export function registerIdentityRoutes(api: FastifyInstance, deps: IdentityRoute
 
   api.get("/v1/personal-tokens", async (request) => {
     const principal = requireSession(request);
-    return { tokens: (await identity.listTokens(principal.userId)).map(tokenJson) };
+    const tokens = auth.personalTokens ? await identity.listTokens(principal.userId) : [];
+    return { enabled: auth.personalTokens, tokens: tokens.map(tokenJson) };
   });
 
   api.post<{ Body: Static<typeof IssueTokenBody> }>(
@@ -129,6 +130,7 @@ export function registerIdentityRoutes(api: FastifyInstance, deps: IdentityRoute
     { schema: { body: IssueTokenBody }, bodyLimit: 4096 },
     async (request, reply) => {
       const principal = requireSession(request);
+      if (!auth.personalTokens) throw new HttpError("forbidden", "API tokens are turned off on this server.");
       const issued = await identity.issueToken(principal.userId, request.body);
       if (issued === undefined) {
         throw new HttpError("conflict", "You already have 20 active tokens. Revoke one first.");

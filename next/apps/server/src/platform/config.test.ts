@@ -18,7 +18,13 @@ describe("loadConfig", () => {
       pool: DEFAULT_POOL_SETTINGS,
       rollSecret: required.AUTHORITATIVE_ROLL_SECRET,
       metricsToken: undefined,
-      auth: { mode: "dev", sessionTtlDays: 30, cookieSecure: false, allowedOrigins: [] },
+      auth: {
+        mode: "dev",
+        sessionTtlDays: 30,
+        cookieSecure: false,
+        allowedOrigins: [],
+        personalTokens: true,
+      },
     });
   });
 
@@ -26,7 +32,11 @@ describe("loadConfig", () => {
     expect(loadConfig({ ...required, NODE_ENV: "production" }).auth).toMatchObject({
       mode: "locked",
       cookieSecure: true,
+      personalTokens: false,
     });
+    expect(
+      loadConfig({ ...required, NODE_ENV: "production", SWEETROLL_PERSONAL_TOKENS: "1" }).auth.personalTokens,
+    ).toBe(true);
     expect(loadConfig({ ...required, NODE_ENV: "production", SWEETROLL_TEST_AUTH: "1" }).auth.mode).toBe(
       "test-auth",
     );

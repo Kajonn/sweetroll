@@ -132,6 +132,11 @@ export async function buildI6Harness(input?: {
   displayStream?: { heartbeatMs?: number; stallTimeoutMs?: number };
   /** Registers public API v1 and cookie token issuance at /me/personal-tokens. */
   publicApi?: boolean;
+  /**
+   * Adds `POST /__test/reset-rate-limits`, which empties the API rate-limit
+   * table, so the scenario runner can reset budgets over HTTP.
+   */
+  scenarioResetRoute?: boolean;
   /** Session default isolation for every pooled connection (default: the server's). */
   defaultTransactionIsolation?: "read committed" | "repeatable read" | "serializable";
 }): Promise<I6Harness> {
@@ -186,6 +191,12 @@ export async function buildI6Harness(input?: {
         buildPersonalTokenRoutes({ identity }),
         (app, _opts, done) => {
           void app.register(buildPublicApi({ identity, authoring, characters, runtime, campaigns, pool, extensions }), { prefix: publicApiPrefix });
+          if (input?.scenarioResetRoute) {
+            app.post("/__test/reset-rate-limits", async (_request, reply) => {
+              await pool.query("DELETE FROM public_api_rate_limits");
+              return reply.code(204).send();
+            });
+          }
           done();
         },
       ];

@@ -17,6 +17,7 @@ export const TEST_AUTH: AuthSettings = {
   sessionTtlDays: 1,
   cookieSecure: false,
   allowedOrigins: [],
+  personalTokens: true,
 };
 
 /** The Origin a browser sends for this test host (inject uses `localhost:80`). */

@@ -15,6 +15,30 @@ SWEETROLL_SCENARIO_TRACE=1 npm run test:scenario -- -t Knave
 
 You can also point `TEST_DATABASE_URL` at an existing test database using a role that can create schemas. The runner starts Fastify in-process, issues scoped test tokens, and creates and drops an isolated schema and temporary image storage for each scenario.
 
+## Run against a server over HTTP
+
+Set `SWEETROLL_SCENARIO_BASE_URL` and the runner sends every request over HTTP to that server instead. People sign in through the development sign-in route and get their tokens over HTTP. Each scenario signs in fresh people (`code-ada-<8 hex digits>`), and scenarios that read `versionId` first publish the d20 fixture through `/api/v1`.
+
+```sh
+# The current app, composed as the harness composes it, on a port:
+npm run scenario:serve                        # prints the base URL
+SWEETROLL_SCENARIO_BASE_URL=http://127.0.0.1:<port> \
+SWEETROLL_SCENARIO_RESET_PATH=/__test/reset-rate-limits npm run test:scenario
+
+# The rewrite in next/ (see next/README.md to start it):
+SWEETROLL_SCENARIO_BASE_URL=http://127.0.0.1:3000 SWEETROLL_SCENARIO_TARGET=next npm run test:scenario
+```
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SWEETROLL_SCENARIO_TARGET` | `old` | `old` is the current app, `next` the rewrite. A scenario runs only against the targets it lists. |
+| `SWEETROLL_SCENARIO_SIGNIN_PATH` | `/dev/signin` (old), `/api/dev/signin` (next) | Development sign-in route |
+| `SWEETROLL_SCENARIO_TOKENS_PATH` | `/me/personal-tokens` (old), `/api/v1/personal-tokens` (next) | Token issuance route |
+| `SWEETROLL_SCENARIO_API_PREFIX` | `/api/v1` | Prefix added to every scenario path |
+| `SWEETROLL_SCENARIO_RESET_PATH` | unset | A POST here resets rate limits when a scenario asks for it; unset means no reset |
+
+A scenario runs against the current app only unless it says otherwise. Pass options as the third argument to run it against the rewrite too, once the rewrite has the feature: `scenario(name, play, { targets: ["old", "next"] })`. Add `usesFixture: false` when the scenario never reads `versionId`.
+
 ## Add a scenario
 
 Add `tests/integration/scenarios/<name>.test.ts`. Vitest discovers it for both `test:scenario` and the normal integration suite. Copy the example below, give the scenario a unique title, and run `npm run test:scenario -- -t '<unique title>'`.
@@ -50,7 +74,7 @@ For an API operation you haven't used, open the [OpenAPI contract](../../../docs
 
 - Use `actor` with `ada`, `bob`, `cara`, `dan`, `eve` or `finn` and the required [API scopes](../../../docs/api/v1.md). `versionId` is an existing d20 fixture owned by `ada`. [Knave](knave.test.ts) publishes its own rules as part of the scenario.
 - Use `json` for ordinary requests, `command` for writes that require an idempotency key, and `status` to check an expected status without reading the body. `json` and `command` default to HTTP 200. Pass an explicit `idempotencyKey` in the command body when testing retries. Use returned IDs and revisions, and deliberately reuse stale revisions when testing conflicts.
-- Use ordinary TypeScript loops for repeated turns and `Promise.all` for overlapping requests. Call `phase` between groups of requests to label the timeline. Knave passes `{ resetRateLimits: true }` at its existing phase boundaries so it can run without minute-long pauses. Leave quotas active when testing pacing or rate limits. The optional third `scenario` argument sets a custom timeout in milliseconds.
+- Use ordinary TypeScript loops for repeated turns and `Promise.all` for overlapping requests. Call `phase` between groups of requests to label the timeline. Knave passes `{ resetRateLimits: true }` at its existing phase boundaries so it can run without minute-long pauses. Leave quotas active when testing pacing or rate limits. The optional third `scenario` argument is a timeout in milliseconds or an options object (`timeoutMs`, `targets`, `usesFixture`).
 - The runner prints the last 20 requests on failure. Set `SWEETROLL_SCENARIO_TRACE=1` for the full timeline on any run. It includes actor, phase, route path, timing and status. It omits credentials, query strings and bodies.
 
-Scenarios exercise `/api/v1` in-process against real PostgreSQL. Use the existing browser and streaming suites for GUI, offline-client, and display transport behavior.
+Scenarios exercise `/api/v1` against real PostgreSQL, in-process or over HTTP. Use the existing browser and streaming suites for GUI, offline-client, and display transport behavior.

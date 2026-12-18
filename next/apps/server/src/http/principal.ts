@@ -54,6 +54,9 @@ export function registerPrincipal(api: FastifyInstance, deps: PrincipalDependenc
   api.addHook("onRequest", async (request, reply) => {
     const authorization = request.headers.authorization;
     if (authorization !== undefined) {
+      if (!deps.auth.personalTokens) {
+        throw new HttpError("unauthenticated", "API tokens are turned off on this server.");
+      }
       const token = authorization.startsWith("Bearer ") ? authorization.slice("Bearer ".length).trim() : "";
       const resolved = token.length > 0 ? await deps.identity.resolveToken(token) : undefined;
       if (resolved === undefined) {

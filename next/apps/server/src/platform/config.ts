@@ -27,6 +27,12 @@ export type AuthSettings = {
   cookieSecure: boolean;
   /** Origins besides the request's own host that may send cookie-authenticated writes. */
   allowedOrigins: readonly string[];
+  /**
+   * Whether personal access tokens can be issued and used. Off in production
+   * by default: with only development sign-in, a hosted server should not
+   * hand out long-lived credentials.
+   */
+  personalTokens: boolean;
 };
 
 export type Config = {
@@ -168,6 +174,7 @@ export function loadConfig(env: Env = process.env): Config {
       sessionTtlDays: integer(env, "SESSION_TTL_DAYS", 30, 1, 365),
       cookieSecure: flag(env, "COOKIE_SECURE", nodeEnv === "production"),
       allowedOrigins: origins(env, "ALLOWED_ORIGINS"),
+      personalTokens: flag(env, "SWEETROLL_PERSONAL_TOKENS", nodeEnv !== "production"),
     },
   };
 }

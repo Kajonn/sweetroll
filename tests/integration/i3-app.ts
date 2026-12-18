@@ -7,6 +7,7 @@ import fp from "fastify-plugin";
 import type { FastifyInstance, FastifyPluginCallback } from "fastify";
 
 import { createTestOidcClient } from "../../src/identity/adapters/test.js";
+import type { VerifiedClaims } from "../../src/identity/oidc.js";
 import { createIdentityModule, type Identity } from "../../src/identity/index.js";
 import { createSystemAuthoringModule, type SystemAuthoring } from "../../src/systems/authoring.js";
 import { createExtensionAuthoringModule, type ExtensionAuthoring } from "../../src/systems/extensions.js";
@@ -104,11 +105,31 @@ export type BuildI3AppInput = {
   }) => FastifyPluginCallback | FastifyPluginCallback[];
 };
 
+/**
+ * The fixed test people, plus `code-<name>-<8 hex digits>` for a fresh person
+ * per run, which the scenario runner uses against a shared server.
+ */
+class TestCodes extends Map<string, VerifiedClaims> {
+  override get(code: string): VerifiedClaims | undefined {
+    const known = super.get(code);
+    if (known !== undefined) return known;
+    const match = /^code-([a-z]+)-([0-9a-f]{8})$/.exec(code);
+    if (match === null) return undefined;
+    const [, name = "", run = ""] = match;
+    return {
+      provider: "test",
+      subject: `${name}-${run}`,
+      email: `${name}-${run}@example.com`,
+      displayName: name.charAt(0).toUpperCase() + name.slice(1),
+    };
+  }
+}
+
 export async function buildI3App(input: BuildI3AppInput): Promise<I3AppHandle> {
   const rollSecret = input.rollSecret ?? "a".repeat(32);
   const identity = createIdentityModule({
     oidc: createTestOidcClient(
-      new Map([
+      new TestCodes([
         ["code-ada", { provider: "test", subject: "subAda", email: "ada@example.com", displayName: "Ada" }],
         ["code-bob", { provider: "test", subject: "subBob", email: "bob@example.com", displayName: "Bob" }],
         ["code-cara", { provider: "test", subject: "subCara", email: "cara@example.com", displayName: "Cara" }],

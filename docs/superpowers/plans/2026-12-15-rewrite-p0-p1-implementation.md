@@ -159,9 +159,10 @@ against the new app; `next.yml` is green.
 | P1.2 | Done: rules engine in `packages/rules` with its tests (496); no `pg` dependency. Six ported files over the line budget are listed in `next/tools/budget-exceptions.json`, may not grow, and are split in P1.3 |
 | P1.3 | Not started |
 | P1.4 | Done: configuration, pool, transactions, schema initializer with a DML-only runtime role, logging, liveness, readiness and token-protected metrics |
-| P1.5 | Started: error envelope, request IDs, security headers and `503` with `Retry-After` are in place. Principal resolution, the Origin check and rate limits are not |
+| P1.5 | Done: error envelope, request IDs, security headers, `no-store` on API responses, exact body validation, one principal per request (bearer token or session cookie), the Origin check for cookie writes, `503` with `Retry-After`, and request budgets (reads per process, writes in PostgreSQL) |
 | P1.6 | Done: `runCommand` with `command_receipts`, `audit_log`, `activity`, `pg_notify`, `assets` and `asset_refs`; PostgreSQL tests for replay, mismatch, conflict, rollback, notify-after-commit and both lock races |
-| P1.7–P1.8 | Not started |
+| P1.7 | Done: users (preferences in one JSONB column), external identities, sessions, development sign-in, personal access tokens with scopes, `GET`/`DELETE /api/v1/session` and `PATCH /api/v1/session/preferences`. No real OpenID Connect provider yet, as in the old app |
+| P1.8 | Done: the scenario runner has a base-URL mode and per-scenario targets. All 19 scenarios pass over HTTP against the old app (`npm run scenario:serve`); the identity scenario passes over HTTP against the new app. `next.yml` runs both; it has not run on GitHub yet, because it runs on pull requests and on pushes to main |
 
 Choices made in P1.6 that the spec (P0.3) should confirm:
 
@@ -170,3 +171,11 @@ Choices made in P1.6 that the spec (P0.3) should confirm:
 - Receipts replay for 30 days and are then pruned; there is no separate "replay expired" answer.
 - The asset quota (100 MiB, 256 images, the old app's numbers) counts per uploading user. The old app counted campaign media per campaign and item images per user.
 - Unreferenced assets are swept after 24 hours.
+
+Choices made in P1.5 and P1.7 that the spec should confirm:
+
+- Routes: development sign-in at `/api/dev/signin`; the session, sign-out and preferences under `/api/v1/session`; token management under `/api/v1/personal-tokens`, for browser sessions only. Preferences use camelCase fields (`theme`, `show3dDice`, `diceColor`).
+- Personal access tokens are on outside production and off in production unless `SWEETROLL_PERSONAL_TOKENS=1`, as in the old app, which also required `SWEETROLL_LOCAL_API_TOKENS=1` locally. A real sign-in provider is the condition for turning them on for hosted servers.
+- Development sign-in accepts any `code-<name>`, so tests can sign in as many distinct people.
+- The session cookie is `__Host-sweetroll_session` when secure and `sweetroll_session` otherwise.
+- Read budgets are counted in each process (600 per user and minute), so the limit grows with the number of replicas. Writes keep the old app's numbers in a shared PostgreSQL table.

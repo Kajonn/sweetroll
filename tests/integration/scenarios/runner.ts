@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,45 +7,94 @@ import sharp from "sharp";
 import { expect, it, vi } from "vitest";
 
 import type { PersonalTokenScope } from "../../../src/identity/personal-tokens.js";
+import { d20Document } from "../../../src/systems/implementation/package/fixtures/index.js";
 import { buildI6Harness, type I6Harness } from "../i6-app.js";
 
 type TestUser = "ada" | "bob" | "cara" | "dan" | "eve" | "finn";
 type Write = "POST" | "PUT" | "PATCH" | "DELETE";
+type Method = Write | "GET";
 export type WriteRequest = `${Write} /${string}`;
 type RequestLine = WriteRequest | `GET /${string}`;
 
-function scenarioContext(harness: I6Harness) {
+/** Which application a run talks to: the current app or the rewrite in `next/`. */
+export type Target = "old" | "next";
+
+/**
+ * Without `SWEETROLL_SCENARIO_BASE_URL` each scenario builds the current app
+ * in-process on a fresh schema. With it, every request goes over HTTP to that
+ * server, people sign in and get tokens over HTTP, and each scenario signs in
+ * fresh people so runs on a shared server do not see each other's data.
+ */
+const baseUrl = process.env.SWEETROLL_SCENARIO_BASE_URL?.replace(/\/$/, "") || undefined;
+const target: Target = process.env.SWEETROLL_SCENARIO_TARGET === "next" ? "next" : "old";
+const paths = {
+  signIn: process.env.SWEETROLL_SCENARIO_SIGNIN_PATH ?? (target === "next" ? "/api/dev/signin" : "/dev/signin"),
+  tokens:
+    process.env.SWEETROLL_SCENARIO_TOKENS_PATH ?? (target === "next" ? "/api/v1/personal-tokens" : "/me/personal-tokens"),
+  api: process.env.SWEETROLL_SCENARIO_API_PREFIX ?? "/api/v1",
+  /** Optional: a POST here resets rate limits between phases on a shared server. */
+  reset: process.env.SWEETROLL_SCENARIO_RESET_PATH,
+};
+
+type Reply = { statusCode: number; setCookies: string[]; json<T>(): T };
+type Send = (method: Method, url: string, headers: Record<string, string>, payload?: object) => Promise<Reply>;
+
+function inProcess(harness: I6Harness): Send {
+  return async (method, url, headers, payload) => {
+    const response = await harness.app.inject({
+      method, url, headers: { host: "localhost", ...headers }, ...(payload === undefined ? {} : { payload }),
+    });
+    const header = response.headers["set-cookie"];
+    return {
+      statusCode: response.statusCode,
+      setCookies: header === undefined ? [] : Array.isArray(header) ? header : [String(header)],
+      json: <T>() => response.json<T>(),
+    };
+  };
+}
+
+function overHttp(base: string): Send {
+  return async (method, url, headers, payload) => {
+    const response = await fetch(`${base}${url}`, {
+      method,
+      headers: payload === undefined ? headers : { ...headers, "content-type": "application/json" },
+      ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+    });
+    const text = await response.text();
+    return { statusCode: response.status, setCookies: response.headers.getSetCookie(), json: <T>() => JSON.parse(text) as T };
+  };
+}
+
+type Setup = { send: Send; origin: string; codeSuffix: string; resetRateLimits(): Promise<void> };
+
+function scenarioContext(setup: Setup) {
   const timeline: string[] = [];
   const started = performance.now();
   let currentPhase = "Setup";
+  const { send } = setup;
 
   async function actor(name: TestUser, scopes: readonly PersonalTokenScope[]) {
-    const signIn = await harness.app.inject({
-      method: "POST", url: "/dev/signin", payload: { code: `code-${name}`, redirectUri: "http://localhost/cb" },
+    const signIn = await send("POST", paths.signIn, {}, {
+      code: `code-${name}${setup.codeSuffix}`, redirectUri: `${setup.origin}/cb`,
     });
     expect(signIn.statusCode, `Sign in as ${name}`).toBe(200);
     const { userId: actorId } = signIn.json<{ userId: string }>();
-    const header = signIn.headers["set-cookie"];
-    const cookie = (Array.isArray(header) ? header[0] : header)?.split(";")[0] ?? "";
-    const issued = await harness.app.inject({
-      method: "POST", url: "/me/personal-tokens", headers: { cookie, origin: "http://localhost", host: "localhost" },
-      payload: { label: `${name} scenario`, scopes, expiresInDays: 1 },
+    const cookie = signIn.setCookies[0]?.split(";")[0] ?? "";
+    const issued = await send("POST", paths.tokens, { cookie, origin: setup.origin }, {
+      label: `${name} scenario`, scopes, expiresInDays: 1,
     });
     expect(issued.statusCode, `Issue token for ${name}`).toBe(201);
     const { token } = issued.json<{ token: string }>();
 
     async function request(line: RequestLine, expected: number, payload?: object) {
-      const method = line.slice(0, line.indexOf(" ")) as Write | "GET";
+      const method = line.slice(0, line.indexOf(" ")) as Method;
       const path = line.slice(method.length + 1);
       const at = performance.now();
       const index = timeline.length;
       const label = `${currentPhase} | ${name} | ${method} ${path.split("?")[0]}`;
       const prefix = `#${index + 1} +${Math.round(at - started)}ms ${label}`;
       timeline.push(`${prefix} → pending`);
-      const response = await harness.app.inject({
-        method, url: `/api/v1${path}`, headers: { authorization: `Bearer ${token}` },
-        ...(payload === undefined ? {} : { payload }),
-      });
+      const response = await send(method, `${paths.api}${path}`, { authorization: `Bearer ${token}` }, payload);
       timeline[index] = `${prefix} → ${response.statusCode} in ${Math.round(performance.now() - at)}ms`;
       expect(response.statusCode, label).toBe(expected);
       return response;
@@ -68,42 +117,111 @@ function scenarioContext(harness: I6Harness) {
 
   return {
     timeline,
-    context: {
+    actor,
+    context: (versionId: string) => ({
       actor,
-      versionId: harness.versionId,
+      versionId,
       async phase(name: string, { resetRateLimits = false } = {}): Promise<void> {
-        if (resetRateLimits) await harness.pool.query("DELETE FROM public_api_rate_limits");
+        if (resetRateLimits) await setup.resetRateLimits();
         currentPhase = name;
       },
       async png(color: string): Promise<string> {
         const bytes = await sharp({ create: { width: 48, height: 32, channels: 3, background: color } }).png().toBuffer();
         return bytes.toString("base64");
       },
-    },
+    }),
   };
 }
 
-type ScenarioContext = ReturnType<typeof scenarioContext>["context"];
+/** Publishes the d20 fixture as ada over the API, as the in-process harness does directly. */
+async function publishFixture(actor: ReturnType<typeof scenarioContext>["actor"]): Promise<string> {
+  const ada = await actor("ada", ["systems:write"]);
+  const created = await ada.command<{ system: { systemId: string }; draft: { revision: number } }>(
+    "POST /systems", { name: "GM d20" }, 201,
+  );
+  const systemId = created.system.systemId;
+  const saved = await ada.json<{ draft: { revision: number } }>(`PUT /systems/${systemId}/draft`, {
+    expectedRevision: created.draft.revision, document: d20Document,
+  });
+  const { versionId } = await ada.command<{ versionId: string }>(`POST /systems/${systemId}/publish`, {
+    expectedRevision: saved.draft.revision, semanticVersion: "1.0.0", releaseNotes: "",
+  }, 201);
+  return versionId;
+}
+
+type ScenarioContext = ReturnType<ReturnType<typeof scenarioContext>["context"]>;
 export type ScenarioActor = Awaited<ReturnType<ScenarioContext["actor"]>>;
 
-export function scenario(name: string, play: (context: ScenarioContext) => Promise<void>, timeoutMs = 30_000): void {
-  it.skipIf(!process.env.TEST_DATABASE_URL)(name, { timeout: timeoutMs }, async () => {
+export type ScenarioOptions = {
+  timeoutMs?: number;
+  /** The applications this scenario runs against; the rewrite joins as features land. */
+  targets?: readonly Target[];
+  /** False when the scenario never reads `versionId`, so no fixture is published for it. */
+  usesFixture?: boolean;
+};
+
+function runnable(targets: readonly Target[]): boolean {
+  if (!targets.includes(target)) return false;
+  if (baseUrl !== undefined) return true;
+  return target === "old" && Boolean(process.env.TEST_DATABASE_URL);
+}
+
+async function withTimeline(name: string, timeline: string[], play: () => Promise<void>): Promise<void> {
+  const verbose = process.env.SWEETROLL_SCENARIO_TRACE === "1";
+  try {
+    await play();
+  } catch (error) {
+    if (!verbose && timeline.length > 0) console.error(`Recent requests for ${name}:\n${timeline.slice(-20).join("\n")}`);
+    throw error;
+  } finally {
+    if (verbose) console.info(`Request timeline for ${name}:\n${timeline.join("\n")}`);
+  }
+}
+
+export function scenario(
+  name: string,
+  play: (context: ScenarioContext) => Promise<void>,
+  options: number | ScenarioOptions = {},
+): void {
+  const { timeoutMs = 30_000, targets = ["old"], usesFixture = true } =
+    typeof options === "number" ? { timeoutMs: options } : options;
+  it.skipIf(!runnable(targets))(name, { timeout: timeoutMs }, async () => {
+    if (baseUrl !== undefined) {
+      const base = baseUrl;
+      const send = overHttp(base);
+      const run = scenarioContext({
+        send,
+        origin: new URL(base).origin,
+        codeSuffix: `-${randomBytes(4).toString("hex")}`,
+        async resetRateLimits() {
+          if (paths.reset === undefined) return;
+          expect((await send("POST", paths.reset, {})).statusCode, "Reset rate limits").toBe(204);
+        },
+      });
+      await withTimeline(name, run.timeline, async () => {
+        const versionId = usesFixture ? await publishFixture(run.actor) : "";
+        await play(run.context(versionId));
+      });
+      return;
+    }
+
     const storage = await mkdtemp(join(tmpdir(), "sweetroll-scenario-"));
     let harness: I6Harness | undefined;
     try {
       vi.stubEnv("SWEETROLL_MEDIA_DIR", join(storage, "media"));
       vi.stubEnv("SWEETROLL_DISPLAY_DIR", join(storage, "display"));
       harness = await buildI6Harness({ publicApi: true });
-      const { context, timeline } = scenarioContext(harness);
-      const verbose = process.env.SWEETROLL_SCENARIO_TRACE === "1";
-      try {
-        await play(context);
-      } catch (error) {
-        if (!verbose && timeline.length > 0) console.error(`Recent requests for ${name}:\n${timeline.slice(-20).join("\n")}`);
-        throw error;
-      } finally {
-        if (verbose) console.info(`Request timeline for ${name}:\n${timeline.join("\n")}`);
-      }
+      const { pool } = harness;
+      const run = scenarioContext({
+        send: inProcess(harness),
+        origin: "http://localhost",
+        codeSuffix: "",
+        async resetRateLimits() {
+          await pool.query("DELETE FROM public_api_rate_limits");
+        },
+      });
+      const versionId = harness.versionId;
+      await withTimeline(name, run.timeline, () => play(run.context(versionId)));
     } finally {
       try {
         await harness?.close();

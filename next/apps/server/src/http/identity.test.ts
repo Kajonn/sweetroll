@@ -320,6 +320,35 @@ describe.skipIf(!hasTestDatabase)("identity API", () => {
     });
   });
 
+  it("neither issues nor accepts tokens when they are turned off", async () => {
+    const { cookie } = await signIn(app, "quin");
+    const token = await issueToken(app, cookie, ["systems:read"]);
+    const off = await buildTestApi(db.pool, { auth: { personalTokens: false } });
+    try {
+      const issue = await off.app.inject({
+        method: "POST",
+        url: "/api/v1/personal-tokens",
+        headers: { cookie, origin: SAME_ORIGIN },
+        payload: { label: "x", scopes: ["systems:read"], expiresInDays: 1 },
+      });
+      const list = await off.app.inject({
+        method: "GET",
+        url: "/api/v1/personal-tokens",
+        headers: { cookie },
+      });
+      const use = await off.app.inject({
+        method: "GET",
+        url: "/api/v1/session",
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(issue.statusCode).toBe(403);
+      expect(list.json()).toEqual({ enabled: false, tokens: [] });
+      expect(use.statusCode).toBe(401);
+    } finally {
+      await off.app.close();
+    }
+  });
+
   it("serves no development sign-in when it is locked", async () => {
     const locked = await buildTestApi(db.pool, { auth: { mode: "locked" } });
     try {

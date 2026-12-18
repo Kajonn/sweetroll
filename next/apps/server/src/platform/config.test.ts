@@ -18,6 +18,31 @@ describe("loadConfig", () => {
       pool: DEFAULT_POOL_SETTINGS,
       rollSecret: required.AUTHORITATIVE_ROLL_SECRET,
       metricsToken: undefined,
+      auth: { mode: "dev", sessionTtlDays: 30, cookieSecure: false, allowedOrigins: [] },
+    });
+  });
+
+  it("locks development sign-in in production unless test auth is switched on", () => {
+    expect(loadConfig({ ...required, NODE_ENV: "production" }).auth).toMatchObject({
+      mode: "locked",
+      cookieSecure: true,
+    });
+    expect(loadConfig({ ...required, NODE_ENV: "production", SWEETROLL_TEST_AUTH: "1" }).auth.mode).toBe(
+      "test-auth",
+    );
+  });
+
+  it("reads allowed origins and cookie settings", () => {
+    const config = loadConfig({
+      ...required,
+      ALLOWED_ORIGINS: "https://play.example.com, http://localhost:5173",
+      COOKIE_SECURE: "true",
+      SESSION_TTL_DAYS: "7",
+    });
+    expect(config.auth).toMatchObject({
+      allowedOrigins: ["https://play.example.com", "http://localhost:5173"],
+      cookieSecure: true,
+      sessionTtlDays: 7,
     });
   });
 
@@ -34,6 +59,10 @@ describe("loadConfig", () => {
     [{ LOG_LEVEL: "loud" }, "LOG_LEVEL must be one of"],
     [{ NODE_ENV: "staging" }, "NODE_ENV must be one of"],
     [{ METRICS_TOKEN: "short" }, "METRICS_TOKEN must be at least 32 characters"],
+    [{ ALLOWED_ORIGINS: "https://example.com/path" }, "ALLOWED_ORIGINS must list origins"],
+    [{ ALLOWED_ORIGINS: "ftp://example.com" }, "ALLOWED_ORIGINS must list origins"],
+    [{ COOKIE_SECURE: "yes" }, "COOKIE_SECURE must be true, false, 1 or 0"],
+    [{ SESSION_TTL_DAYS: "0" }, "SESSION_TTL_DAYS must be an integer from 1 to 365"],
   ])("rejects %o", (override, message) => {
     expect(() => loadConfig({ ...required, ...override })).toThrow(ConfigError);
     expect(() => loadConfig({ ...required, ...override })).toThrow(message);

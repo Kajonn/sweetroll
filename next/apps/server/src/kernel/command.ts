@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
 import { type TransactionPool, withTransaction } from "../platform/transactions.ts";
-import { hasScope, type Principal, type Scope } from "./principal.ts";
+import { type Access, allows, type Principal } from "./principal.ts";
 import {
   findReceipt,
   inputHash,
@@ -45,7 +45,7 @@ export type Decision<Change, Result> =
 export type Feature<Command, Aggregate, Change, Result> = {
   /** Stable name, stored with the receipt and part of the input hash. */
   readonly kind: string;
-  readonly scope: Scope;
+  readonly scope: Access;
   /** Reads the aggregate with `SELECT ... FOR UPDATE`; `undefined` when it does not exist. */
   load(tx: PoolClient, command: Command, principal: Principal): Promise<Aggregate | undefined>;
   /** False hides the aggregate: the caller gets `not_found`, as if it did not exist. */
@@ -86,8 +86,12 @@ export async function runCommand<Command, Aggregate, Change, Result>(
   command: Command,
   meta: CommandMeta,
 ): Promise<CommandResult<Result>> {
-  if (!hasScope(principal, feature.scope)) {
-    return failure("forbidden", `This token lacks the ${feature.scope} scope.`, { scope: feature.scope });
+  if (!allows(principal, feature.scope)) {
+    const message =
+      feature.scope === "session"
+        ? "This change needs a browser session, not an API token."
+        : `This token lacks the ${feature.scope} scope.`;
+    return failure("forbidden", message, { scope: feature.scope });
   }
   if (!isValidIdempotencyKey(meta.idempotencyKey)) {
     return failure("bad_request", "The idempotency key must be 1 to 200 printable ASCII characters.");

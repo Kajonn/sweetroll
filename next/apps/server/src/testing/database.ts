@@ -49,3 +49,12 @@ export async function createTestDatabase(options: { initialize?: boolean } = {})
     },
   };
 }
+
+/** Inserts an active user and returns its ID, for tests that need a real actor. */
+export async function insertUser(pool: pg.Pool, displayName = "Test User"): Promise<string> {
+  const { rows } = await pool.query<{ id: string }>(
+    "INSERT INTO users (display_name) VALUES ($1) RETURNING id",
+    [displayName],
+  );
+  return (rows[0] as { id: string }).id;
+}

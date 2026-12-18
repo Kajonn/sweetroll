@@ -29,8 +29,20 @@ export function tokenPrincipal(userId: string, scopes: Iterable<Scope>): Princip
   return { userId, via: "token", scopes: new Set(scopes) };
 }
 
+/**
+ * A write scope includes read for the same area: write commands return the
+ * resulting state, so a write-only token could never be kept from reading.
+ */
 export function hasScope(principal: Principal, scope: Scope): boolean {
-  return principal.scopes.has(scope);
+  if (principal.scopes.has(scope)) return true;
+  return scope.endsWith(":read") && principal.scopes.has(scope.replace(/:read$/, ":write") as Scope);
+}
+
+/** What a feature requires: a token scope, or a browser session for account settings. */
+export type Access = Scope | "session";
+
+export function allows(principal: Principal, access: Access): boolean {
+  return access === "session" ? principal.via === "session" : hasScope(principal, access);
 }
 
 export function isScope(value: string): value is Scope {

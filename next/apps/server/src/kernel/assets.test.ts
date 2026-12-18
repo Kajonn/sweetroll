@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { withTransaction } from "../platform/transactions.ts";
-import { createTestDatabase, hasTestDatabase, type TestDatabase } from "../testing/database.ts";
+import { createTestDatabase, hasTestDatabase, insertUser, type TestDatabase } from "../testing/database.ts";
 import {
   ASSET_GRACE_MS,
   assetUsage,
@@ -65,7 +65,7 @@ describe.skipIf(!hasTestDatabase)("assets", () => {
   }
 
   it("records an upload and reads it back", async () => {
-    const owner = randomUUID();
+    const owner = await insertUser(db.pool);
     const input = upload(owner);
 
     const created = await tx((client) => createAsset(client, input));
@@ -76,7 +76,7 @@ describe.skipIf(!hasTestDatabase)("assets", () => {
   });
 
   it("refuses an upload over the owner's byte or count quota", async () => {
-    const owner = randomUUID();
+    const owner = await insertUser(db.pool);
     await stored(owner, 600);
     await stored(owner, 300);
 
@@ -101,7 +101,7 @@ describe.skipIf(!hasTestDatabase)("assets", () => {
   });
 
   it("does not let concurrent uploads by one owner pass the quota together", async () => {
-    const owner = randomUUID();
+    const owner = await insertUser(db.pool);
     const quota = { maxBytes: 1000, maxCount: 1 };
     const held = await db.pool.connect();
     try {
@@ -119,7 +119,7 @@ describe.skipIf(!hasTestDatabase)("assets", () => {
   });
 
   it("replaces a slot and reports the asset it released", async () => {
-    const owner = randomUUID();
+    const owner = await insertUser(db.pool);
     const first = await stored(owner);
     const second = await stored(owner);
     const slot = { holderType: "character", holderId: randomUUID(), slot: "portrait" };
@@ -140,7 +140,7 @@ describe.skipIf(!hasTestDatabase)("assets", () => {
   });
 
   it("sweeps only unreferenced assets older than the grace period and returns their storage keys", async () => {
-    const owner = randomUUID();
+    const owner = await insertUser(db.pool);
     const referenced = await stored(owner);
     const released = await stored(owner);
     const fresh = await stored(owner);
@@ -165,7 +165,7 @@ describe.skipIf(!hasTestDatabase)("assets", () => {
   });
 
   it("will not delete an asset that is still referenced", async () => {
-    const owner = randomUUID();
+    const owner = await insertUser(db.pool);
     const asset = await stored(owner);
     await tx((client) =>
       setAssetRef(client, { holderType: "scene", holderId: randomUUID(), slot: "bg" }, asset),

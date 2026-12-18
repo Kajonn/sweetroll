@@ -8,12 +8,62 @@ CREATE TABLE schema_info (
 );
 INSERT INTO schema_info (baseline) VALUES ('next-v0');
 
+-- Identity. A user signs in through an external identity; a browser holds a
+-- session cookie, and scripts use personal access tokens. Only token hashes
+-- are stored. Users are never deleted, only marked, so history keeps its actor.
+CREATE TABLE users (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  display_name text CHECK (char_length(display_name) BETWEEN 1 AND 80),
+  locale       text NOT NULL DEFAULT 'en',
+  status       text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'deleted')),
+  -- Validated by the application; missing keys take their defaults on read.
+  preferences  jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(preferences) = 'object'),
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE external_identities (
+  provider   text NOT NULL CHECK (char_length(provider) BETWEEN 1 AND 40),
+  subject    text NOT NULL CHECK (char_length(subject) BETWEEN 1 AND 255),
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email      text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (provider, subject)
+);
+CREATE INDEX external_identities_user_idx ON external_identities (user_id);
+
+CREATE TABLE sessions (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash text NOT NULL UNIQUE CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz
+);
+CREATE INDEX sessions_user_idx ON sessions (user_id);
+CREATE INDEX sessions_expiry_idx ON sessions (expires_at);
+
+CREATE TABLE personal_access_tokens (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash text NOT NULL UNIQUE CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+  label      text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 80),
+  scopes     text[] NOT NULL CHECK (
+    cardinality(scopes) BETWEEN 1 AND 6
+    AND scopes <@ ARRAY['systems:read', 'systems:write', 'characters:read', 'characters:write',
+                        'campaigns:read', 'campaigns:write']
+  ),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz
+);
+CREATE INDEX personal_access_tokens_user_idx ON personal_access_tokens (user_id, created_at DESC);
+
 -- Command receipts: the stored result of every successful command, so a retry
 -- with the same idempotency key returns the same answer instead of running
 -- again. Keys are per user; the input hash includes the command kind.
--- Foreign keys to users are added with the users table.
 CREATE TABLE command_receipts (
-  user_id         uuid NOT NULL,
+  user_id         uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   idempotency_key text NOT NULL CHECK (char_length(idempotency_key) BETWEEN 1 AND 200),
   command_kind    text NOT NULL,
   input_hash      text NOT NULL CHECK (input_hash ~ '^[0-9a-f]{64}$'),
@@ -24,8 +74,8 @@ CREATE TABLE command_receipts (
 );
 CREATE INDEX command_receipts_expiry_idx ON command_receipts (expires_at);
 
--- Audit log: who changed what. The scope is kept as plain values, not
--- cascading keys, so deleting a character or system keeps its history.
+-- Audit log: who changed what. The user and scope are kept as plain values,
+-- not keys, so deleting a character or system keeps its history.
 CREATE TABLE audit_log (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   occurred_at timestamptz NOT NULL DEFAULT now(),
@@ -44,7 +94,7 @@ CREATE INDEX audit_log_scope_idx ON audit_log (scope_type, scope_id, occurred_at
 CREATE TABLE activity (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   occurred_at       timestamptz NOT NULL DEFAULT now(),
-  actor_id          uuid NOT NULL,
+  actor_id          uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   campaign_id       uuid,
   character_id      uuid,
   kind              text NOT NULL CHECK (kind ~ '^[a-z_.]{1,80}$'),
@@ -65,7 +115,7 @@ CREATE INDEX activity_character_page_idx ON activity (character_id, occurred_at 
 -- no references is released and removed by the sweep after a grace period.
 CREATE TABLE assets (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  owner_id    uuid NOT NULL,
+  owner_id    uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   media_type  text NOT NULL CHECK (media_type IN ('image/png', 'image/jpeg', 'image/webp')),
   size_bytes  integer NOT NULL CHECK (size_bytes > 0),
   width       integer NOT NULL CHECK (width > 0),

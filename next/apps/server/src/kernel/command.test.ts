@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { createTestDatabase, hasTestDatabase, type TestDatabase } from "../testing/database.ts";
+import { createTestDatabase, hasTestDatabase, insertUser, type TestDatabase } from "../testing/database.ts";
 import { type Feature, type Kernel, runCommand } from "./command.ts";
 import { type Principal, sessionPrincipal, tokenPrincipal } from "./principal.ts";
 import { pruneReceipts, RECEIPT_TTL_MS } from "./receipts.ts";
@@ -73,6 +73,10 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
     await db?.drop();
   });
 
+  async function signedIn(): Promise<Principal> {
+    return sessionPrincipal(await insertUser(db.pool));
+  }
+
   async function newNote(owner: Principal, body = "first"): Promise<string> {
     const id = randomUUID();
     await db.pool.query("INSERT INTO test_notes VALUES ($1, $2, $3, 1)", [id, owner.userId, body]);
@@ -108,7 +112,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   }
 
   it("saves the change with its audit, activity and receipt", async () => {
-    const owner = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
     const id = await newNote(owner);
     const key = randomUUID();
 
@@ -162,7 +166,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("replays the stored result for the same key and input without running again", async () => {
-    const owner = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
     const id = await newNote(owner);
     const key = randomUUID();
     const command = { noteId: id, body: "second" };
@@ -177,7 +181,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("refuses a reused key with different input", async () => {
-    const owner = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
     const id = await newNote(owner);
     const key = randomUUID();
     await runCommand(kernel, renameNote(), owner, { noteId: id, body: "second" }, meta(key));
@@ -197,8 +201,8 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("keeps idempotency keys separate per user", async () => {
-    const first = sessionPrincipal(randomUUID());
-    const second = sessionPrincipal(randomUUID());
+    const first = await signedIn();
+    const second = await signedIn();
     const key = randomUUID();
     const a = await newNote(first);
     const b = await newNote(second);
@@ -210,7 +214,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("reports a revision conflict with the current revision", async () => {
-    const owner = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
     const id = await newNote(owner);
     await runCommand(kernel, renameNote(), owner, { noteId: id, body: "second" }, meta(undefined, 1));
 
@@ -232,8 +236,8 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("answers not_found for a missing aggregate and for one the caller cannot access", async () => {
-    const owner = sessionPrincipal(randomUUID());
-    const stranger = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
+    const stranger = await signedIn();
     const id = await newNote(owner);
 
     const missing = await runCommand(
@@ -278,7 +282,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("rejects malformed idempotency keys and revisions for features without one", async () => {
-    const owner = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
     const id = await newNote(owner);
     const noRevision = { ...renameNote() };
     delete noRevision.revision;
@@ -299,7 +303,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("stores nothing for a rejected command, so the same key can run again later", async () => {
-    const owner = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
     const id = await newNote(owner);
     const key = randomUUID();
 
@@ -311,7 +315,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("rolls back the change, audit and receipt when a later step fails", async () => {
-    const owner = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
     const id = await newNote(owner);
     const key = randomUUID();
     const broken = renameNote({ activityKind: "Not A Valid Kind" });
@@ -327,7 +331,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("runs a concurrent retry with the same key once and replays it for the other caller", async () => {
-    const owner = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
     const id = await newNote(owner);
     const key = randomUUID();
     const command = { noteId: id, body: "second" };
@@ -389,7 +393,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
     }
 
     it("sends each topic once, after the change is visible to other connections", async () => {
-      const owner = sessionPrincipal(randomUUID());
+      const owner = await signedIn();
       const id = await newNote(owner);
       let seenRevision: number | undefined;
       listener.once("notification", () => {
@@ -407,7 +411,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
     });
 
     it("sends nothing when the command rolls back, is rejected or is replayed", async () => {
-      const owner = sessionPrincipal(randomUUID());
+      const owner = await signedIn();
       const id = await newNote(owner);
       const key = randomUUID();
       await runCommand(kernel, renameNote(), owner, { noteId: id, body: "second" }, meta(key));
@@ -426,7 +430,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   });
 
   it("prunes receipts that expired before the cutoff", async () => {
-    const owner = sessionPrincipal(randomUUID());
+    const owner = await signedIn();
     const id = await newNote(owner);
     const key = randomUUID();
     await runCommand(kernel, renameNote(), owner, { noteId: id, body: "second" }, meta(key));

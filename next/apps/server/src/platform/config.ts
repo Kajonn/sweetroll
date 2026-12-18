@@ -14,6 +14,21 @@ export type DatabasePoolSettings = {
   idleInTransactionTimeoutMs: number;
 };
 
+/**
+ * Which sign-in routes exist. `dev` and `test-auth` accept the deterministic
+ * development codes; `locked` serves no development sign-in at all.
+ */
+export type AuthMode = "dev" | "test-auth" | "locked";
+
+export type AuthSettings = {
+  mode: AuthMode;
+  sessionTtlDays: number;
+  /** Secure cookies use the `__Host-` prefix and are sent only over HTTPS. */
+  cookieSecure: boolean;
+  /** Origins besides the request's own host that may send cookie-authenticated writes. */
+  allowedOrigins: readonly string[];
+};
+
 export type Config = {
   nodeEnv: NodeEnv;
   host: string;
@@ -26,6 +41,7 @@ export type Config = {
   rollSecret: string;
   /** Bearer token for /metrics; metrics are not served without one. */
   metricsToken: string | undefined;
+  auth: AuthSettings;
 };
 
 export const DEFAULT_POOL_SETTINGS: DatabasePoolSettings = Object.freeze({
@@ -66,6 +82,37 @@ function oneOf<T extends string>(env: Env, name: string, allowed: readonly T[], 
     throw new ConfigError(`${name} must be one of ${allowed.join(", ")}`);
   }
   return value as T;
+}
+
+function flag(env: Env, name: string, fallback: boolean): boolean {
+  const value = env[name];
+  if (value === undefined || value.length === 0) return fallback;
+  if (value === "1" || value === "true") return true;
+  if (value === "0" || value === "false") return false;
+  throw new ConfigError(`${name} must be true, false, 1 or 0`);
+}
+
+function origins(env: Env, name: string): string[] {
+  const raw = env[name];
+  if (raw === undefined || raw.trim().length === 0) return [];
+  return raw.split(",").map((entry) => {
+    const value = entry.trim();
+    let parsed: URL | undefined;
+    try {
+      parsed = new URL(value);
+    } catch {
+      parsed = undefined;
+    }
+    if (!parsed || parsed.origin !== value || !["http:", "https:"].includes(parsed.protocol)) {
+      throw new ConfigError(`${name} must list origins such as https://example.com, separated by commas`);
+    }
+    return value;
+  });
+}
+
+export function resolveAuthMode(nodeEnv: NodeEnv, testAuth: boolean): AuthMode {
+  if (nodeEnv !== "production") return "dev";
+  return testAuth ? "test-auth" : "locked";
 }
 
 export function loadConfig(env: Env = process.env): Config {
@@ -116,5 +163,11 @@ export function loadConfig(env: Env = process.env): Config {
     },
     rollSecret,
     metricsToken: metricsToken === undefined || metricsToken.length === 0 ? undefined : metricsToken,
+    auth: {
+      mode: resolveAuthMode(nodeEnv, flag(env, "SWEETROLL_TEST_AUTH", false)),
+      sessionTtlDays: integer(env, "SESSION_TTL_DAYS", 30, 1, 365),
+      cookieSecure: flag(env, "COOKIE_SECURE", nodeEnv === "production"),
+      allowedOrigins: origins(env, "ALLOWED_ORIGINS"),
+    },
   };
 }

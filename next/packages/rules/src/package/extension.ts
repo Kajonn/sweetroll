@@ -17,11 +17,8 @@ import {
   type SystemDocumentV1,
   type SystemPackageV1,
 } from "./schema/index.ts";
-import {
-  preflightPackageAstLimits,
-  validateDocumentStructure,
-  validatePackageStructure,
-} from "./structural.ts";
+import { validateDocumentStructure, validatePackageStructure } from "./structural.ts";
+import { preflightPackageAstLimits } from "./ast-limits.ts";
 
 // System extensions (design 6.8). Extension
 // documents and packages reuse the system structural checks (unique IDs,

@@ -17,12 +17,8 @@ import {
   type SystemExportV1,
   type SystemPackageV1,
 } from "./schema/index.ts";
-import {
-  preflightExportAstLimits,
-  preflightPackageAstLimits,
-  validateDocumentStructure,
-  validatePackageStructure,
-} from "./structural.ts";
+import { validateDocumentStructure, validatePackageStructure } from "./structural.ts";
+import { preflightExportAstLimits, preflightPackageAstLimits } from "./ast-limits.ts";
 import { PACKAGE_LIMITS } from "./limits.ts";
 
 const ajv = new Ajv({ allErrors: true, strict: true });

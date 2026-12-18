@@ -64,6 +64,14 @@ shows, and what running it changes. Its schema stays with the other action
 schemas in `package/schema/actions.ts`; `actions/registry.ts` fails to compile
 until it lists a behaviour for every kind that schema allows.
 
+The rules produce three versioned documents, with TypeBox schemas in
+`packages/rules/src/documents/` (entry point `@sweetroll/rules/documents`):
+`CharacterStateV1` (what is stored for a character), `RollResultV1` (what a
+roll, push or draw leaves behind) and `CharacterViewV1` (what a sheet shows).
+The runtime types are derived from these schemas, so a change to a document's
+shape is a change to its schema. `documents/documents.test.ts` checks every
+result of every package fixture against them.
+
 ## Rules for code in `next/`
 
 - Source files stay under 500 lines; test files under 1,000 (`npm run budgets`).

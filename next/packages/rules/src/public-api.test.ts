@@ -1,7 +1,9 @@
+import { Value } from "@sinclair/typebox/value";
 import { describe, expect, it } from "vitest";
 
 import { createFixturePublishedPackageLoader, createSystemRuntime } from "@sweetroll/rules";
 import { createDiceLaunch } from "@sweetroll/rules/dice";
+import { CharacterStateV1Schema } from "@sweetroll/rules/documents";
 import { d20Package } from "@sweetroll/rules/fixtures";
 import { evaluate } from "@sweetroll/rules/language";
 import { decodeSystemPackage } from "@sweetroll/rules/package";
@@ -22,5 +24,6 @@ describe("public entry points", () => {
       intent: { kind: "initialize" },
     });
     expect(created.ok).toBe(true);
+    expect(created.ok && Value.Check(CharacterStateV1Schema, created.value.state)).toBe(true);
   });
 });

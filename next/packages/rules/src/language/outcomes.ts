@@ -1,3 +1,4 @@
+import type { RollDetail, RollOutcome } from "../documents/roll-result.ts";
 import type { CompiledExpressionV1 } from "../package/schema/index.ts";
 import type { ExpressionAstV1 } from "../package/schema/index.ts";
 import { children } from "./ast.ts";
@@ -10,9 +11,9 @@ import {
   type RolledPools,
 } from "./evaluate.ts";
 
+export type { RollDetail, RollOutcome } from "../documents/roll-result.ts";
+
 /** Design 6.4: what a finished roll means, beyond its number. */
-export type RollOutcome = { id: string; label: string };
-export type RollDetail = { id: string; label: string; value: number };
 export type RollDescription = {
   outcome?: RollOutcome;
   details?: RollDetail[];

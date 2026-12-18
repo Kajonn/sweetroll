@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./documents": "./src/documents/index.ts",
     "./language": "./src/language/index.ts",
     "./package": "./src/package/index.ts",
     "./fixtures": "./src/package/fixtures/index.ts",

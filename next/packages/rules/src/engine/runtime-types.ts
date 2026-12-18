@@ -1,34 +1,35 @@
 import type { PhysicalDraws } from "../dice/physical/resolution.ts";
-import type { DieResult, RollBreakdown } from "../language/result.ts";
-import type { BindingValue } from "../language/evaluate.ts";
-import type { RollDetail, RollOutcome } from "../language/outcomes.ts";
+import type { CharacterStateV1, StoredValueV1 } from "../documents/character-state.ts";
+import type {
+  CharacterViewV1,
+  ViewActionInputV1,
+  ViewChoiceV1,
+  ViewElementV1,
+  ViewFieldConstraintsV1,
+  ViewSectionV1,
+  ViewSheetV1,
+  ViewSlotEntryV1,
+  ViewValidationV1,
+} from "../documents/character-view.ts";
+import type { RollAudienceV1, RollBindingV1, RollResultV1 } from "../documents/roll-result.ts";
+import type { ResourceValueV1 } from "../fields/resource.ts";
+import type { DieResult } from "../language/result.ts";
 import type { ExtensionRef } from "../language/compose.ts";
-import type { FieldKind } from "../fields/registry.ts";
 import type { PushContext } from "./push-context.ts";
 import type { VersionChangeDirection, VersionChangeReport } from "./version-change.ts";
-import type {
-  CharacterEntryV1,
-  FieldV1,
-  ObjectTemplateV1,
-  SlotDefinitionV1,
-  TemplateKind,
-} from "../package/schema/index.ts";
+import type { FieldV1, ObjectTemplateV1, SlotDefinitionV1 } from "../package/schema/index.ts";
 
-// The rules runtime's request, result and projection types.
+// The rules runtime's request and result types. The stored state, the roll
+// result and the sheet view are the versioned documents in `documents/`.
 
 export type VersionId = string;
 export type DefinitionId = string;
 export type CommandExecutionId = string;
 
 export type RuntimeScalar = string | number | boolean | null;
-export type RuntimeResourceValue = { current: number; max: number };
-export type RuntimeStoredValue = RuntimeScalar | DefinitionId[] | RuntimeResourceValue;
-
-export type RuntimeStateV1 = {
-  schemaVersion: "1.0";
-  values: Record<DefinitionId, RuntimeStoredValue>;
-  entries: Record<string, CharacterEntryV1>;
-};
+export type RuntimeResourceValue = ResourceValueV1;
+export type RuntimeStoredValue = StoredValueV1;
+export type RuntimeStateV1 = CharacterStateV1;
 
 export type CampaignRollContext = {
   target?: { characterId: string; entityId: DefinitionId; state: RuntimeStateV1 };
@@ -89,46 +90,11 @@ export type RuntimeRequest = {
   intent: RuntimeIntent;
 };
 
-export type RuntimeValidation = {
-  validationId: DefinitionId;
-  severity: "error" | "warning";
-  message: string;
-  targetDefinitionId: DefinitionId;
-};
-
+export type RuntimeValidation = ViewValidationV1;
 export type NormalizedDie = DieResult;
-
-export type NormalizedRollBinding = {
-  scope: "fields" | "inputs" | "item" | "aggregates" | "target" | "opposed";
-  definitionId: DefinitionId;
-  value: BindingValue;
-};
-
-/**
- * Roll visibility vocabulary shared by storage, DTOs and policy.
- * The Runtime itself is a rules evaluator, never a campaign policy engine:
- * it always stamps freshly evaluated rolls `owner_only`, and the Characters
- * module composes the authorized campaign audience after resolution.
- */
-export type NormalizedRollAudience = "owner_only" | "gm_only" | "campaign";
-
-export type NormalizedRoll = {
-  targetCharacterId?: string;
-  respondsTo?: string;
-  push?: import("../language/result.ts").PushResult;
-  breakdown: RollBreakdown;
-  actionId: DefinitionId;
-  expression: string;
-  dice: NormalizedDie[];
-  bindings: NormalizedRollBinding[];
-  total: number;
-  /** Design 6.4: the first outcome band whose condition holds, when the action defines bands. */
-  outcome?: RollOutcome;
-  /** Design 6.4: named numbers shown with the result, such as a margin. */
-  details?: RollDetail[];
-  output: string;
-  audience: NormalizedRollAudience;
-};
+export type NormalizedRollBinding = RollBindingV1;
+export type NormalizedRollAudience = RollAudienceV1;
+export type NormalizedRoll = RollResultV1;
 
 /**
  * Activity-only outcome of a nominal template-granted action (template
@@ -141,148 +107,14 @@ export type NominalActionResult = {
   output: string;
 };
 
-export type CharacterProjectionChoice = {
-  id: DefinitionId;
-  label: string;
-};
-
-export type CharacterProjectionFieldConstraints = {
-  required?: boolean;
-  min?: number;
-  max?: number;
-  step?: number;
-  minLength?: number;
-  maxLength?: number;
-  options?: CharacterProjectionChoice[];
-};
-
-export type CharacterProjectionActionInput = {
-  id: DefinitionId;
-  label: string;
-  valueType: "integer" | "decimal" | "boolean" | "text";
-  required: boolean;
-  default: RuntimeScalar;
-};
-
-export type CharacterProjectionElement =
-  | {
-      kind: "heading";
-      id: DefinitionId;
-      text: string;
-      level: 2 | 3;
-    }
-  | {
-      kind: "field";
-      id: DefinitionId;
-      fieldId: DefinitionId;
-      label: string;
-      /** Resources project as their own element kind. */
-      fieldKind: Exclude<FieldKind, "resource">;
-      value: RuntimeScalar | DefinitionId[];
-      editable: boolean;
-      constraints: CharacterProjectionFieldConstraints;
-      validations: RuntimeValidation[];
-    }
-  | {
-      kind: "resource";
-      id: DefinitionId;
-      resourceId: DefinitionId;
-      label: string;
-      value: RuntimeResourceValue;
-      min: number;
-      max: number;
-      step: number;
-      resetTo: "min" | "max";
-      computedMaximum?: boolean;
-      validations: RuntimeValidation[];
-    }
-  | {
-      kind: "action";
-      id: DefinitionId;
-      actionId: DefinitionId;
-      label: string;
-      actionKind: import("../package/schema/index.ts").ActionV1["kind"];
-      /** Design 6.4: the deck a draw or shuffle action uses, and how many cards a draw takes. */
-      deck?: { deckId: DefinitionId; label: string; count?: number };
-      target?: { entityId: DefinitionId; otherEntityIds?: DefinitionId[]; optional?: true };
-      respondsTo?: true;
-      inputs: CharacterProjectionActionInput[];
-      validations: RuntimeValidation[];
-      /**
-       * Set on synthetic granted-action elements projected after
-       * their entry inside a slot. Absent = sheet-placed entity action.
-       */
-      entryId?: string;
-    }
-  | {
-      kind: "slot";
-      id: DefinitionId;
-      slotId: DefinitionId;
-      label: string;
-      accepts: TemplateKind[];
-      entries: CharacterProjectionSlotEntry[];
-    };
-
-export type CharacterProjectionSlotEntry = {
-  source?: import("../package/schema/dynamic.ts").EntrySource;
-  definition?: {
-    id: string;
-    label: string;
-    kind: TemplateKind;
-    fields: Array<
-      CharacterProjectionFieldConstraints & {
-        id: string;
-        label: string;
-        kind: Exclude<import("../package/schema/index.ts").FieldV1["kind"], "computed" | "image">;
-        default: unknown;
-      }
-    >;
-    grantedActions: Array<{
-      id: string;
-      label: string;
-      kind: "roll" | "resourceBump";
-      inputs: CharacterProjectionActionInput[];
-      target?: { entityId: DefinitionId; otherEntityIds?: DefinitionId[]; optional?: true };
-      respondsTo?: true;
-    }>;
-  };
-  metadata?: { name: string; description?: string; notes?: string };
-  entryId: string;
-  templateId: DefinitionId | null;
-  /** Design 6.8: extension of the entry's template; absent for base templates. */
-  extensionId?: string;
-  label: string;
-  values: Record<string, unknown>;
-  /** Computed template fields of the entry, in template order. Absent when the template has none. */
-  derived?: Array<{ id: DefinitionId; label: string; value: RuntimeScalar }>;
-  quantity?: number;
-};
-
-export type CharacterProjectionSection = {
-  id: DefinitionId;
-  label: string;
-  elements: CharacterProjectionElement[];
-};
-
-export type CharacterProjectionSheet = {
-  id: DefinitionId;
-  label: string;
-  sections: CharacterProjectionSection[];
-};
-
-export type CharacterProjectionV1 = {
-  presentation?: import("../package/schema/index.ts").SystemPresentation;
-  projectionVersion: "1.0";
-  systemId: string;
-  versionId: VersionId;
-  packageChecksum: string;
-  entityId: DefinitionId;
-  entityLabel: string;
-  sheets: CharacterProjectionSheet[];
-  completionFields?: Extract<CharacterProjectionElement, { kind: "field" }>[];
-  derivedValues: Record<DefinitionId, RuntimeScalar>;
-  validations: RuntimeValidation[];
-};
+export type CharacterProjectionChoice = ViewChoiceV1;
+export type CharacterProjectionFieldConstraints = ViewFieldConstraintsV1;
+export type CharacterProjectionActionInput = ViewActionInputV1;
+export type CharacterProjectionElement = ViewElementV1;
+export type CharacterProjectionSlotEntry = ViewSlotEntryV1;
+export type CharacterProjectionSection = ViewSectionV1;
+export type CharacterProjectionSheet = ViewSheetV1;
+export type CharacterProjectionV1 = CharacterViewV1;
 
 export type RuntimeResolution = {
   pushContext?: PushContext;

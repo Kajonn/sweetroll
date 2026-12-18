@@ -7,6 +7,7 @@ import type {
   SystemPackageV1,
 } from "../package/schema/index.ts";
 import { templateKey, validEntryValue, validateEntryForSlot } from "./entries.ts";
+import { fieldType } from "../fields/registry.ts";
 
 export function effectiveEntryDefinition(
   pkg: SystemPackageV1,
@@ -46,9 +47,9 @@ export function materializeDefaults(
 ): Record<string, unknown> {
   return Object.fromEntries(
     template.fields.flatMap((f) =>
-      f.kind === "computed" || f.kind === "image"
-        ? []
-        : [[f.id, structuredClone(Object.hasOwn(overrides, f.id) ? overrides[f.id] : f.default)]],
+      fieldType(f).entryValue && "default" in f
+        ? [[f.id, structuredClone(Object.hasOwn(overrides, f.id) ? overrides[f.id] : f.default)]]
+        : [],
     ),
   );
 }
@@ -112,11 +113,7 @@ export function derivedEntryError(
     return "Only derived items accept a positive safe integer quantity.";
   if (!template || entry.templateId !== null || !templateApplicable(pkg, entity, template, entry.slotId))
     return "Derived entry source is invalid or incompatible with this character.";
-  if (
-    template.fields.some(
-      (f) => f.kind !== "computed" && f.kind !== "image" && !Object.hasOwn(entry.values, f.id),
-    )
-  )
+  if (template.fields.some((f) => fieldType(f).entryValue && !Object.hasOwn(entry.values, f.id)))
     return "Derived entry is missing a typed value.";
   const valid = validateEntryForSlot(entry, pkg.slots, pkg.templates, siblings);
   return valid.ok ? null : valid.message;

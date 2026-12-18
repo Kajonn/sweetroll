@@ -43,6 +43,14 @@ node src/main.ts       # NODE_ENV defaults to development, which serves /api/dev
 The scenario suite in `tests/integration/scenarios` runs against it over HTTP
 with `SWEETROLL_SCENARIO_TARGET=next`; see that folder's README.
 
+## Extend the rules
+
+A sheet field kind lives in one module under `packages/rules/src/fields/`: its
+definition schema and what the rules do with it (stored or derived, how a value
+is checked, the expression bindings it gives, what a sheet shows about it and
+how a preset fills it). Add the module to the list in `fields/registry.ts`; the
+field schema is built from that list.
+
 ## Rules for code in `next/`
 
 - Source files stay under 500 lines; test files under 1,000 (`npm run budgets`).

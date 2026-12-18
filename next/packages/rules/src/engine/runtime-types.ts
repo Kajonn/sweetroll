@@ -3,6 +3,7 @@ import type { DieResult, RollBreakdown } from "../language/result.ts";
 import type { BindingValue } from "../language/evaluate.ts";
 import type { RollDetail, RollOutcome } from "../language/outcomes.ts";
 import type { ExtensionRef } from "../language/compose.ts";
+import type { FieldKind } from "../fields/registry.ts";
 import type { PushContext } from "./push-context.ts";
 import type { VersionChangeDirection, VersionChangeReport } from "./version-change.ts";
 import type {
@@ -175,15 +176,8 @@ export type CharacterProjectionElement =
       id: DefinitionId;
       fieldId: DefinitionId;
       label: string;
-      fieldKind:
-        | "text"
-        | "integer"
-        | "decimal"
-        | "boolean"
-        | "singleChoice"
-        | "multiChoice"
-        | "computed"
-        | "image";
+      /** Resources project as their own element kind. */
+      fieldKind: Exclude<FieldKind, "resource">;
       value: RuntimeScalar | DefinitionId[];
       editable: boolean;
       constraints: CharacterProjectionFieldConstraints;

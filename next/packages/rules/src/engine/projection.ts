@@ -2,10 +2,10 @@ import { campaignRollRequirements } from "./roll-context.ts";
 import { effectiveEntryDefinition } from "./effective-entry.ts";
 import { entryItemScope } from "./entry-values.ts";
 import { buildFieldBindings } from "./state.ts";
+import { fieldType } from "../fields/registry.ts";
 import type { BindingValue } from "../language/evaluate.ts";
 import type {
   CharacterProjectionElement,
-  CharacterProjectionFieldConstraints,
   CharacterProjectionSlotEntry,
   CharacterProjectionV1,
   RuntimeScalar,
@@ -285,31 +285,9 @@ function projectField(
         ? derivedValues[field.id]!
         : (structuredClone(state.values[field.id]) as RuntimeScalar | string[]),
     editable: field.kind !== "computed",
-    constraints: field.kind === "computed" ? {} : fieldConstraints(field),
+    constraints: fieldType(field).constraints(field),
     validations: validationsFor(field.id),
   };
-}
-
-function fieldConstraints(
-  field: Exclude<FieldV1, { kind: "computed" } | { kind: "resource" }>,
-): CharacterProjectionFieldConstraints {
-  switch (field.kind) {
-    case "text":
-      return {
-        required: field.required,
-        minLength: field.minLength,
-        maxLength: field.maxLength,
-      };
-    case "integer":
-    case "decimal":
-      return { required: field.required, min: field.min, max: field.max, step: field.step };
-    case "singleChoice":
-    case "multiChoice":
-      return { required: field.required, options: field.options.map((option) => ({ ...option })) };
-    case "boolean":
-    case "image":
-      return { required: field.required };
-  }
 }
 
 /** UI data only. Execution and policy remain owned by the pinned package resolver. */
@@ -330,7 +308,7 @@ function projectEntryDefinition(
         label: f.label,
         kind: f.kind,
         default: structuredClone(f.default),
-        ...(f.kind === "resource" ? { min: f.min, max: f.max, step: f.step } : fieldConstraints(f)),
+        ...fieldType(f).constraints(f),
       })),
     grantedActions: template.grantedActions.map((a) => ({
       id: a.id,

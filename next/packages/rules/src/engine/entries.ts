@@ -1,3 +1,4 @@
+import { fieldType } from "../fields/registry.ts";
 import type {
   CharacterEntryV1,
   FieldV1,
@@ -105,60 +106,8 @@ export function validateEntryForSlot(
 }
 
 export function validEntryValue(field: FieldV1, value: unknown): boolean {
-  switch (field.kind) {
-    case "text": {
-      if (typeof value !== "string") return false;
-      if (field.required && value.length === 0) return true;
-      return value.length >= field.minLength && value.length <= field.maxLength;
-    }
-    case "integer":
-      return Number.isInteger(value) && validNumber(field, value as number);
-    case "decimal":
-      return typeof value === "number" && validNumber(field, value);
-    case "boolean":
-      return typeof value === "boolean";
-    case "singleChoice":
-      return (
-        value === null || (typeof value === "string" && field.options.some((option) => option.id === value))
-      );
-    case "multiChoice": {
-      if (!Array.isArray(value) || value.some((id) => typeof id !== "string")) return false;
-      const ids = value as string[];
-      const options = new Set(field.options.map((option) => option.id));
-      return new Set(ids).size === ids.length && ids.every((id) => options.has(id));
-    }
-    case "resource": {
-      if (!isRecord(value) || Object.keys(value).length !== 2) return false;
-      const { current, max } = value as { current: unknown; max: unknown };
-      return (
-        typeof current === "number" &&
-        typeof max === "number" &&
-        Number.isFinite(current) &&
-        Number.isFinite(max) &&
-        (max as number) >= field.min &&
-        (max as number) <= field.max &&
-        (current as number) >= field.min &&
-        (current as number) <= (max as number) &&
-        onStep(current as number, field.min, field.step) &&
-        onStep(max as number, field.min, field.step)
-      );
-    }
-    case "computed":
-    case "image":
-      return false;
-  }
-}
-
-function validNumber(field: { min: number; max: number; step: number }, value: number): boolean {
-  return (
-    Number.isFinite(value) && value >= field.min && value <= field.max && onStep(value, field.min, field.step)
-  );
-}
-
-function onStep(value: number, min: number, step: number): boolean {
-  if (!Number.isFinite(step) || step <= 0) return false;
-  const quotient = (value - min) / step;
-  return Math.abs(quotient - Math.round(quotient)) < 1e-9;
+  const type = fieldType(field);
+  return type.entryValue && type.decode(field, value).ok;
 }
 
 function invalid(code: EntryValidationCode, message: string, definitionId?: string): EntryValidationResult {

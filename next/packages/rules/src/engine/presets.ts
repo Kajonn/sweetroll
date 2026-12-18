@@ -1,3 +1,4 @@
+import { fieldType } from "../fields/registry.ts";
 import type { EntityDefinitionV1, ReferenceDataV1 } from "../package/schema/index.ts";
 
 /**
@@ -16,21 +17,11 @@ export function presetProblem(
   for (const record of dataset.records) {
     for (const [fieldId, value] of Object.entries(record.values)) {
       const field = fields.get(fieldId);
-      if (
-        field === undefined ||
-        field.kind === "computed" ||
-        field.kind === "image" ||
-        field.kind === "multiChoice"
-      ) {
+      const expected = field === undefined ? null : fieldType(field).presetType;
+      if (expected === null) {
         return `Preset "${record.id}" sets "${fieldId}", which is not a stored text, number, true/false, choice or resource field of "${entity.id}".`;
       }
       if (value === null) continue;
-      const expected =
-        field.kind === "boolean"
-          ? "boolean"
-          : field.kind === "text" || field.kind === "singleChoice"
-            ? "string"
-            : "number";
       if (typeof value !== expected)
         return `Preset "${record.id}" gives "${fieldId}" a ${typeof value}; it needs a ${expected}.`;
     }
@@ -52,7 +43,7 @@ export function presetValues(
   for (const [fieldId, value] of Object.entries(record.values)) {
     if (value === null) continue;
     const field = entity.fields.find((candidate) => candidate.id === fieldId);
-    values[fieldId] = field?.kind === "resource" ? { current: value, max: value } : value;
+    values[fieldId] = field === undefined ? value : fieldType(field).fromPreset(field, value);
   }
   return values;
 }

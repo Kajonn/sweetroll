@@ -1,5 +1,6 @@
 import type { CharacterEntryV1, ObjectTemplateV1, SystemPackageV1 } from "../package/schema/index.ts";
 import { evaluate, type BindingValue, type EvaluationBindings } from "../language/evaluate.ts";
+import { fieldType } from "../fields/registry.ts";
 
 type ItemBindings = EvaluationBindings["fields"];
 
@@ -29,15 +30,13 @@ export function entryItemScope(
     ),
   );
   for (const field of template.fields) {
-    if (field.kind === "computed" || field.kind === "image") continue;
-    const value = Object.hasOwn(entry.values, field.id) ? entry.values[field.id] : field.default;
-    if (field.kind === "resource" && isResourceValue(value)) {
-      item[field.id] = value.current;
-      item[`${field.id}.current`] = value.current;
-      item[`${field.id}.max`] = value.max;
-    } else {
-      item[field.id] = value as ItemBindings[string];
-    }
+    if (!fieldType(field).entryValue) continue;
+    const value = Object.hasOwn(entry.values, field.id)
+      ? entry.values[field.id]
+      : "default" in field
+        ? field.default
+        : undefined;
+    Object.assign(item, fieldType(field).bind(field, value));
   }
   const visiting = new Set<string>();
   const derive = (id: string): boolean => {
@@ -70,12 +69,4 @@ export function entryItemScope(
     return result.ok ? result.result : undefined;
   };
   return { item, derive, computedIds: [...computed.keys()], evaluateExpression };
-}
-
-export function isResourceValue(value: unknown): value is { current: number; max: number } {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const { current, max } = value as { current: unknown; max: unknown };
-  return (
-    typeof current === "number" && typeof max === "number" && Number.isFinite(current) && Number.isFinite(max)
-  );
 }

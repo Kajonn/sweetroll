@@ -1,6 +1,7 @@
 import type { CustomDie } from "../package/schema/dice.ts";
 import { children, containsDice, drawsDice } from "./groups.ts";
-import type { ExpressionAstV1, ValueType, DefinitionId } from "../package/schema/index.ts";
+import type { DefinitionId, ExpressionAstV1, FieldV1, ValueType } from "../package/schema/index.ts";
+import { fieldType } from "../fields/registry.ts";
 import { aggregateCall, isAggregate, literalId, type RulesDataset, type SlotEnvironment } from "./data.ts";
 import type { RulesDiagnostic } from "./diagnostic.ts";
 
@@ -254,42 +255,8 @@ export function checkDeterministic(
   ];
 }
 
-export function entityFieldTypes(
-  fields: readonly { id: string; kind?: unknown; valueType?: unknown }[],
-): Record<string, FieldBindingType> {
+export function entityFieldTypes(fields: readonly FieldV1[]): Record<string, FieldBindingType> {
   const types: Record<string, FieldBindingType> = {};
-  for (const field of fields) {
-    const valueType = fieldToValueType(field);
-    if (valueType !== undefined) types[field.id] = valueType;
-    if (field.kind === "resource") {
-      types[`${field.id}.current`] = "number";
-      types[`${field.id}.max`] = "number";
-    }
-  }
+  for (const field of fields) Object.assign(types, fieldType(field).bindingTypes(field));
   return types;
-}
-
-function fieldToValueType(field: { kind?: unknown; valueType?: unknown }): FieldBindingType | undefined {
-  switch (field.kind) {
-    case "text":
-      return "text";
-    case "integer":
-      return "number";
-    case "decimal":
-      return "number";
-    case "boolean":
-      return "boolean";
-    case "singleChoice":
-      return "text";
-    case "multiChoice":
-      return "choiceSet";
-    case "resource":
-      return "number";
-    case "computed":
-      return field.valueType === "number" || field.valueType === "text" || field.valueType === "boolean"
-        ? field.valueType
-        : undefined;
-    case "image":
-      return undefined;
-  }
 }

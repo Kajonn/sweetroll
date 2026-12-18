@@ -27,7 +27,8 @@ import { validateEntryForSlot } from "./entries.ts";
 import { resolveObservedValues } from "./resolve.ts";
 import { actionEvaluationFailure } from "./action-evaluation.ts";
 import { evaluate } from "../language/evaluate.ts";
-import { entryItemScope, isResourceValue } from "./entry-values.ts";
+import { entryItemScope } from "./entry-values.ts";
+import { isResourceValue } from "../fields/resource.ts";
 import { buildFieldBindings } from "./state.ts";
 import { describeRoll, mergeBindings } from "../language/outcomes.ts";
 

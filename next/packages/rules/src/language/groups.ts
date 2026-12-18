@@ -1,28 +1,7 @@
 import type { ExpressionAstV1 } from "../package/schema/index.ts";
 import type { RulesDiagnostic } from "./diagnostic.ts";
-
-export function children(node: ExpressionAstV1): ExpressionAstV1[] {
-  switch (node.kind) {
-    case "binary":
-      return [node.left, node.right];
-    case "unary":
-      return [node.operand];
-    case "call":
-      return node.arguments;
-    case "pool": {
-      const source = node.source.kind === "rolled" ? [] : [node.source.count];
-      if (node.source.kind === "dice") source.push(node.source.sides);
-      const faces = node.modifiers.flatMap((modifier) => (modifier.face ? [modifier.face] : []));
-      return [
-        ...source,
-        ...faces,
-        ...(node.reducer && node.reducer.kind !== "countSymbol" ? [node.reducer.amount] : []),
-      ];
-    }
-    default:
-      return [];
-  }
-}
+import { children } from "./ast.ts";
+import { expressionFunction } from "./functions/registry.ts";
 
 export function containsDice(ast: ExpressionAstV1): boolean {
   return ast.kind === "pool" || children(ast).some(containsDice);
@@ -73,9 +52,10 @@ export function validateDiceGroups(
     for (const id of available) if (!prior.has(id)) available.delete(id);
   };
   function walk(node: ExpressionAstV1): void {
-    if (node.kind === "call" && node.function === "if") {
-      const [condition, ...branches] = node.arguments;
-      if (condition) walk(condition);
+    const branchesFrom = node.kind === "call" ? expressionFunction(node.function)?.branchesFrom : undefined;
+    if (node.kind === "call" && branchesFrom !== undefined) {
+      const branches = node.arguments.slice(branchesFrom);
+      for (const leading of node.arguments.slice(0, branchesFrom)) walk(leading);
       // Only one branch runs, so each branch may name the same group (design
       // 6.4). A group rolled on every branch is available after.
       const beforeIds = new Set(ids);

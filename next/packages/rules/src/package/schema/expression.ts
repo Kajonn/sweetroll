@@ -1,7 +1,12 @@
-import { Type, type Static } from "@sinclair/typebox";
+import { Type, type Static, type TLiteral } from "@sinclair/typebox";
+
+import { EXPRESSION_FUNCTION_NAMES } from "../../language/functions/registry.ts";
 
 import { PACKAGE_LIMITS } from "../limits.ts";
 import { DefinitionIdSchema, ScalarValueSchema, ValueTypeSchema } from "./common.ts";
+
+type Literals<T extends readonly string[]> = { -readonly [K in keyof T]: TLiteral<T[K] & string> };
+type FunctionLiterals = Literals<typeof EXPRESSION_FUNCTION_NAMES>;
 
 export const ExpressionAstV1Schema = Type.Recursive(
   (ExpressionAstV1) =>
@@ -77,23 +82,9 @@ export const ExpressionAstV1Schema = Type.Recursive(
       Type.Object(
         {
           kind: Type.Literal("call"),
-          function: Type.Union([
-            Type.Literal("min"),
-            Type.Literal("max"),
-            Type.Literal("round"),
-            Type.Literal("floor"),
-            Type.Literal("ceil"),
-            Type.Literal("abs"),
-            Type.Literal("if"),
-            Type.Literal("has"),
-            Type.Literal("lookup"),
-            Type.Literal("lookupBand"),
-            Type.Literal("sum"),
-            Type.Literal("count"),
-            Type.Literal("sumWhere"),
-            Type.Literal("countWhere"),
-            Type.Literal("maxOf"),
-          ]),
+          function: Type.Union(
+            EXPRESSION_FUNCTION_NAMES.map((name) => Type.Literal(name)) as FunctionLiterals,
+          ),
           arguments: Type.Array(ExpressionAstV1, { maxItems: 8 }),
           roundMode: Type.Optional(
             Type.Union([Type.Literal("nearest"), Type.Literal("down"), Type.Literal("up")]),

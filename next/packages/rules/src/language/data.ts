@@ -1,5 +1,5 @@
 import type { ExpressionAstV1, ScalarValue, ValueType } from "../package/schema/index.ts";
-import { children } from "./groups.ts";
+import { children } from "./ast.ts";
 
 export type RulesDataset = {
   id: string;

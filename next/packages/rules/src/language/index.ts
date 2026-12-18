@@ -30,7 +30,8 @@ export type { RollBreakdown } from "./result.ts";
 export { parse } from "./parser.ts";
 export { hasDiceGroups } from "./groups.ts";
 
-export { children, containsDice } from "./groups.ts";
+export { children } from "./ast.ts";
+export { containsDice } from "./groups.ts";
 export { validatePushPolicies } from "./push-policy.ts";
 export type { PushPolicy } from "../package/schema/push-policy.ts";
 

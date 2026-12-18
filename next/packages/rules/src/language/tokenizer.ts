@@ -1,9 +1,8 @@
 import type { RulesDiagnostic } from "./diagnostic.ts";
+import { EXPRESSION_FUNCTION_NAMES, type ExpressionFunctionName } from "./functions/registry.ts";
 
-const FUNCTION_NAMES = [
-  "min",
-  "max",
-  "round",
+// Dice functions build pool nodes; the others are expression functions.
+const POOL_FUNCTION_NAMES = [
   "dice",
   "countSuccesses",
   "group",
@@ -16,20 +15,8 @@ const FUNCTION_NAMES = [
   "countSymbol",
   "explode",
   "rerollOnce",
-  "floor",
-  "ceil",
-  "abs",
-  "if",
-  "has",
-  "lookup",
-  "lookupBand",
-  "sum",
-  "count",
-  "sumWhere",
-  "countWhere",
-  "maxOf",
 ] as const;
-export type FunctionName = (typeof FUNCTION_NAMES)[number];
+export type FunctionName = (typeof POOL_FUNCTION_NAMES)[number] | ExpressionFunctionName;
 
 export type Token =
   | { kind: "number"; value: number; start: number }
@@ -63,7 +50,7 @@ export type Token =
 
 export type TokenizeResult = { ok: true; tokens: Token[] } | { ok: false; diagnostics: RulesDiagnostic[] };
 
-const FUNCTIONS = new Set<string>(FUNCTION_NAMES);
+const FUNCTIONS = new Set<string>([...POOL_FUNCTION_NAMES, ...EXPRESSION_FUNCTION_NAMES]);
 const ASSIGNED_FUNCTIONS = new Set(["adv", "dis"]);
 const ID_RE = /^[a-z][a-z0-9_]{0,63}$/;
 const SCOPE_RE = /^(fields|inputs|item|roll|target|opposed)$/;

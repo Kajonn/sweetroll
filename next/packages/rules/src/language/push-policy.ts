@@ -2,7 +2,8 @@ import { Value } from "@sinclair/typebox/value";
 import { PushPolicySchema } from "../package/schema/push-policy.ts";
 import type { ActionV1, ExpressionAstV1, ObjectTemplateV1 } from "../package/schema/index.ts";
 import type { RulesDiagnostic } from "./diagnostic.ts";
-import { children, containsDice } from "./groups.ts";
+import { children } from "./ast.ts";
+import { containsDice } from "./groups.ts";
 import type { PoolAst } from "../package/schema/expression.ts";
 
 export function matchesPoolModifiers(

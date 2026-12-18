@@ -1,4 +1,5 @@
-import { children } from "../language/groups.ts";
+import { expressionFunction } from "../language/functions/registry.ts";
+import { children } from "../language/ast.ts";
 import { PACKAGE_LIMITS } from "./limits.ts";
 import type { PackageDiagnostic } from "./diagnostics.ts";
 import type { ExpressionAstV1 } from "./schema/index.ts";
@@ -113,23 +114,7 @@ function isLocallyValidAstNode(node: Record<string, unknown>): boolean {
       return (
         hasOnlyKeys(node, ["kind", "function", "arguments"], ["roundMode"]) &&
         typeof node.function === "string" &&
-        [
-          "min",
-          "max",
-          "round",
-          "floor",
-          "ceil",
-          "abs",
-          "if",
-          "has",
-          "lookup",
-          "lookupBand",
-          "sum",
-          "count",
-          "sumWhere",
-          "countWhere",
-          "maxOf",
-        ].includes(node.function) &&
+        expressionFunction(node.function) !== undefined &&
         Array.isArray(node.arguments) &&
         node.arguments.length <= 8 &&
         node.arguments.every(isObject) &&

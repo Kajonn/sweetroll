@@ -1,4 +1,5 @@
 import type { ExpressionAstV1 } from "../package/schema/index.ts";
+import { expressionFunction } from "./functions/registry.ts";
 
 const PREC: Record<string, number> = {
   "||": 1,
@@ -58,8 +59,8 @@ function renderNode(ast: ExpressionAstV1): string {
     }
     case "call": {
       const args = ast.arguments.map(renderNode).join(", ");
-      if (ast.function === "round" && ast.roundMode !== undefined) {
-        return `round(${args}, ${ast.roundMode})`;
+      if (ast.roundMode !== undefined && expressionFunction(ast.function)?.roundMode) {
+        return `${ast.function}(${args}, ${ast.roundMode})`;
       }
       return `${ast.function}(${args})`;
     }

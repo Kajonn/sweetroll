@@ -1,9 +1,11 @@
 import type { CustomDie } from "../package/schema/dice.ts";
-import { children, containsDice, drawsDice } from "./groups.ts";
+import { children } from "./ast.ts";
+import { containsDice, drawsDice } from "./groups.ts";
 import type { DefinitionId, ExpressionAstV1, FieldV1, ValueType } from "../package/schema/index.ts";
 import { fieldType } from "../fields/registry.ts";
-import { aggregateCall, isAggregate, literalId, type RulesDataset, type SlotEnvironment } from "./data.ts";
+import type { RulesDataset, SlotEnvironment } from "./data.ts";
 import type { RulesDiagnostic } from "./diagnostic.ts";
+import { expressionFunction } from "./functions/registry.ts";
 
 export type FieldBindingType = ValueType | "choiceSet";
 
@@ -94,106 +96,12 @@ export function inferType(ast: ExpressionAstV1, env: ExpressionCompileEnv): Infe
       return diag("invalid_expression", "unknown operator");
     }
     case "call": {
-      const nargs = ast.arguments.length;
-      if (ast.roundMode !== undefined && ast.function !== "round") {
+      const fn = expressionFunction(ast.function);
+      if (fn === undefined) return diag("invalid_expression", `unknown function '${ast.function}'`);
+      if (ast.roundMode !== undefined && !fn.roundMode) {
         return diag("invalid_expression", "only round supports a rounding mode");
       }
-      if (ast.function === "lookup" || ast.function === "lookupBand") {
-        const [datasetArg, key, columnArg] = ast.arguments;
-        const datasetId = literalId(datasetArg);
-        const column = literalId(columnArg);
-        if (nargs !== 3 || !datasetId || !column || !key) {
-          return diag(
-            "invalid_expression",
-            `${ast.function} expects a quoted dataset ID, a key and a quoted column ID`,
-          );
-        }
-        const dataset = env.datasets?.find((candidate) => candidate.id === datasetId);
-        if (!dataset?.keyColumn || !dataset.columns || !Object.hasOwn(dataset.columns, column)) {
-          return diag("missing_reference", `Unknown typed dataset or column '${datasetId}.${column}'`);
-        }
-        const keyType = dataset.columns[dataset.keyColumn];
-        const inferredKey = inferType(key, env);
-        if (!inferredKey.ok) return inferredKey;
-        if (inferredKey.type !== keyType || (ast.function === "lookupBand" && keyType !== "number")) {
-          return diag(
-            "invalid_expression",
-            `${ast.function} key must match the dataset key type; lookupBand requires numbers`,
-          );
-        }
-        return { ok: true, type: dataset.columns[column]! };
-      }
-      if (isAggregate(ast.function)) {
-        const aggregate = aggregateCall(ast);
-        if (!aggregate)
-          return diag("invalid_expression", `${ast.function} expects quoted slot and field IDs`);
-        const slot =
-          env.slots && Object.hasOwn(env.slots, aggregate.slot) ? env.slots[aggregate.slot] : undefined;
-        if (!slot) return diag("missing_reference", `Unknown slot '${aggregate.slot}' for this entity`);
-        if (
-          aggregate.field &&
-          (!Object.hasOwn(slot.fields, aggregate.field) || slot.fields[aggregate.field] !== "number")
-        ) {
-          return diag(
-            "invalid_expression",
-            `Aggregate field '${aggregate.field}' must be numeric across templates accepted by '${aggregate.slot}'`,
-          );
-        }
-        if (
-          aggregate.flag &&
-          (!Object.hasOwn(slot.fields, aggregate.flag) || slot.fields[aggregate.flag] !== "boolean")
-        ) {
-          return diag(
-            "invalid_expression",
-            `Aggregate filter '${aggregate.flag}' must be boolean across templates accepted by '${aggregate.slot}'`,
-          );
-        }
-        return { ok: true, type: "number" };
-      }
-      if (ast.function === "if" || ast.function === "has") {
-        const conditional = ast.function === "if";
-        if (nargs !== (conditional ? 3 : 2)) {
-          return diag(
-            "invalid_expression",
-            conditional ? "if expects 3 arguments" : "has expects 2 arguments",
-          );
-        }
-        const types: FieldBindingType[] = [];
-        for (const argument of ast.arguments) {
-          const result = inferType(argument, env);
-          if (!result.ok) return result;
-          types.push(result.type);
-        }
-        const [first, second, third] = types;
-        if (conditional) {
-          return first === "boolean" && second === third && second !== "choiceSet"
-            ? { ok: true, type: second! }
-            : diag(
-                "invalid_expression",
-                "if expects a boolean condition and two branches of the same scalar type",
-              );
-        }
-        return first === "choiceSet" && ast.arguments[1]?.kind === "stringLiteral"
-          ? { ok: true, type: "boolean" }
-          : diag("invalid_expression", "has expects a multi-choice field and a quoted option ID");
-      }
-      if (ast.function === "min" || ast.function === "max") {
-        if (nargs < 2 || nargs > 8)
-          return diag("invalid_expression", `${ast.function} expects 2 to 8 arguments`);
-      }
-      if (ast.function === "round") {
-        if (nargs === 0) return diag("invalid_expression", "round expects 1 or 2 arguments");
-        if (nargs > 2) return diag("invalid_expression", "round expects 1 or 2 arguments");
-      }
-      if (["floor", "ceil", "abs"].includes(ast.function) && nargs !== 1) {
-        return diag("invalid_expression", `${ast.function} expects 1 argument`);
-      }
-      for (const a of ast.arguments) {
-        const ar = inferType(a, env);
-        if (!ar.ok) return ar;
-        if (ar.type !== "number") return diag("invalid_expression", "function arguments must be number");
-      }
-      return { ok: true, type: "number" };
+      return fn.infer(ast, env, (argument) => inferType(argument, env));
     }
     case "pool": {
       if (ast.source.kind === "custom") {

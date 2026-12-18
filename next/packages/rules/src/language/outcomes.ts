@@ -1,6 +1,6 @@
 import type { CompiledExpressionV1 } from "../package/schema/index.ts";
 import type { ExpressionAstV1 } from "../package/schema/index.ts";
-import { children } from "./groups.ts";
+import { children } from "./ast.ts";
 import {
   evaluate,
   type BindingValue,

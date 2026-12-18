@@ -1,23 +1,15 @@
 import type { CustomDie } from "../package/schema/dice.ts";
 import type { DieResult, RollBreakdown } from "./result.ts";
 export type { DieResult, RollBreakdown } from "./result.ts";
-import {
-  aggregateCall,
-  aggregateKey,
-  aggregateValue,
-  isAggregate,
-  literalId,
-  lookupValue,
-  type AggregateEntry,
-  type RulesDataset,
-} from "./data.ts";
+import type { AggregateEntry, RulesDataset } from "./data.ts";
 import { referenceKey } from "./typecheck.ts";
-import { children } from "./groups.ts";
+import { children } from "./ast.ts";
 import type { CompiledExpressionV1, ExpressionAstV1, ScalarValue } from "../package/schema/index.ts";
 import { PACKAGE_LIMITS } from "../package/limits.ts";
 import { renderExpression } from "./render.ts";
 import { bool, fail, num, type Ctx } from "./evaluate-context.ts";
 import { evalPool, groupId } from "./evaluate-pool.ts";
+import { expressionFunction } from "./functions/registry.ts";
 
 export type Rng = () => number;
 
@@ -86,9 +78,7 @@ function evalNode(node: ExpressionAstV1, ctx: Ctx): BindingValue | undefined {
         node.kind === "binary" || node.kind === "unary"
           ? node.operator
           : node.kind === "call"
-            ? node.function === "round"
-              ? `round_${node.roundMode ?? "nearest"}`
-              : node.function
+            ? (expressionFunction(node.function)?.operation?.(node) ?? node.function)
             : node.kind === "pool"
               ? (node.reducer?.kind ?? (node.source.kind === "rolled" ? "rolled" : "sum"))
               : node.kind === "reference"
@@ -216,79 +206,9 @@ function evalValueNode(node: ExpressionAstV1, ctx: Ctx): BindingValue | undefine
           return !(l === r);
       }
     }
-    // biome-ignore lint/suspicious/noFallthroughSwitchClause: the function switch inside returns for every function.
     case "call": {
-      if (node.function === "lookup" || node.function === "lookupBand") {
-        const dataset = ctx.bindings.datasets?.find((table) => table.id === literalId(node.arguments[0]));
-        const column = literalId(node.arguments[2]);
-        if (dataset === undefined || column === undefined || node.arguments[1] === undefined) {
-          return fail(ctx, "unknown lookup dataset or column");
-        }
-        const key = evalNode(node.arguments[1], ctx);
-        if (key === undefined) return undefined;
-        if (key === null || Array.isArray(key)) return fail(ctx, "lookup needs a scalar key");
-        const value = lookupValue(dataset, key, column, node.function === "lookupBand");
-        return value === undefined || value === null
-          ? fail(ctx, `no row in '${dataset.id}' for the lookup key`)
-          : value;
-      }
-      if (isAggregate(node.function)) {
-        const call = aggregateCall(node);
-        if (!call) return fail(ctx, "invalid aggregate arguments");
-        const key = aggregateKey(call);
-        const value = ctx.bindings.slotEntries
-          ? aggregateValue(call, ctx.bindings.slotEntries(call.slot))
-          : ctx.bindings.aggregates?.[key];
-        if (typeof value !== "number" || !Number.isFinite(value))
-          return fail(ctx, "slot aggregate is unavailable");
-        ctx.bindingTrace.push({ scope: "aggregates", definitionId: key, value });
-        return value;
-      }
-      if (node.function === "if") {
-        const condition = evalNode(node.arguments[0]!, ctx);
-        if (condition === undefined) return undefined;
-        if (typeof condition !== "boolean") return fail(ctx, "if expects a boolean condition");
-        return evalNode(node.arguments[condition ? 1 : 2]!, ctx);
-      }
-      if (node.function === "has") {
-        const choices = evalNode(node.arguments[0]!, ctx);
-        if (choices === undefined) return undefined;
-        const option = evalNode(node.arguments[1]!, ctx);
-        if (option === undefined) return undefined;
-        if (!Array.isArray(choices) || typeof option !== "string")
-          return fail(ctx, "has expects a multi-choice field and option ID");
-        return choices.includes(option);
-      }
-      if (node.function === "round") {
-        const v = evalNode(node.arguments[0]!, ctx);
-        if (v === undefined) return undefined;
-        const n = num(v);
-        if (n === undefined) return fail(ctx, "round expects a number");
-        const mode = node.roundMode ?? "nearest";
-        if (mode === "up") return Math.ceil(n);
-        if (mode === "down") return Math.floor(n);
-        return Math.round(n);
-      }
-      const numbers: number[] = [];
-      for (const argument of node.arguments) {
-        const value = evalNode(argument, ctx);
-        if (value === undefined) return undefined;
-        const number = num(value);
-        if (number === undefined) return fail(ctx, `${node.function} expects numbers`);
-        numbers.push(number);
-      }
-      switch (node.function) {
-        case "min":
-          return Math.min(...numbers);
-        case "max":
-          return Math.max(...numbers);
-        case "floor":
-          return Math.floor(numbers[0]!);
-        case "ceil":
-          return Math.ceil(numbers[0]!);
-        case "abs":
-          return Math.abs(numbers[0]!);
-      }
+      const fn = expressionFunction(node.function);
+      return fn === undefined ? fail(ctx, `unknown function '${node.function}'`) : fn.evaluate(node, ctx);
     }
     case "pool":
       return evalPool(node, ctx);

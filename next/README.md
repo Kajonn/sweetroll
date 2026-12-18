@@ -51,6 +51,12 @@ is checked, the expression bindings it gives, what a sheet shows about it and
 how a preset fills it). Add the module to the list in `fields/registry.ts`; the
 field schema is built from that list.
 
+A function of the rules language, such as `min` or `lookup`, lives in one module
+under `packages/rules/src/language/functions/`: how its arguments are type
+checked, how it evaluates and what a roll breakdown records for it. Add it to the
+list in `functions/registry.ts`; the expression schema, tokenizer, parser and
+evaluator read that list.
+
 ## Rules for code in `next/`
 
 - Source files stay under 500 lines; test files under 1,000 (`npm run budgets`).

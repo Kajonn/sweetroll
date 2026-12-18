@@ -1,4 +1,6 @@
-import { children, containsDice } from "../../language/groups.ts";
+import { children } from "../../language/ast.ts";
+import { containsDice } from "../../language/groups.ts";
+import { expressionFunction } from "../../language/functions/registry.ts";
 import type { ExpressionAstV1 } from "../../package/schema/expression.ts";
 import type { PoolDraw } from "../../language/evaluate.ts";
 import { closestPhysicalFace, type Orientation, type PhysicalDieSides } from "./faces.ts";
@@ -23,7 +25,9 @@ function hasFixedDraws(node: ExpressionAstV1): boolean {
       (node.source.kind === "dice" && (containsDice(node.source.count) || containsDice(node.source.sides))))
   )
     return false;
-  if (node.kind === "call" && node.function === "if" && containsDice(node.arguments[0]!)) return false;
+  // A roll that decides which branch runs makes the later draws depend on it.
+  const branchesFrom = node.kind === "call" ? expressionFunction(node.function)?.branchesFrom : undefined;
+  if (node.kind === "call" && node.arguments.slice(0, branchesFrom ?? 0).some(containsDice)) return false;
   if (node.kind === "binary" && ["&&", "||"].includes(node.operator) && containsDice(node.left)) return false;
   return children(node).every(hasFixedDraws);
 }

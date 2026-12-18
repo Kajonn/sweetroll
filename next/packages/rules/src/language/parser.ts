@@ -1,7 +1,8 @@
 import type { ExpressionAstV1 } from "../package/schema/index.ts";
 import type { PoolAst } from "../package/schema/expression.ts";
-import { children } from "./groups.ts";
+import { children } from "./ast.ts";
 import { tokenize, type Token, type FunctionName } from "./tokenizer.ts";
+import { expressionFunction } from "./functions/registry.ts";
 import type { RulesDiagnostic } from "./diagnostic.ts";
 
 type BinaryOp = "+" | "-" | "*" | "/" | "%" | "==" | "!=" | "<" | "<=" | ">" | ">=" | "&&" | "||";
@@ -205,7 +206,7 @@ class Parser {
     const args: ExpressionAstV1[] = [];
     let roundMode: "nearest" | "down" | "up" | undefined;
     while (!this.at("rparen")) {
-      if (name === "round" && args.length === 1 && this.at("roundMode")) {
+      if (args.length === 1 && expressionFunction(name)?.roundMode && this.at("roundMode")) {
         const rm = this.take()! as Extract<Token, { kind: "roundMode" }>;
         roundMode = rm.mode;
         break;

@@ -450,8 +450,8 @@ characters cuts the list, the board says so.
   does not hold its art on its own: only the current revision is read or placed.
   Removing the last reference releases the asset; its files are removed after
   commit, and assets without references are swept
-  (proposed decision [W17](decisions/W17-asset-quota-and-sweep.md)).
-- The quota counts stored assets, thumbnails included (proposed decision W17).
+  (decision [W17](decisions/W17-asset-quota-and-sweep.md)).
+- The quota counts stored assets, thumbnails included (decision W17).
   It is checked before a replaced asset is released, so a replacement at the
   limit needs one free slot. Receipts replay only while the link still matches
   their result, so a replay never refers to released bytes.

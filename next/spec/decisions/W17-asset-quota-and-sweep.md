@@ -1,6 +1,6 @@
 # W17 One asset quota and a sweep
 
-Status: Proposed, waiting for owner confirmation. Made while implementing the command kernel (P1.6).
+Status: Taken on 2026-12-28 ("Accept W15 to W20 as proposed"). Proposed while implementing the command kernel (P1.6).
 
 ## Decision
 

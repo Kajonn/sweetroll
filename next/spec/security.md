@@ -72,7 +72,7 @@ player workspace.
 - A browser session has one fixed expiry, stored in PostgreSQL and in the
   cookie (`SESSION_TTL_DAYS`, default 30). The cookie is
   `__Host-sweetroll_session` when secure and `sweetroll_session` otherwise
-  (proposed decision [W18](decisions/W18-identity-routes-and-tokens.md)).
+  (decision [W18](decisions/W18-identity-routes-and-tokens.md)).
   Signing in again replaces the previous session atomically. Only active users
   resolve to a principal.
 - Cookie-authenticated writes need an exact allowed origin
@@ -99,7 +99,7 @@ player workspace.
 ## 4. Request budgets
 
 Budgets are per account and minute (decision
-[W5](decisions/W05-rate-limits.md); numbers in proposed decision
+[W5](decisions/W05-rate-limits.md); numbers in decision
 [W19](decisions/W19-request-budget-numbers.md)).
 
 | Budget | Counted | Limit |

@@ -78,9 +78,9 @@ Every mutation runs the same steps in one short transaction:
 
 - Every mutation that can be retried takes an idempotency key: creates, rolls,
   actions, invitations, exports, uploads and edits. Keys are unique per user
-  (proposed decision [W15](decisions/W15-idempotency-keys-per-user.md)).
+  (decision [W15](decisions/W15-idempotency-keys-per-user.md)).
 - Receipts replay for 30 days and are then pruned; a rejected command keeps no
-  receipt (proposed decision [W16](decisions/W16-receipt-lifetime.md)).
+  receipt (decision [W16](decisions/W16-receipt-lifetime.md)).
 - Mutable records carry an integer revision. Resource changes and rule actions
   are server-side commands, never read-modify-write patches from the client. The
   same rule protects a GM's several devices.

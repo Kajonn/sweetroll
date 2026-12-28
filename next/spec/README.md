@@ -14,11 +14,10 @@ the source for the current app. History lives in git and in the
 | [offline](offline.md) | The cache and outbox, editing lock, sheet states, review and privacy |
 | [security](security.md) | Authorization, risks, sessions and tokens, request budgets and headers |
 | [glossary](glossary.md) | User-facing and internal terms; draft for owner approval |
-| [decisions](decisions/README.md) | One record per owner decision, proposals and open questions |
+| [decisions](decisions/README.md) | One record per owner decision and the open questions |
 | [parity-inventory](parity-inventory.md) | Every route and test of the current app and the proof that replaces it (generated) |
 
-Status: written for owner review (P0.3). Proposed decisions W15 to W20 and the
-glossary need the owner.
+Status: written for owner review (P0.3). The glossary needs owner approval.
 
 ## Ledger
 
@@ -81,7 +80,7 @@ link in `spec/` is broken.
 | 12.4 Development database policy (2026-10-27) | [api 8](api.md#8-storage), [product 10](product.md#10-release-policy) |
 | 12.5 Connection pool, timeouts and transactions (issue #103) | [api 8](api.md#8-storage), [api 9](api.md#9-operations) |
 | 13. HTTP interface and real-time contract | [api 1](api.md#1-one-api); the route table is replaced by the generated OpenAPI document ([W3](decisions/W03-one-api.md)) |
-| 13.1 Idempotency | [api 3](api.md#3-commands); key scope and windows proposed in [W15](decisions/W15-idempotency-keys-per-user.md) and [W16](decisions/W16-receipt-lifetime.md) |
+| 13.1 Idempotency | [api 3](api.md#3-commands); key scope and windows changed by [W15](decisions/W15-idempotency-keys-per-user.md) and [W16](decisions/W16-receipt-lifetime.md) |
 | 13.2 Approved pre-upgrade remediation contracts (2026-09-12) | [domain 8.3](domain.md#83-content-and-visibility), [domain 8.4](domain.md#84-characters), [offline 7](offline.md#7-privacy), [api 1](api.md#1-one-api) |
 | 13.3 Public API v1 (2026-11-07) | [api 1](api.md#1-one-api), [security 3](security.md#3-sign-in-sessions-and-tokens); the separate contract is replaced by [W3](decisions/W03-one-api.md) |
 | 14. Security, privacy, and abuse prevention | [security 2](security.md#2-risks-and-controls) to [security 5](security.md#5-headers); the shared budget is replaced by [W5](decisions/W05-rate-limits.md) |

@@ -1,6 +1,6 @@
 # W18 Identity routes and personal tokens
 
-Status: Proposed, waiting for owner confirmation. Made while implementing identity (P1.5 and P1.7).
+Status: Taken on 2026-12-28 ("Accept W15 to W20 as proposed"). Proposed while implementing identity (P1.5 and P1.7).
 
 ## Decision
 

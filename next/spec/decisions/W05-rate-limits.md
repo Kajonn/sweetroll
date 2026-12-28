@@ -10,6 +10,6 @@ counted in PostgreSQL, shared by replicas.
 ## Consequences
 
 Replaces design Section 14's single shared budget, where a browser read spent
-one fifth of a write. The numbers are proposed in
+one fifth of a write. The numbers are in
 [W19](W19-request-budget-numbers.md). See
 [security](../security.md#4-request-budgets).

@@ -1,8 +1,7 @@
 # Decisions
 
 One record per owner decision. A record states the decision and what it
-changes; the spec states the result. Proposed records wait for the owner and are
-marked so.
+changes; the spec states the result.
 
 ## Rewrite decisions
 
@@ -22,12 +21,12 @@ marked so.
 | [W12](W12-targets-are-gates.md) | Targets are cutover gates | Taken 2026-12-15 |
 | [W13](W13-task-first-screens.md) | Task-first screens; wireframes and glossary need approval | Taken 2026-12-15 |
 | [W14](W14-rules-registries.md) | Rules-owned documents and registries | Taken 2026-12-15 |
-| [W15](W15-idempotency-keys-per-user.md) | Idempotency keys unique per user | Proposed |
-| [W16](W16-receipt-lifetime.md) | Receipts replay 30 days; rejected commands keep none | Proposed |
-| [W17](W17-asset-quota-and-sweep.md) | One asset quota per uploader; sweep after 24 hours | Proposed |
-| [W18](W18-identity-routes-and-tokens.md) | Identity routes, token switch, cookie names | Proposed |
-| [W19](W19-request-budget-numbers.md) | Request budget numbers | Proposed |
-| [W20](W20-error-codes.md) | Error code names | Proposed |
+| [W15](W15-idempotency-keys-per-user.md) | Idempotency keys unique per user | Taken 2026-12-28 |
+| [W16](W16-receipt-lifetime.md) | Receipts replay 30 days; rejected commands keep none | Taken 2026-12-28 |
+| [W17](W17-asset-quota-and-sweep.md) | One asset quota per uploader; sweep after 24 hours | Taken 2026-12-28 |
+| [W18](W18-identity-routes-and-tokens.md) | Identity routes, token switch, cookie names | Taken 2026-12-28 |
+| [W19](W19-request-budget-numbers.md) | Request budget numbers | Taken 2026-12-28 |
+| [W20](W20-error-codes.md) | Error code names | Taken 2026-12-28 |
 
 ## Earlier owner decisions
 
@@ -77,4 +76,3 @@ carries each one where the last column says.
 | P0.4 | Playtest of the current app and a ranked problem list | P6 screens |
 | P0.5 | Wireframes for the player sheet, GM session view and system builder | P6 screens |
 | P0.6 | The [glossary](../glossary.md) | P6 screens |
-| W15–W20 | The proposed rewrite decisions above | Owner confirmation |

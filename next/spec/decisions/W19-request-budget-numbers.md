@@ -1,6 +1,6 @@
 # W19 Request budget numbers
 
-Status: Proposed, waiting for owner confirmation. Made while implementing the HTTP kernel (P1.5).
+Status: Taken on 2026-12-28 ("Accept W15 to W20 as proposed"). Proposed while implementing the HTTP kernel (P1.5).
 
 ## Decision
 

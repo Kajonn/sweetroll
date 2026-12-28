@@ -41,6 +41,7 @@ repository root.
 | Server | Fastify 5, `pg`, TypeBox, Ajv | Same libraries; the old app's knowledge carries over |
 | Web (P6) | Vite, React, TanStack Query and Router | Chosen again in P6 against the bundle budget |
 | Budgets | `next/tools/check-budgets.ts` | File size (500 lines for source files), later bundle and request budgets |
+| Browser measurements | `playwright-core` (Chromium only) in `next/tools/baseline/` | The same Chromium and the DevTools protocol for throttling; no browser download on install |
 
 ## 3. P0: decide, measure, design
 
@@ -153,7 +154,7 @@ against the new app; `next.yml` is green.
 
 | Task | State |
 |---|---|
-| P0.1 | Baselines measured by hand on 2026-12-02 (parent plan Section 2); the repeatable script is not written |
+| P0.1 | Done. `next/tools/baseline/measure.ts` measures the Section 2.1 browser numbers against a base URL and reproduces the 2026-12-02 baselines on the current app ([record](../../acceptance/rewrite-baseline-2026-12-28.md)). Only the current app has a target; the rewrite gets one with its web client |
 | P0.2–P0.6 | Not started |
 | P1.1 | Done: `next/` workspace, Biome, Vitest projects, line budgets, `next.yml` CI |
 | P1.2 | Done: rules engine in `packages/rules` with its tests (496); no `pg` dependency. Six ported files over the line budget are listed in `next/tools/budget-exceptions.json`, may not grow, and are split in P1.3 |

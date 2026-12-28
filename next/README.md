@@ -9,7 +9,7 @@ Tasks and progress are in the [P0–P1 implementation plan](../docs/superpowers/
 | --- | --- |
 | `packages/rules` | The rules engine: package schema, rules language, dice and character resolution. Pure; no I/O. |
 | `apps/server` | The HTTP server: platform, command kernel, identity and request budgets. |
-| `tools/` | Repository checks, such as line budgets. |
+| `tools/` | Repository checks, such as line budgets, and the browser baseline script (`tools/baseline/`). |
 
 ## Work locally
 

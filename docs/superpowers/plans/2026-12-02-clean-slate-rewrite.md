@@ -61,8 +61,10 @@ PostgreSQL 16, production web build (`vite build`, `vite preview`), the seeded
 reference d20 system, Playwright Chromium. "Throttled phone" means a 360 × 640
 viewport, 150 ms latency, 1.6 Mbit/s download and a 4× CPU slowdown. One user on
 one machine, so a real deployment adds network time. Server percentiles come
-from the CI load tests recorded in `docs/acceptance/`. P0 turns this into a
-repeatable script, so the new app is measured the same way.
+from the CI load tests recorded in `docs/acceptance/`. The browser numbers are
+now measured by `next/tools/baseline/measure.ts`, which reproduced them on
+2026-12-28 ([record](../../acceptance/rewrite-baseline-2026-12-28.md)), so the
+new app is measured the same way.
 
 ### 2.1 Faster
 

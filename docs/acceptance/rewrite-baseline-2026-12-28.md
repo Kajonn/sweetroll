@@ -33,9 +33,10 @@ by the service worker's caches. The hand method was not recorded. The script's
 number is the baseline from now on, and the rewrite is measured with the same
 script.
 
-The eighth API call is `GET /dev/signin/codes`: the production build still
-asks for the dev sign-in codes on every load, although it does not show the
-dev sign-in panel.
+The eighth API call is `GET /dev/signin/codes`. The production build asks it on
+every load to find out whether the acceptance-only test sign-in is enabled
+(design, "Railway deployment configuration"), so it counts against the target
+of two calls unless the rewrite folds that answer into the session read.
 
 The server percentiles of Section 2.1 come from the CI load tests, and the
 200-table measurement belongs to P5; neither is part of this script.

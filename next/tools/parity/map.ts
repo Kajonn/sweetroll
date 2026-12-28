@@ -333,6 +333,6 @@ export const BROWSER_TESTS: Readonly<Record<string, Mapped>> = {
 /** What building the inventory found in the current app. */
 export const FINDINGS: readonly string[] = [
   "`public-api-v1.json` lists none of the twelve extension and composition routes of `/api/v1`: `scripts/generate-system-contracts.ts` builds the public API without its extensions module. They are listed above as undocumented.",
-  "The production web build asks `GET /dev/signin/codes` on every load, although it never shows the development sign-in panel (`docs/acceptance/rewrite-baseline-2026-12-28.md`).",
+  "The production web build asks `GET /dev/signin/codes` on every load to detect the acceptance-only test sign-in; it is one of the eight calls of a sheet open (`docs/acceptance/rewrite-baseline-2026-12-28.md`).",
   "Fifteen browser operations have no `/api/v1` route. Under decision W3 the rewrite serves them under `/api/v1`; identity already does (`/session`), the rest are marked “to add”.",
 ];

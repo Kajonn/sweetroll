@@ -44,7 +44,7 @@ const LEGACY_CODES: Record<Role, string> = { player: "code-test-a", gm: "code-te
  */
 export const legacyTarget: Target = {
   name: "legacy",
-  // The production build still asks `/dev/signin/codes` on every load.
+  // The production build asks `/dev/signin/codes` on every load to detect test sign-in.
   serverPaths: ["/api/", "/dev/"],
   async signIn(context, baseUrl, role) {
     await postJson(context.request, baseUrl, "/dev/signin", {

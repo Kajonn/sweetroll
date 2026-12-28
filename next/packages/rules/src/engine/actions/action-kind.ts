@@ -9,9 +9,6 @@ import type {
 } from "../runtime-types.ts";
 import type { PendingRoll } from "./roll.ts";
 
-/** A definition an action names, and where in the action it is named. */
-export type ActionReference = { kind: "expression" | "deck" | "resource"; id: string; path: string };
-
 /** What a character's action request supplies besides the action itself. */
 export type ActionRun = {
   packageValue: SystemPackageV1;
@@ -39,12 +36,11 @@ export type ActionDeckView = { deckId: string; label: string; count?: number };
 
 /**
  * What the rules do with the entity actions of one kind. The action schema
- * stays in `package/schema/actions.ts`; `registry.ts` must list a behaviour
- * for every kind that schema allows.
+ * stays in `package/schema/actions.ts` and what an action names in
+ * `package/action-references.ts`; `registry.ts` must list a behaviour for
+ * every kind that schema allows.
  */
 export type ActionBehaviour<A> = {
-  /** Expressions, decks and resources the action names, for publication checks. */
-  references(action: A): ActionReference[];
   /** Values the player supplies when running the action. */
   inputs(action: A): ActionInputV1[];
   /** The deck a sheet shows with the action, if any. */

@@ -7,39 +7,11 @@ import {
   type SystemPackageV1,
 } from "../../package/schema/index.ts";
 import { validDocument } from "../../package/schema/test-values.ts";
+import { batch, bump, draw, roll, shuffle } from "../../package/test-actions.ts";
 import type { RuntimeStateV1 } from "../runtime-types.ts";
 import { initializeState } from "../state.ts";
 import type { ActionRun } from "./action-kind.ts";
-import { actionDeckId, actionKind, actionResourceIds } from "./registry.ts";
-
-const roll: ActionV1 = {
-  kind: "roll",
-  id: "check",
-  label: "Check",
-  expressionId: "check_expr",
-  inputs: [{ id: "bonus", label: "Bonus", valueType: "integer", required: false, default: 0 }],
-  outputTemplate: "{total}",
-  outcomes: [{ expressionId: "outcome_expr" } as never],
-  details: [{ expressionId: "detail_expr" } as never],
-};
-const bump: ActionV1 = {
-  kind: "resourceBump",
-  id: "hurt",
-  label: "Hurt",
-  resourceId: "health",
-  operation: { kind: "delta", amount: -2 },
-};
-const batch: ActionV1 = {
-  kind: "resourceBatch",
-  id: "rest",
-  label: "Rest",
-  steps: [
-    { resourceId: "health", operation: { kind: "delta", amount: 100 } },
-    { resourceId: "health", operation: { kind: "delta", amount: -1 } },
-  ],
-};
-const draw: ActionV1 = { kind: "draw", id: "draw_card", label: "Draw", deckId: "tarot", count: 2 };
-const shuffle: ActionV1 = { kind: "shuffle", id: "shuffle_cards", label: "Shuffle", deckId: "lost" };
+import { actionKind } from "./registry.ts";
 
 const packageWithDeck = { decks: [{ id: "tarot", label: "Tarot" }] } as unknown as SystemPackageV1;
 
@@ -70,28 +42,6 @@ describe("action kind registry", () => {
     for (const action of [roll, bump, batch, draw, shuffle]) {
       expect(typeof actionKind(action).execute).toBe("function");
     }
-  });
-
-  it("names every expression, resource and deck with its path in the action", () => {
-    expect(actionKind(roll).references(roll)).toEqual([
-      { kind: "expression", id: "check_expr", path: "/expressionId" },
-      { kind: "expression", id: "outcome_expr", path: "/outcomes/0/expressionId" },
-      { kind: "expression", id: "detail_expr", path: "/details/0/expressionId" },
-    ]);
-    expect(
-      actionKind(batch)
-        .references(batch)
-        .map((reference) => reference.path),
-    ).toEqual(["/steps/0/resourceId", "/steps/1/resourceId"]);
-    expect(actionKind(draw).references(draw)).toEqual([{ kind: "deck", id: "tarot", path: "/deckId" }]);
-  });
-
-  it("derives the changed resources and the deck from the references", () => {
-    expect(actionResourceIds(bump)).toEqual(["health"]);
-    expect(actionResourceIds(batch)).toEqual(["health", "health"]);
-    expect(actionResourceIds(roll)).toEqual([]);
-    expect(actionDeckId(shuffle)).toBe("lost");
-    expect(actionDeckId(bump)).toBeNull();
   });
 
   it("shows sheet inputs for rolls only and a deck for deck actions only", () => {

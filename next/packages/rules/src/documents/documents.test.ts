@@ -222,11 +222,27 @@ describe("result documents", () => {
     expect(total.results).toBeGreaterThan(total.rolls + 2 * fixtures.length);
   });
 
-  it("reject documents of another version or with unknown properties", () => {
+  it("reject documents without their version, of another version or with unknown properties", () => {
     const state = { schemaVersion: "1.0", values: { might: 3 }, entries: {} };
     expect(Value.Check(CharacterStateV1Schema, state)).toBe(true);
     expect(Value.Check(CharacterStateV1Schema, { ...state, schemaVersion: "2.0" })).toBe(false);
     expect(Value.Check(CharacterStateV1Schema, { ...state, revision: 1 })).toBe(false);
     expect(Value.Check(CharacterStateV1Schema, { ...state, values: { might: { current: 1 } } })).toBe(false);
+
+    const roll = {
+      schemaVersion: "1.0",
+      actionId: "check",
+      expression: "d20",
+      dice: [],
+      bindings: [],
+      total: 3,
+      output: "3",
+      audience: "owner_only",
+      breakdown: { version: "1.0", rootId: "root", groups: [], terms: [] },
+    };
+    const { schemaVersion: _version, ...unversioned } = roll;
+    expect(Value.Check(RollResultV1Schema, roll)).toBe(true);
+    expect(Value.Check(RollResultV1Schema, unversioned)).toBe(false);
+    expect(Value.Check(RollResultV1Schema, { ...roll, schemaVersion: "2.0" })).toBe(false);
   });
 });

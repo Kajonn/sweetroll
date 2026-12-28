@@ -25,7 +25,6 @@ function refuseRollContext(id: string, run: ActionRun): RuntimeResult<never> | u
 
 /** Changes one resource by an amount, or resets it; leaving its bounds is an error. */
 export const resourceBumpAction: ActionBehaviour<ResourceBumpActionV1> = {
-  references: (action) => [{ kind: "resource", id: action.resourceId, path: "/resourceId" }],
   inputs: () => [],
   deckView: () => undefined,
   execute(action, run): RuntimeResult<ActionEffect> {
@@ -51,12 +50,6 @@ export const resourceBumpAction: ActionBehaviour<ResourceBumpActionV1> = {
  * one command, such as a long rest. Amounts stop at the resource's bounds.
  */
 export const resourceBatchAction: ActionBehaviour<ResourceBatchActionV1> = {
-  references: (action) =>
-    action.steps.map((step, index) => ({
-      kind: "resource",
-      id: step.resourceId,
-      path: `/steps/${index}/resourceId`,
-    })),
   inputs: () => [],
   deckView: () => undefined,
   execute(action, run): RuntimeResult<ActionEffect> {

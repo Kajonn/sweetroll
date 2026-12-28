@@ -4,7 +4,11 @@ import { drawAction, shuffleAction } from "./deck-actions.ts";
 import { resourceBatchAction, resourceBumpAction } from "./resources.ts";
 import { rollAction } from "./roll.ts";
 
-/** The behaviour of every entity action kind. A kind the action schema allows but this lacks fails to compile. */
+/**
+ * The behaviour of every entity action kind. A kind the action schema allows
+ * but this lacks fails to compile. What each kind names lives with the schema,
+ * in `package/action-references.ts`.
+ */
 const ACTION_KINDS = {
   roll: rollAction,
   resourceBump: resourceBumpAction,
@@ -15,20 +19,4 @@ const ACTION_KINDS = {
 
 export function actionKind<A extends ActionV1>(action: A): ActionBehaviour<A> {
   return ACTION_KINDS[action.kind] as unknown as ActionBehaviour<A>;
-}
-
-/** Resources of the acting entity the action changes. */
-export function actionResourceIds(action: ActionV1): string[] {
-  return actionKind(action)
-    .references(action)
-    .flatMap((reference) => (reference.kind === "resource" ? [reference.id] : []));
-}
-
-/** The deck the action draws from or shuffles; null for every other action. */
-export function actionDeckId(action: ActionV1): string | null {
-  return (
-    actionKind(action)
-      .references(action)
-      .find((reference) => reference.kind === "deck")?.id ?? null
-  );
 }

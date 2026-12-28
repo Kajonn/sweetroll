@@ -58,16 +58,19 @@ list in `functions/registry.ts`; the expression schema, tokenizer, parser and
 evaluator read that list.
 
 An entity action kind, such as a roll or a deck draw, has its behaviour in one
-module under `packages/rules/src/engine/actions/`: the expressions, resources and
-decks it names (publication checks read these), the inputs and deck a sheet
+module under `packages/rules/src/engine/actions/`: the inputs and deck a sheet
 shows, and what running it changes. Its schema stays with the other action
-schemas in `package/schema/actions.ts`; `actions/registry.ts` fails to compile
-until it lists a behaviour for every kind that schema allows.
+schemas in `package/schema/actions.ts`, and the expressions, resources and decks
+it names (publication checks read these) in `package/action-references.ts`.
+`actions/registry.ts` and the references table fail to compile until they cover
+every kind the action schema allows.
 
 The rules produce three versioned documents, with TypeBox schemas in
 `packages/rules/src/documents/` (entry point `@sweetroll/rules/documents`):
 `CharacterStateV1` (what is stored for a character), `RollResultV1` (what a
 roll, push or draw leaves behind) and `CharacterViewV1` (what a sheet shows).
+The stored documents carry `schemaVersion: "1.0"`; the view carries
+`projectionVersion: "1.0"`.
 The runtime types are derived from these schemas, so a change to a document's
 shape is a change to its schema. `documents/documents.test.ts` checks every
 result of every package fixture against them.

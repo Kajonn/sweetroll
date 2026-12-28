@@ -198,6 +198,7 @@ export function resolveGrantedAction(request: GrantedActionRequest): RuntimeResu
       state: request.state,
       changedDefinitionIds: [],
       roll: {
+        schemaVersion: "1.0",
         ...rollContextReferences(request.campaignRoll),
         actionId: action.id,
         expression: evaluated.roll.expression,

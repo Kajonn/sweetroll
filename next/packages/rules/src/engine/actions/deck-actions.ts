@@ -10,7 +10,6 @@ import { refuseInputs, type ActionBehaviour, type ActionEffect, type ActionRun }
  */
 function deckAction<A extends DrawActionV1 | ShuffleActionV1>(): ActionBehaviour<A> {
   return {
-    references: (action) => [{ kind: "deck", id: action.deckId, path: "/deckId" }],
     inputs: () => [],
     deckView: (action, packageValue) => ({
       deckId: action.deckId,

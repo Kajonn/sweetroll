@@ -270,6 +270,7 @@ export function resolveCharacter(
     });
     pushContext = makePushContext(packageValue, entity.id, pendingRoll.action, outputValues);
     roll = {
+      schemaVersion: "1.0",
       ...rollContextReferences(pendingRoll.campaignRoll),
       actionId: pendingRoll.actionId,
       expression: evaluated.roll.expression,

@@ -54,10 +54,11 @@ export type RollDetail = Static<typeof RollDetailResultSchema>;
 /**
  * Design 6.4: the result of a roll action, a push or a deck draw. Rolls never
  * change the character; this document is all a roll leaves behind. The dice
- * breakdown and the push record carry their own `version`.
+ * breakdown and the push record inside it carry their own `version`.
  */
 export const RollResultV1Schema = Type.Object(
   {
+    schemaVersion: Type.Literal("1.0"),
     /** The campaign character a targeted roll was made against. */
     targetCharacterId: Type.Optional(Id),
     /** The roll an opposed roll answers. */

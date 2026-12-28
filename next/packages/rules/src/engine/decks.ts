@@ -93,6 +93,7 @@ export function resolveDeckAction(input: {
     value: {
       deck: { ...current, remaining },
       roll: {
+        schemaVersion: "1.0",
         actionId: action.id,
         expression: `draw(${deck.id}, ${action.count})`,
         dice: [],

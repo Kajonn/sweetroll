@@ -1,7 +1,7 @@
 import type { RollActionV1 } from "../../package/schema/index.ts";
 import { decodeActionInputs } from "./inputs.ts";
 import type { CampaignRollContext, DefinitionId, RuntimeScalar } from "../runtime-types.ts";
-import type { ActionBehaviour, ActionReference } from "./action-kind.ts";
+import type { ActionBehaviour } from "./action-kind.ts";
 
 /** A roll whose inputs are decoded; it is evaluated once the character is observed. */
 export type PendingRoll = {
@@ -14,28 +14,7 @@ export type PendingRoll = {
   campaignRoll?: CampaignRollContext;
 };
 
-/** The expressions a roll action names: its formula, then its outcomes and details. */
-export function rollReferences(action: {
-  expressionId: string;
-  outcomes?: { expressionId: string }[];
-  details?: { expressionId: string }[];
-}): ActionReference[] {
-  return [
-    { kind: "expression", id: action.expressionId, path: "/expressionId" },
-    ...(["outcomes", "details"] as const).flatMap((list) =>
-      (action[list] ?? []).map(
-        (entry, index): ActionReference => ({
-          kind: "expression",
-          id: entry.expressionId,
-          path: `/${list}/${index}/expressionId`,
-        }),
-      ),
-    ),
-  ];
-}
-
 export const rollAction: ActionBehaviour<RollActionV1> = {
-  references: rollReferences,
   inputs: (action) => action.inputs,
   deckView: () => undefined,
   execute(action, run) {

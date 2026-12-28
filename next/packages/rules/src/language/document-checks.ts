@@ -6,7 +6,7 @@ import type { CompileResult, CompiledExpressionBody } from "./compile.ts";
 import { dataObservationCost } from "./data.ts";
 import { computedAggregateCost } from "./slots.ts";
 import type { ExpressionCompileEnv } from "./typecheck.ts";
-import { actionResourceIds } from "../engine/actions/registry.ts";
+import { actionResourceIds } from "../package/action-references.ts";
 
 // Checks of a system document that do not compile expressions: datasets,
 // choice defaults, presets and sheet references before compiling, and

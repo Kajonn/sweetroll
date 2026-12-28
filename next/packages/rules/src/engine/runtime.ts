@@ -27,7 +27,7 @@ import type {
   SystemRuntime,
   VersionId,
 } from "./runtime-types.ts";
-import { actionDeckId } from "./actions/registry.ts";
+import { actionDeckId } from "../package/action-references.ts";
 import { resolveCharacter } from "./resolve-character.ts";
 
 export function createSystemRuntime(input: {

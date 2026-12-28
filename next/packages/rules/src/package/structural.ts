@@ -5,7 +5,7 @@ import { PACKAGE_LIMITS } from "./limits.ts";
 import type { PackageDiagnostic } from "./diagnostics.ts";
 import type { SystemDocumentV1, SystemPackageV1 } from "./schema/index.ts";
 import { validateBudgets } from "./budgets.ts";
-import { actionKind } from "../engine/actions/registry.ts";
+import { actionReferences } from "./action-references.ts";
 
 type StructuralValue = SystemDocumentV1 | SystemPackageV1;
 
@@ -297,7 +297,7 @@ function validateStructure(value: StructuralValue, prefix: string, extension: bo
 
   const referenced = { expression: expressionIds, deck: deckIds, resource: resourceIds };
   value.actions.forEach((action, actionIndex) => {
-    for (const reference of actionKind(action).references(action)) {
+    for (const reference of actionReferences(action)) {
       missing(referenced[reference.kind].has(reference.id), `/actions/${actionIndex}${reference.path}`);
     }
   });

@@ -92,7 +92,7 @@ function evalNode(node: ExpressionAstV1, ctx: Ctx): BindingValue | undefined {
       value,
       ...(node.kind === "pool" && {
         groupId: groupId(node, ctx),
-        ...(node.reducer?.kind === "countSymbol" && { symbol: node.reducer.symbol }),
+        ...(node.reducer && "symbol" in node.reducer && { symbol: node.reducer.symbol }),
         ...(node.source.kind === "rolled" && { reused: true as const }),
       }),
     });

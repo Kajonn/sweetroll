@@ -18,7 +18,7 @@ describe("tokenizer", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.tokens).toEqual([
-      { kind: "dice", count: 4, sides: 6, keep: { mode: "highest", count: 3 }, start: 0 },
+      { kind: "dice", count: 4, sides: 6, keep: { reducer: "keepHighest", count: 3 }, start: 0 },
     ]);
   });
 

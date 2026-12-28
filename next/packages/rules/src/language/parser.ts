@@ -1,6 +1,7 @@
 import type { ExpressionAstV1 } from "../package/schema/index.ts";
 import type { PoolAst } from "../package/schema/expression.ts";
 import { children } from "./ast.ts";
+import { isPoolReducerFunction, poolReducerForFunction } from "./pool-reducers/registry.ts";
 import { tokenize, type Token, type FunctionName } from "./tokenizer.ts";
 import { expressionFunction } from "./functions/registry.ts";
 import type { RulesDiagnostic } from "./diagnostic.ts";
@@ -19,12 +20,6 @@ export function depthOf(ast: ExpressionAstV1): number {
 
 function literal(value: number): ExpressionAstV1 {
   return { kind: "numberLiteral", value };
-}
-
-const reducers = ["keepHighest", "keepLowest", "countAtLeast", "countAtMost", "countEqual"] as const;
-type ReducerName = (typeof reducers)[number];
-function isReducer(name: string): name is ReducerName {
-  return reducers.some((reducer) => reducer === name);
 }
 
 class Parser {
@@ -171,11 +166,7 @@ class Parser {
           source: { kind: "dice", count: literal(t.count), sides: literal(t.sides) },
           modifiers: [],
         };
-        if (t.keep)
-          pool.reducer = {
-            kind: t.keep.mode === "highest" ? "keepHighest" : "keepLowest",
-            amount: literal(t.keep.count),
-          };
+        if (t.keep) pool.reducer = { kind: t.keep.reducer, amount: literal(t.keep.count) };
         return pool;
       }
       case "lparen": {
@@ -271,23 +262,20 @@ class Parser {
       );
       return undefined;
     }
-    if (name === "countSymbol") {
-      if (args.length === 2 && first?.kind === "pool" && !first.reducer && second?.kind === "stringLiteral") {
-        return { ...first, reducer: { kind: "countSymbol", symbol: second.value } };
+    if (isPoolReducerFunction(name)) {
+      const reducer = poolReducerForFunction(name);
+      const pool = args.length === 2 && first?.kind === "pool" && !first.reducer ? first : undefined;
+      if (reducer.argument === "symbol") {
+        if (pool && second?.kind === "stringLiteral") {
+          return { ...pool, reducer: { kind: reducer.kind, symbol: second.value } };
+        }
+        this.fail(
+          `${name} expects a direct dice expression or rolled group and a quoted symbol ID`,
+          "invalid_expression",
+        );
+        return undefined;
       }
-      this.fail(
-        "countSymbol expects a direct dice expression or rolled group and a quoted symbol ID",
-        "invalid_expression",
-      );
-      return undefined;
-    }
-    if (name === "countSuccesses" || isReducer(name)) {
-      if (args.length === 2 && first?.kind === "pool" && !first.reducer) {
-        return {
-          ...first,
-          reducer: { kind: name === "countSuccesses" ? "countAtLeast" : name, amount: second! },
-        };
-      }
+      if (pool) return { ...pool, reducer: { kind: reducer.kind, amount: second! } };
       this.fail(
         `${name} expects a direct dice expression or rolled group and a numeric argument`,
         "invalid_expression",

@@ -1,5 +1,6 @@
 import type { ExpressionAstV1 } from "../package/schema/index.ts";
 import { expressionFunction } from "./functions/registry.ts";
+import { poolReducer } from "./pool-reducers/registry.ts";
 
 const PREC: Record<string, number> = {
   "||": 1,
@@ -67,7 +68,8 @@ function renderNode(ast: ExpressionAstV1): string {
     case "pool": {
       const { source, reducer, modifiers, group } = ast;
       let expression: string;
-      const keep = reducer?.kind === "keepHighest" || reducer?.kind === "keepLowest";
+      const definition = reducer === undefined ? undefined : poolReducer(reducer.kind);
+      const suffix = definition?.argument === "amount" ? definition.shorthand : undefined;
       const shorthand =
         source.kind === "dice" &&
         source.count.kind === "numberLiteral" &&
@@ -76,7 +78,9 @@ function renderNode(ast: ExpressionAstV1): string {
         source.sides.kind === "numberLiteral" &&
         Number.isInteger(source.sides.value) &&
         source.sides.value > 0 &&
-        keep &&
+        suffix !== undefined &&
+        reducer !== undefined &&
+        "amount" in reducer &&
         reducer.amount.kind === "numberLiteral" &&
         Number.isInteger(reducer.amount.value) &&
         reducer.amount.value > 0 &&
@@ -85,7 +89,7 @@ function renderNode(ast: ExpressionAstV1): string {
       else if (source.kind === "custom")
         expression = `dice(${renderNode(source.count)}, ${JSON.stringify(source.dieId)})`;
       else if (shorthand) {
-        expression = `${renderNode(source.count)}d${renderNode(source.sides)}${reducer.kind === "keepHighest" ? "kh" : "kl"}${renderNode(reducer.amount)}`;
+        expression = `${renderNode(source.count)}d${renderNode(source.sides)}${suffix}${renderNode(reducer.amount)}`;
       } else if (
         source.count.kind === "numberLiteral" &&
         source.count.value === 1 &&
@@ -102,11 +106,9 @@ function renderNode(ast: ExpressionAstV1): string {
       }
       if (group)
         expression = `group(${JSON.stringify(group.id)}, ${JSON.stringify(group.label)}, ${expression})`;
-      if (reducer?.kind === "countSymbol") {
-        expression = `countSymbol(${expression}, ${JSON.stringify(reducer.symbol)})`;
-      } else if (reducer && !shorthand) {
-        const name = reducer.kind === "countAtLeast" ? "countSuccesses" : reducer.kind;
-        expression = `${name}(${expression}, ${renderNode(reducer.amount)})`;
+      if (reducer !== undefined && definition !== undefined && !shorthand) {
+        const argument = "symbol" in reducer ? JSON.stringify(reducer.symbol) : renderNode(reducer.amount);
+        expression = `${definition.functionNames[0]}(${expression}, ${argument})`;
       }
       return expression;
     }

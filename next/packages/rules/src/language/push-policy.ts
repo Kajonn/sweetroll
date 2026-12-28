@@ -5,6 +5,7 @@ import type { RulesDiagnostic } from "./diagnostic.ts";
 import { children } from "./ast.ts";
 import { containsDice } from "./groups.ts";
 import type { PoolAst } from "../package/schema/expression.ts";
+import { poolReducer } from "./pool-reducers/registry.ts";
 
 export function matchesPoolModifiers(
   allowed: readonly string[] = [],
@@ -18,8 +19,7 @@ function affine(n: ExpressionAstV1, scale = 1): boolean {
   if (n.kind === "pool") {
     return (
       n.source.kind === "dice" &&
-      n.reducer?.kind !== "keepHighest" &&
-      n.reducer?.kind !== "keepLowest" &&
+      (n.reducer === undefined || poolReducer(n.reducer.kind).additive) &&
       !children(n).some(containsDice)
     );
   }

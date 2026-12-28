@@ -1,7 +1,9 @@
 import type { CustomDie } from "../package/schema/dice.ts";
 import type { PoolAst } from "../package/schema/expression.ts";
-import type { DieResult, RollBreakdown } from "./result.ts";
+import type { DieResult } from "./result.ts";
 import { budgetExceeded, fail, integer, type Ctx } from "./evaluate-context.ts";
+import { poolReducer } from "./pool-reducers/registry.ts";
+import type { PoolReducer } from "./pool-reducers/reducer.ts";
 
 // Dice pools: drawing dice, rerolls and explosions, and reducing a pool to a
 // number (sum, keep, count successes or symbols).
@@ -74,62 +76,37 @@ function drawChains(
   return chains;
 }
 
+/** Applies the pool's reducer to its die chains; a pool without one sums them. */
 function reducePool(
   chains: DieResult[][],
-  operation: RollBreakdown["groups"][number]["operation"],
+  reducer: PoolReducer | undefined,
   amount: number | string,
   record: boolean,
 ): number {
-  if (typeof amount === "string") {
-    return chains.flat().reduce((sum, die) => {
-      const symbols = die.symbols;
-      return sum + (symbols && Object.hasOwn(symbols, amount) ? symbols[amount]! : 0);
-    }, 0);
-  }
-  const values = chains.map((chain) => ({ chain, total: chain.reduce((sum, die) => sum + die.value, 0) }));
-  if (operation === "sum") return values.reduce((sum, value) => sum + value.total, 0);
-  if (operation === "keepHighest" || operation === "keepLowest") {
-    values.sort((a, b) => (operation === "keepHighest" ? b.total - a.total : a.total - b.total));
-    if (record) for (const { chain } of values.slice(amount)) for (const die of chain) die.kept = false;
-    return values.slice(0, amount).reduce((sum, value) => sum + value.total, 0);
-  }
-  let successes = 0;
-  for (const { chain, total } of values) {
-    const success =
-      operation === "countAtLeast"
-        ? total >= amount
-        : operation === "countAtMost"
-          ? total <= amount
-          : total === amount;
-    if (success) successes++;
-    if (record) for (const die of chain) die.success = success;
-  }
-  return successes;
+  if (reducer?.argument === "symbol") return reducer.reduce(chains.flat(), String(amount));
+  const totals = chains.map((chain) => ({ chain, total: chain.reduce((sum, die) => sum + die.value, 0) }));
+  if (reducer === undefined) return totals.reduce((sum, value) => sum + value.total, 0);
+  return reducer.reduce(totals, Number(amount), record);
 }
 
 export function evalPool(node: PoolAst, ctx: Ctx): number | undefined {
   const { source, reducer } = node;
   const id = groupId(node, ctx);
   const operation = reducer?.kind ?? "sum";
-  const keep = operation === "keepHighest" || operation === "keepLowest";
-  const readAmount = () =>
-    reducer?.kind === "countSymbol"
-      ? reducer.symbol
-      : reducer
-        ? integer(
-            reducer.amount,
-            ctx,
-            keep ? "keep count" : "success threshold",
-            keep ? 0 : -Number.MAX_SAFE_INTEGER,
-            keep ? ctx.limits.dicePerRoll : undefined,
-          )
-        : 0;
+  const definition = reducer === undefined ? undefined : poolReducer(reducer.kind);
+  const readAmount = (): number | string | undefined => {
+    if (reducer === undefined) return 0;
+    if ("symbol" in reducer) return reducer.symbol;
+    if (definition?.argument !== "amount") return undefined;
+    const { label, min, max } = definition.amount;
+    return integer(reducer.amount, ctx, label, min, max?.(ctx.limits));
+  };
   if (source.kind === "rolled") {
     const prior = ctx.pools.get(id);
     if (!prior) return fail(ctx, `group '${id}' has not been rolled`);
     if (!reducer) return prior.total;
     const amount = readAmount();
-    return amount === undefined ? undefined : reducePool(prior.chains, operation, amount, false);
+    return amount === undefined ? undefined : reducePool(prior.chains, definition, amount, false);
   }
 
   const count = integer(source.count, ctx, "dice count", 0);
@@ -173,7 +150,7 @@ export function evalPool(node: PoolAst, ctx: Ctx): number | undefined {
   const first = ctx.dice.length;
   const chains = drawChains(ctx, id, count, { sides, custom }, reroll, explode);
   if (!chains) return undefined;
-  const total = reducePool(chains, operation, amount, true);
+  const total = reducePool(chains, definition, amount, true);
   if (node.group) ctx.pools.set(id, { total, chains });
   ctx.breakdown?.groups.push({
     id,
@@ -186,7 +163,7 @@ export function evalPool(node: PoolAst, ctx: Ctx): number | undefined {
     diceIds: ctx.dice.slice(first).map((die) => die.id!),
     ...(typeof amount === "string"
       ? { symbol: amount }
-      : reducer && (keep ? { keepCount: amount } : { threshold: amount })),
+      : definition?.argument === "amount" && { [definition.parameter]: amount }),
     ...(node.modifiers.length > 0 && { modifiers: node.modifiers.map((modifier) => modifier.kind) }),
   });
   return total;

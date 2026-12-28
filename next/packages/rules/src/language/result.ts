@@ -1,7 +1,12 @@
-import { Type, type Static } from "@sinclair/typebox";
+import { Type, type Static, type TLiteral } from "@sinclair/typebox";
 import { ScalarValueSchema, DefinitionIdSchema } from "../package/schema/common.ts";
 import { FaceLabelSchema, FaceSymbolsSchema } from "../package/schema/dice.ts";
 import { PACKAGE_LIMITS } from "../package/limits.ts";
+import { AMOUNT_REDUCER_KINDS, SYMBOL_REDUCER_KINDS } from "./pool-reducers/registry.ts";
+
+const POOL_REDUCER_KINDS = [...AMOUNT_REDUCER_KINDS, ...SYMBOL_REDUCER_KINDS] as const;
+type Literals<T extends readonly string[]> = { -readonly [K in keyof T]: TLiteral<T[K] & string> };
+type ReducerLiterals = Literals<typeof POOL_REDUCER_KINDS>;
 
 export const BindingValueSchema = Type.Union([
   ScalarValueSchema,
@@ -76,14 +81,12 @@ export const RollBreakdownSchema = Type.Object(
           }),
           dieId: Type.Optional(DefinitionIdSchema),
           symbol: Type.Optional(DefinitionIdSchema),
+          // `sum` for a pool without a reducer, then the reducer kinds in name order.
           operation: Type.Union([
             Type.Literal("sum"),
-            Type.Literal("countAtLeast"),
-            Type.Literal("countAtMost"),
-            Type.Literal("countEqual"),
-            Type.Literal("countSymbol"),
-            Type.Literal("keepHighest"),
-            Type.Literal("keepLowest"),
+            ...(POOL_REDUCER_KINDS.toSorted().map((kind) =>
+              Type.Literal(kind),
+            ) as unknown as ReducerLiterals),
           ]),
           threshold: Type.Optional(Type.Integer()),
           keepCount: Type.Optional(Type.Integer({ minimum: 0, maximum: PACKAGE_LIMITS.dicePerRoll })),

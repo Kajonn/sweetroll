@@ -16,7 +16,7 @@ export function children(node: ExpressionAstV1): ExpressionAstV1[] {
       return [
         ...source,
         ...faces,
-        ...(node.reducer && node.reducer.kind !== "countSymbol" ? [node.reducer.amount] : []),
+        ...(node.reducer && "amount" in node.reducer ? [node.reducer.amount] : []),
       ];
     }
     default:

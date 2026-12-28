@@ -1,12 +1,17 @@
-import { Type, type Static, type TLiteral } from "@sinclair/typebox";
+import { Type, type Static, type TLiteral, type TObject } from "@sinclair/typebox";
 
 import { EXPRESSION_FUNCTION_NAMES } from "../../language/functions/registry.ts";
+import { AMOUNT_REDUCER_KINDS, SYMBOL_REDUCER_KINDS } from "../../language/pool-reducers/registry.ts";
 
 import { PACKAGE_LIMITS } from "../limits.ts";
 import { DefinitionIdSchema, ScalarValueSchema, ValueTypeSchema } from "./common.ts";
 
 type Literals<T extends readonly string[]> = { -readonly [K in keyof T]: TLiteral<T[K] & string> };
 type FunctionLiterals = Literals<typeof EXPRESSION_FUNCTION_NAMES>;
+type AmountLiterals = Literals<typeof AMOUNT_REDUCER_KINDS>;
+type SymbolObjects<T extends readonly string[]> = {
+  -readonly [K in keyof T]: TObject<{ kind: TLiteral<T[K] & string>; symbol: typeof DefinitionIdSchema }>;
+};
 
 export const ExpressionAstV1Schema = Type.Recursive(
   (ExpressionAstV1) =>
@@ -131,28 +136,22 @@ export const ExpressionAstV1Schema = Type.Recursive(
             ]),
             { maxItems: 2 },
           ),
+          // The reducers of `language/pool-reducers/registry.ts`, in its order.
           reducer: Type.Optional(
             Type.Union([
               Type.Object(
                 {
-                  kind: Type.Union([
-                    Type.Literal("keepHighest"),
-                    Type.Literal("keepLowest"),
-                    Type.Literal("countAtLeast"),
-                    Type.Literal("countAtMost"),
-                    Type.Literal("countEqual"),
-                  ]),
+                  kind: Type.Union(AMOUNT_REDUCER_KINDS.map((kind) => Type.Literal(kind)) as AmountLiterals),
                   amount: ExpressionAstV1,
                 },
                 { additionalProperties: false },
               ),
-              Type.Object(
-                {
-                  kind: Type.Literal("countSymbol"),
-                  symbol: DefinitionIdSchema,
-                },
-                { additionalProperties: false },
-              ),
+              ...(SYMBOL_REDUCER_KINDS.map((kind) =>
+                Type.Object(
+                  { kind: Type.Literal(kind), symbol: DefinitionIdSchema },
+                  { additionalProperties: false },
+                ),
+              ) as SymbolObjects<typeof SYMBOL_REDUCER_KINDS>),
             ]),
           ),
         },

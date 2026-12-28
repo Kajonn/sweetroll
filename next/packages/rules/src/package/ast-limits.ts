@@ -3,6 +3,7 @@ import { children } from "../language/ast.ts";
 import { PACKAGE_LIMITS } from "./limits.ts";
 import type { PackageDiagnostic } from "./diagnostics.ts";
 import type { ExpressionAstV1 } from "./schema/index.ts";
+import { AMOUNT_REDUCER_KINDS, SYMBOL_REDUCER_KINDS } from "../language/pool-reducers/registry.ts";
 
 // Expression AST limits. The preflight runs on untrusted input before schema
 // validation, so it checks node shapes itself and gives up quietly on anything
@@ -167,15 +168,12 @@ function isLocallyValidAstNode(node: Record<string, unknown>): boolean {
         return false;
       if (node.reducer === undefined) return true;
       if (!isObject(node.reducer)) return false;
-      if (node.reducer.kind === "countSymbol") {
+      if ((SYMBOL_REDUCER_KINDS as readonly unknown[]).includes(node.reducer.kind)) {
         return hasOnlyKeys(node.reducer, ["kind", "symbol"]) && typeof node.reducer.symbol === "string";
       }
       return (
         hasOnlyKeys(node.reducer, ["kind", "amount"]) &&
-        typeof node.reducer.kind === "string" &&
-        ["keepHighest", "keepLowest", "countAtLeast", "countAtMost", "countEqual"].includes(
-          node.reducer.kind,
-        ) &&
+        (AMOUNT_REDUCER_KINDS as readonly unknown[]).includes(node.reducer.kind) &&
         isObject(node.reducer.amount)
       );
     }

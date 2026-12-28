@@ -57,6 +57,16 @@ checked, how it evaluates and what a roll breakdown records for it. Add it to th
 list in `functions/registry.ts`; the expression schema, tokenizer, parser and
 evaluator read that list.
 
+A dice pool reducer, such as `keepHighest` or `countSymbol`, lives in one module
+under `packages/rules/src/language/pool-reducers/`: the grammar names that build
+it (and a shorthand suffix such as `kh`), the argument it reads, how it reduces
+the dice and marks them, where the dice breakdown records its amount, and whether
+a push may vary it. Add it to the list in `pool-reducers/registry.ts`; the
+expression and breakdown schemas, tokenizer, parser, renderer, evaluator and push
+checks read that list. Pool sources (numeric dice, custom dice, a rolled group)
+and the explode and reroll-once modifiers share the dice-drawing code in
+`language/evaluate-pool.ts` and are not a registry.
+
 An entity action kind, such as a roll or a deck draw, has its behaviour in one
 module under `packages/rules/src/engine/actions/`: the inputs and deck a sheet
 shows, and what running it changes. Its schema stays with the other action

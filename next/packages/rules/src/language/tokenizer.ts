@@ -1,22 +1,18 @@
 import type { RulesDiagnostic } from "./diagnostic.ts";
 import { EXPRESSION_FUNCTION_NAMES, type ExpressionFunctionName } from "./functions/registry.ts";
+import {
+  AMOUNT_REDUCERS,
+  POOL_REDUCER_FUNCTION_NAMES,
+  type AmountReducerKind,
+  type PoolReducerFunctionName,
+} from "./pool-reducers/registry.ts";
 
-// Dice functions build pool nodes; the others are expression functions.
-const POOL_FUNCTION_NAMES = [
-  "dice",
-  "countSuccesses",
-  "group",
-  "rolled",
-  "keepHighest",
-  "keepLowest",
-  "countAtLeast",
-  "countAtMost",
-  "countEqual",
-  "countSymbol",
-  "explode",
-  "rerollOnce",
-] as const;
-export type FunctionName = (typeof POOL_FUNCTION_NAMES)[number] | ExpressionFunctionName;
+// Dice functions and pool reducers build pool nodes; the others are expression functions.
+const POOL_FUNCTION_NAMES = ["dice", "group", "rolled", "explode", "rerollOnce"] as const;
+export type FunctionName =
+  | (typeof POOL_FUNCTION_NAMES)[number]
+  | PoolReducerFunctionName
+  | ExpressionFunctionName;
 
 export type Token =
   | { kind: "number"; value: number; start: number }
@@ -35,7 +31,7 @@ export type Token =
       kind: "dice";
       count: number;
       sides: number;
-      keep?: { mode: "highest" | "lowest"; count: number };
+      keep?: { reducer: AmountReducerKind; count: number };
       start: number;
     }
   | {
@@ -50,7 +46,11 @@ export type Token =
 
 export type TokenizeResult = { ok: true; tokens: Token[] } | { ok: false; diagnostics: RulesDiagnostic[] };
 
-const FUNCTIONS = new Set<string>([...POOL_FUNCTION_NAMES, ...EXPRESSION_FUNCTION_NAMES]);
+const FUNCTIONS = new Set<string>([
+  ...POOL_FUNCTION_NAMES,
+  ...POOL_REDUCER_FUNCTION_NAMES,
+  ...EXPRESSION_FUNCTION_NAMES,
+]);
 const ASSIGNED_FUNCTIONS = new Set(["adv", "dis"]);
 const ID_RE = /^[a-z][a-z0-9_]{0,63}$/;
 const SCOPE_RE = /^(fields|inputs|item|roll|target|opposed)$/;
@@ -217,7 +217,7 @@ export function tokenize(source: string): TokenizeResult {
 
 type StaticDice =
   | { count: number; sides: number; end: number }
-  | { count: number; sides: number; keep: { mode: "highest" | "lowest"; count: number }; end: number };
+  | { count: number; sides: number; keep: { reducer: AmountReducerKind; count: number }; end: number };
 
 function matchStaticDice(source: string, i: number): StaticDice | null {
   const n = source.length;
@@ -238,18 +238,19 @@ function matchStaticDice(source: string, i: number): StaticDice | null {
   const sides = Number(source.slice(j, k));
   if (!Number.isInteger(sides) || sides < 1) return null;
   j = k;
-  let keep: { mode: "highest" | "lowest"; count: number } | undefined;
-  const kh = source.slice(j, j + 2);
-  const kl = source.slice(j, j + 2);
-  if (kh === "kh" || kl === "kl") {
-    const mode = kh === "kh" ? "highest" : "lowest";
-    j += 2;
+  let keep: { reducer: AmountReducerKind; count: number } | undefined;
+  // A reducer's shorthand suffix, such as `kh` in `4d6kh3`.
+  const shorthand = AMOUNT_REDUCERS.find(
+    (reducer) => reducer.shorthand !== undefined && source.startsWith(reducer.shorthand, j),
+  );
+  if (shorthand !== undefined) {
+    j += shorthand.shorthand!.length;
     let kk = j;
     while (kk < n && /[0-9]/.test(source[kk]!)) kk++;
     if (kk === j) return null;
     const keepCount = Number(source.slice(j, kk));
     if (!Number.isInteger(keepCount) || keepCount < 1) return null;
-    keep = { mode, count: keepCount };
+    keep = { reducer: shorthand.kind, count: keepCount };
     j = kk;
   }
   const resolvedCount = count ?? 1;

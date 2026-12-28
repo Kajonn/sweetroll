@@ -110,7 +110,7 @@ export function inferType(ast: ExpressionAstV1, env: ExpressionCompileEnv): Infe
           return diag("missing_reference", `Unknown custom die '${dieId}'.`);
         }
       }
-      if (ast.reducer?.kind === "countSymbol" && !/^[a-z][a-z0-9_]{0,63}$/.test(ast.reducer.symbol)) {
+      if (ast.reducer && "symbol" in ast.reducer && !/^[a-z][a-z0-9_]{0,63}$/.test(ast.reducer.symbol)) {
         return diag("invalid_expression", "Invalid dice symbol ID.");
       }
       for (const parameter of children(ast)) {

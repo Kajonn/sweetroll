@@ -1,0 +1,346 @@
+{
+  "recordedAt": "2026-12-28",
+  "operations": {
+    "DELETE /campaigns/{campaignId}/members/{userId}": [
+      "opposed-rolls"
+    ],
+    "DELETE /scenes/{sceneId}/tokens/{tokenId}": [
+      "knave"
+    ],
+    "GET /campaigns": [
+      "campaign-isolation",
+      "knave"
+    ],
+    "GET /campaigns/{campaignId}": [
+      "campaign-isolation",
+      "card-decks",
+      "dice-pool",
+      "ember-trail",
+      "extensions",
+      "knave",
+      "opposed-rolls"
+    ],
+    "GET /campaigns/{campaignId}/activity": [
+      "dice-pool",
+      "knave",
+      "opposed-rolls"
+    ],
+    "GET /campaigns/{campaignId}/characters": [
+      "knave"
+    ],
+    "GET /campaigns/{campaignId}/composition-options": [
+      "extensions"
+    ],
+    "GET /campaigns/{campaignId}/content": [
+      "knave"
+    ],
+    "GET /campaigns/{campaignId}/item-templates": [
+      "knave"
+    ],
+    "GET /campaigns/{campaignId}/members": [
+      "knave"
+    ],
+    "GET /campaigns/{campaignId}/scenes": [
+      "knave"
+    ],
+    "GET /characters/{characterId}": [
+      "ember-trail",
+      "extensions",
+      "knave",
+      "opposed-rolls",
+      "resources",
+      "rules-data"
+    ],
+    "GET /characters/{characterId}/actions/{actionId}/roll-options": [
+      "opposed-rolls"
+    ],
+    "GET /characters/{characterId}/activity": [
+      "card-decks",
+      "custom-dice",
+      "dynamic-pools",
+      "knave",
+      "opposed-rolls",
+      "resources",
+      "rules-outcomes"
+    ],
+    "GET /characters/{characterId}/applicable-rolls": [
+      "ember-trail"
+    ],
+    "GET /characters/{characterId}/composition-options": [
+      "extensions"
+    ],
+    "GET /characters/{characterId}/decks": [
+      "card-decks"
+    ],
+    "GET /characters/{characterId}/reference-data": [
+      "ember-trail"
+    ],
+    "GET /characters/{characterId}/rolls/{rollId}": [
+      "dice-pool"
+    ],
+    "GET /characters/{characterId}/rolls/{rollId}/push-options": [
+      "dice-pool"
+    ],
+    "GET /characters/{characterId}/templates": [
+      "knave"
+    ],
+    "GET /characters/creation-options": [
+      "extensions",
+      "knave"
+    ],
+    "GET /content/{contentId}": [
+      "knave"
+    ],
+    "GET /extensions/{extensionId}": [
+      "extensions"
+    ],
+    "GET /scenes/{sceneId}": [
+      "knave"
+    ],
+    "GET /system-versions/{versionId}/export": [
+      "ember-trail"
+    ],
+    "GET /system-versions/{versionId}/reference-data/{datasetId}": [
+      "ember-trail"
+    ],
+    "GET /systems/{systemId}": [
+      "knave"
+    ],
+    "GET /systems/{systemId}/extensions": [
+      "extensions"
+    ],
+    "PATCH /characters/{characterId}": [
+      "opposed-rolls"
+    ],
+    "PATCH /characters/{characterId}/entries/{entryId}": [
+      "ember-trail",
+      "rules-data",
+      "rules-outcomes"
+    ],
+    "PATCH /scenes/{sceneId}/tokens/{tokenId}": [
+      "knave"
+    ],
+    "PATCH /systems/{systemId}": [
+      "extensions"
+    ],
+    "POST /campaigns": [
+      "campaign-isolation",
+      "card-decks",
+      "custom-dice",
+      "dice-pool",
+      "dynamic-pools",
+      "ember-trail",
+      "extensions",
+      "knave",
+      "opposed-rolls"
+    ],
+    "POST /campaigns/{campaignId}/archive": [
+      "knave"
+    ],
+    "POST /campaigns/{campaignId}/characters": [
+      "custom-dice",
+      "dynamic-pools",
+      "ember-trail",
+      "knave",
+      "opposed-rolls"
+    ],
+    "POST /campaigns/{campaignId}/characters/{characterId}/adopt": [
+      "card-decks",
+      "dice-pool",
+      "ember-trail",
+      "knave",
+      "opposed-rolls"
+    ],
+    "POST /campaigns/{campaignId}/composition": [
+      "extensions"
+    ],
+    "POST /campaigns/{campaignId}/composition-check": [
+      "extensions"
+    ],
+    "POST /campaigns/{campaignId}/content": [
+      "knave"
+    ],
+    "POST /campaigns/{campaignId}/exports": [
+      "card-decks",
+      "custom-dice",
+      "dynamic-pools",
+      "knave",
+      "opposed-rolls"
+    ],
+    "POST /campaigns/{campaignId}/images": [
+      "knave"
+    ],
+    "POST /campaigns/{campaignId}/invitations": [
+      "card-decks",
+      "dice-pool",
+      "ember-trail",
+      "knave",
+      "opposed-rolls"
+    ],
+    "POST /campaigns/{campaignId}/item-proposals": [
+      "knave"
+    ],
+    "POST /campaigns/{campaignId}/item-proposals/{proposalId}/approve": [
+      "knave"
+    ],
+    "POST /campaigns/{campaignId}/item-templates": [
+      "knave"
+    ],
+    "POST /campaigns/{campaignId}/scenes": [
+      "knave"
+    ],
+    "POST /characters": [
+      "card-decks",
+      "dice-pool",
+      "ember-trail",
+      "extensions",
+      "knave",
+      "opposed-rolls",
+      "resources",
+      "rules-data",
+      "rules-grammar",
+      "rules-outcomes"
+    ],
+    "POST /characters/{characterId}/actions/{actionId}": [
+      "card-decks",
+      "custom-dice",
+      "dice-pool",
+      "dynamic-pools",
+      "ember-trail",
+      "extensions",
+      "knave",
+      "opposed-rolls",
+      "rules-data",
+      "rules-grammar",
+      "rules-outcomes"
+    ],
+    "POST /characters/{characterId}/composition": [
+      "extensions"
+    ],
+    "POST /characters/{characterId}/composition-check": [
+      "extensions"
+    ],
+    "POST /characters/{characterId}/entries": [
+      "ember-trail",
+      "extensions",
+      "knave",
+      "rules-data",
+      "rules-outcomes"
+    ],
+    "POST /characters/{characterId}/fields/{fieldId}/set": [
+      "dice-pool",
+      "rules-data",
+      "rules-outcomes"
+    ],
+    "POST /characters/{characterId}/resources/{resourceId}/adjust": [
+      "ember-trail",
+      "resources"
+    ],
+    "POST /characters/{characterId}/resources/{resourceId}/apply-roll": [
+      "ember-trail"
+    ],
+    "POST /characters/{characterId}/resources/{resourceId}/bump": [
+      "knave"
+    ],
+    "POST /characters/{characterId}/rolls/{rollId}/push": [
+      "dice-pool",
+      "rules-outcomes"
+    ],
+    "POST /extensions/{extensionId}/preview": [
+      "extensions"
+    ],
+    "POST /extensions/{extensionId}/publish": [
+      "extensions"
+    ],
+    "POST /invitations/accept": [
+      "card-decks",
+      "dice-pool",
+      "ember-trail",
+      "knave",
+      "opposed-rolls"
+    ],
+    "POST /invitations/review": [
+      "card-decks",
+      "dice-pool",
+      "ember-trail",
+      "knave",
+      "opposed-rolls"
+    ],
+    "POST /scenes/{sceneId}/fog-edits": [
+      "knave"
+    ],
+    "POST /scenes/{sceneId}/tokens": [
+      "knave"
+    ],
+    "POST /systems": [
+      "card-decks",
+      "custom-dice",
+      "dice-pool",
+      "dynamic-pools",
+      "ember-trail",
+      "extensions",
+      "knave",
+      "opposed-rolls",
+      "rules-data",
+      "rules-grammar",
+      "rules-outcomes"
+    ],
+    "POST /systems/{systemId}/extensions": [
+      "extensions"
+    ],
+    "POST /systems/{systemId}/publish": [
+      "card-decks",
+      "custom-dice",
+      "dice-pool",
+      "dynamic-pools",
+      "ember-trail",
+      "extensions",
+      "knave",
+      "opposed-rolls",
+      "rules-data",
+      "rules-grammar",
+      "rules-outcomes"
+    ],
+    "POST /systems/validate": [
+      "ember-trail",
+      "knave"
+    ],
+    "PUT /campaigns/{campaignId}/item-templates/{templateId}/image": [
+      "knave"
+    ],
+    "PUT /characters/{characterId}/portrait": [
+      "knave"
+    ],
+    "PUT /characters/{characterId}/resources/{resourceId}": [
+      "resources",
+      "rules-data"
+    ],
+    "PUT /extensions/{extensionId}/draft": [
+      "extensions"
+    ],
+    "PUT /systems/{systemId}/draft": [
+      "card-decks",
+      "custom-dice",
+      "dice-pool",
+      "dynamic-pools",
+      "ember-trail",
+      "extensions",
+      "knave",
+      "opposed-rolls",
+      "rules-data",
+      "rules-grammar",
+      "rules-outcomes"
+    ],
+    "PUT /systems/{systemId}/sharing": [
+      "card-decks",
+      "dice-pool",
+      "ember-trail",
+      "extensions",
+      "knave",
+      "opposed-rolls"
+    ],
+    "PUT /systems/{systemId}/templates/{templateId}/image": [
+      "knave"
+    ]
+  }
+}

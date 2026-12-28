@@ -1,0 +1,238 @@
+# API and server
+
+## 1. One API
+
+- The browser and scripts call the same `/api/v1` routes, mounted under `/api`
+  in every environment, tests included (decision
+  [W3](decisions/W03-one-api.md)). A session cookie and a bearer token both
+  become one principal; token scopes only narrow it
+  ([security](security.md#3-sign-in-sessions-and-tokens)).
+- Routes that only make sense in a browser are part of the same API: sign-in,
+  sign-out, one session read (user and preferences), preference changes,
+  personal-token management (browser sessions only) and display pairing
+  confirmation. Development sign-in is `/api/dev/signin`.
+- The schemas are written once in `packages/contracts`; the OpenAPI document and
+  the web client types are generated from them. The generated document is the
+  authoritative route list. The parity inventory
+  ([parity-inventory](parity-inventory.md)) maps every route of the current app
+  to its replacement.
+- Reads are resource-oriented and shaped for screens where that saves calls:
+  the sheet read includes what the Play view needs, such as the portrait URL and
+  the applicable rolls. Behaviour that must apply rules atomically is a command
+  route. Each route calls one feature command or read; the HTTP layer does no
+  authorization, validation or ordering of its own.
+- Lists that can grow without bound use cursor pagination with a stable order.
+  Filters apply before paging. A cursor is bound to the actor, the resource and
+  the query, and every page is authorized again.
+- Exports of systems, characters and campaigns are bounded synchronous
+  responses in documented formats; there are no stored export jobs.
+- The [quickstart](../../docs/api/v1.md) documents the wire contract. The
+  [5e SRD system](https://github.com/Kajonn/sweetroll-dnd5e) is published
+  through this API only.
+
+## 2. Errors
+
+Every error has a stable `code`, a readable `message`, the `requestId` and,
+where useful, field paths.
+
+| Code | HTTP | When |
+|---|---|---|
+| `bad_request` | 400 | The body, query or parameters do not match the schema, or a request changes more than one thing at once |
+| `unauthenticated` | 401 | No valid session or token |
+| `forbidden` | 403 | The person's role does not allow the command |
+| `insufficient_scope` | 403 | The token lacks a scope the route needs |
+| `not_found` | 404 | The resource does not exist or the caller may not know it exists |
+| `conflict` | 409 | The expected revision is stale (the error carries the latest revision and a non-sensitive summary), or the state blocks the command |
+| `idempotency_mismatch` | 409 | A key was reused with different input |
+| `too_large` | 413 | The body is over the route's size limit |
+| `unprocessable` | 422 | A package or value fails validation, with ordered diagnostics (stable codes and document paths), or evaluation ran out of budget (`budget_exceeded`); nothing is saved |
+| `rate_limited` | 429 | A request budget is spent; `Retry-After` is set |
+| `internal` | 500 | An unexpected failure; details are only in the logs |
+| `temporarily_unavailable` | 503 | The database is unreachable or a budget check failed; `Retry-After` is set |
+
+The current app names some of these differently (`stale_revision`,
+`unauthorized`); the rewrite uses the names above.
+
+- Inaccessible resources read as `not_found` unless revealing their existence is
+  intended.
+- Unexpected exceptions are reported with the operation name and request ID;
+  every 5xx is logged. Logged errors keep only allow-listed fields: type,
+  message, stack, code, constraint and status code.
+- Lost PostgreSQL connections (pool timeout, terminated connection, SQLSTATE
+  class 08, 53300, 57P01 to 57P03) map to `temporarily_unavailable`.
+
+## 3. Commands
+
+Every mutation runs the same steps in one short transaction:
+
+1. find a receipt for the idempotency key; the same input returns the stored
+   result, different input returns `idempotency_mismatch`;
+2. load and lock the aggregate; missing or inaccessible returns `not_found`;
+3. authorize the principal against the aggregate;
+4. check the expected revision (`conflict` on mismatch);
+5. decide the outcome with a pure function, which may call the rules package;
+6. save, then append the audit record, the activity entries with their
+   audience and the receipt;
+7. queue change notifications, delivered after commit;
+8. return the result with the new revision.
+
+- Every mutation that can be retried takes an idempotency key: creates, rolls,
+  actions, invitations, exports, uploads and edits. Keys are unique per user
+  (proposed decision [W15](decisions/W15-idempotency-keys-per-user.md)).
+- Receipts replay for 30 days and are then pruned; a rejected command keeps no
+  receipt (proposed decision [W16](decisions/W16-receipt-lifetime.md)).
+- Mutable records carry an integer revision. Resource changes and rule actions
+  are server-side commands, never read-modify-write patches from the client. The
+  same rule protects a GM's several devices.
+- Packages come from the in-process cache, so evaluation inside the transaction
+  stays short. Character commands never start from a publication, and
+  publishing never changes a character or campaign.
+- **Draft save** checks the revision, decodes the bounded document and assesses
+  it, then locks, checks the revision again, replaces the draft, bumps the
+  revision and appends audit in the transaction.
+- **Publication** reads the exact draft revision, compiles, assesses,
+  canonicalizes and checksums it outside the transaction, then locks the draft,
+  checks its revision and source checksum again, enforces semantic-version and
+  lifecycle rules and inserts the immutable version. Database permissions and a
+  trigger reject updates to published package bytes.
+- **Evaluation** loads an immutable package, decodes state and intent, applies
+  field, action and resource constraints, resolves defaults and computed values,
+  evaluates validations and dice, and returns the complete next state and view
+  without saving anything. Intents are observe, initialize, set, bump, adjust,
+  set resource, action and push. Callers never receive syntax trees or apply
+  patches.
+
+## 4. Reads
+
+- Protected responses are `Cache-Control: no-store`.
+- Every read checks current permissions, including the replay of a receipt.
+- A token never sees more than the same person sees in the browser, because
+  both use the same routes and policy.
+- Version reads, exports and reference data are allowed to anyone who may use
+  the version or read a character on it.
+
+## 5. Real time
+
+- `GET /api/v1/campaigns/{id}/events` and `GET /api/v1/characters/{id}/events`
+  are server-sent event streams that carry only `{ type, id, revision }`. The
+  client then refetches through normal authorized reads, so no private payload
+  reaches a shared channel (decision [W4](decisions/W04-change-events.md)).
+  Polling is not used; a slow fallback refresh of about 60 seconds covers lost
+  connections.
+- Changes are signalled with PostgreSQL `pg_notify` inside the command
+  transaction, carrying internal IDs and revisions only, so a rolled-back write
+  sends nothing. Each process holds one dedicated `LISTEN` connection, separate
+  from its request pool, and subscribes before loading a stream's first state.
+- **Display stream.** A paired display opens
+  `GET /api/v1/displays/{id}/scenes/{sceneId}/events` with its display secret in
+  a header and no cookies. Each `scene` event is a complete, credential-scoped
+  projection: scene revision, image revision, map URL and the filtered token
+  list. `revoked` ends the stream. Heartbeats never query PostgreSQL.
+  - Reloads are coalesced; a slow client keeps only the latest pending
+    snapshot, and a stalled one is disconnected.
+  - Credential revocation and deletion of campaign media also notify.
+  - When the listener connection is lost, every local stream closes and new
+    streams get `503` until listening resumes. Displays reconnect with jittered
+    backoff, start from a fresh snapshot and stop retrying a revoked credential
+    until paired again.
+  - Each display credential may hold two scene streams per process.
+- **Display images.** A scene's image revision changes only with fog edits or a
+  different background; token-only edits keep it, so they cause no new map
+  download. The redacted PNG is rendered on the image route, keyed by scene and
+  image revision, with one render per key in flight per process, atomic writes,
+  removal of older revisions, and a check of the credential and image revision
+  after rendering before bytes are sent. Token art URLs are keyed by the image
+  file, so they stay stable when tokens move; token art is a PNG of at most
+  1024 px on the longest side, cached per file and media revision. Token
+  visibility and fog are checked before cached bytes are read and again after a
+  render. Deleting the media file removes its derivative. Display image bytes
+  are `private, no-store`.
+- The display clears its frame on a new image revision and shows the new map
+  and its tokens once the bytes arrive; superseded loads are cancelled.
+
+## 6. Authoritative dice
+
+Dice derive from an HMAC, keyed by a server secret, of a command execution ID
+that the server generates and records before evaluation. Clients cannot supply
+it. A retry reuses the recorded ID and reproduces the result. Previews use an
+explicit deterministic seed and are marked as not authoritative.
+
+## 7. Package cache
+
+Each process keeps decoded and verified packages, and compositions of a base
+with extensions, in a bounded LRU keyed by version ID (compositions by their
+component checksums), with limits on entries and approximate bytes. A version is
+read, schema-checked and checksum-verified on its first load only. Only reads
+outside a transaction fill the cache, so an uncommitted version is never cached;
+missing and corrupt rows are never cached. The cache is not an existence or
+authorization check. Cached packages are shared and frozen.
+
+## 8. Storage
+
+- One PostgreSQL database. `apps/server/schema.sql` is the authoritative list of
+  tables. Relational columns hold identifiers, ownership, membership, lifecycle,
+  authorization selectors, versions, timestamps and queried metadata.
+- JSONB holds what the rules define: the system package, the character state and
+  the rules-owned result documents, each with a schema version. They are
+  validated against the pinned package on every write. Visibility and ownership
+  stay outside JSON so authorization queries are explicit and indexed.
+- Shared kernel tables (decision [W6](decisions/W06-shared-kernel-tables.md)):
+  `command_receipts`, `audit_log` (scope type and ID kept as values, so audit
+  survives deletion), `activity` (campaign and character IDs, audience),
+  `assets` with `asset_refs`. A composition is stored on the character or
+  campaign row, current and previous.
+- `db:init` runs as a role that owns the schema; the server runs as a role
+  without DDL rights (decision [W11](decisions/W11-runtime-database-role.md)).
+  Initialization is transactional and serialized, and repeated startup keeps
+  data.
+- **Before the first release tag** there is no migration history, runner,
+  backfill or repair: edit the schema and recreate disposable databases
+  ([product](product.md#10-release-policy)). Missing reference templates are
+  seeded without rewriting existing versions.
+- **Pool and timeouts.** One request pool per process: `DATABASE_POOL_MAX`
+  connections (default 10) and `DATABASE_CONNECT_TIMEOUT_MS` (default 250 ms) to
+  get one. Every pooled session gets `statement_timeout`
+  (`DATABASE_STATEMENT_TIMEOUT_MS`, default 30 s), `lock_timeout`
+  (`DATABASE_LOCK_TIMEOUT_MS`, default 10 s) and
+  `idle_in_transaction_session_timeout`
+  (`DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS`, default 60 s); `0` leaves a timeout
+  to the server default. The defaults are well above the longest legitimate
+  work (5 MiB publication, exports, prune batches, images, load tests).
+  `db:init` and the `LISTEN` connection use their own clients without these
+  settings. A client whose session ends between queries is logged, not fatal.
+- **Transactions** use shared helpers: begin with the chosen isolation and read
+  mode, run, commit; on failure roll back and rethrow the original error. A
+  client whose rollback failed is discarded. Transactions that can release an
+  asset run at READ COMMITTED.
+- **Retention.**
+  - Expired operational records (receipts, preview snapshots, expired or
+    revoked sessions and tokens, unaccepted invitations past expiry, display
+    codes) are deleted 7 days after they become unusable, in bounded batches,
+    by one replica at a time under an advisory lock, every
+    `SWEETROLL_PRUNE_INTERVAL_MS` (default 1 hour, 0 disables). Accepted and
+    revoked invitations, audit, activity, rolls and user content are outside
+    this rule.
+  - Archived systems, campaigns, characters and content are kept and can be
+    recovered. A recovery window with permanent purge is deferred (decision
+    H17); permanent deletion must be designed before real users, for privacy
+    requests.
+  - Published packages are kept while anything uses them.
+  - Audit and activity payloads keep sensitive content to a minimum.
+  - Daily encrypted backups with point-in-time recovery; a restore drill at
+    least every quarter.
+
+## 9. Operations
+
+- One deployable app and one PostgreSQL database. There is no Redis, message
+  broker, separate rules service or object store; images live on a provisioned
+  durable volume, and metadata and bytes are backed up and restored together. A
+  second storage adapter or a worker process needs a concrete consumer first.
+  The deployment is settled at cutover (phase P7 of the rewrite plan).
+- `GET /health/live` answers while the process runs. `GET /health/ready`
+  answers 200 only when PostgreSQL is reachable and the schema is initialized.
+- `GET /metrics` needs a separate scraper token and is off by default.
+- On startup the server seeds missing reference templates. A connection
+  failure only logs a warning, so readiness reports the outage and recovers;
+  any other failure, above all a missing schema, stops startup.
+- Logs are structured and allow-listed. Each successful token command writes an
+  audit log line with operation, account and request ID, never request bodies.

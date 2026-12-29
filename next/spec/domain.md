@@ -96,7 +96,7 @@ inspector, reusable fragments and authoring per viewport beyond preview.
 | State | Mutable | Use |
 |---|---|---|
 | Draft | Yes | Autosaved authoring state; not selectable for new campaigns |
-| Preview snapshot | No | Temporary snapshot with deterministic sample data; expires |
+| Preview | No | Compiled package of one draft revision, returned to the editor and not stored; shown with deterministic sample data |
 | Published version | No | Addressed by system and semantic version |
 | Deprecated version | No | Still usable where already in use; hidden from new selection by default |
 | Archived system | Metadata only | No new campaigns or characters; existing use continues |
@@ -108,16 +108,16 @@ inspector, reusable fragments and authoring per viewport beyond preview.
   valid assessment.
 - Publishing assesses the exact draft revision being published: schema,
   expression types, references, accessibility warnings, responsive checks and a
-  breaking-change comparison with the previous version. An earlier assessment
-  is never proof. Changed types, removed definitions, actions or validations,
+  breaking-change comparison with the most recently published version. An
+  earlier assessment is never proof. Changed types, removed definitions, actions or validations,
   and changed required flags, result types or contexts are breaking; publishing
-  one needs an explicit acknowledgement and a higher major version. A version
-  with the same semantic version or identical content is refused, and an
-  archived system cannot publish. The version is a content-addressed snapshot with release
-  notes, a semantic version and a checksum. An open editor shows a new
+  one needs an explicit acknowledgement and a higher major version. A semantic
+  version is used once per system, and an archived system cannot publish.
+  Publishing unchanged content under a new semantic version is allowed. The
+  version is an immutable snapshot with release notes, a semantic version and a
+  checksum, which covers its identifiers as well as its content. An open editor shows a new
   publication at once.
-- Published versions, preview snapshots, checksums and evaluation semantics
-  never change.
+- Published versions, checksums and evaluation semantics never change.
 - Imports are validated in full; a checksum alone proves nothing. Exports omit
   account identifiers and campaign or user data.
 - A system can be archived, recovered and deleted. Its audit records survive

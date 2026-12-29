@@ -119,7 +119,7 @@ inside Play is the one authored in the system.
   status, conflict recovery and archive; field, resource, computed, action,
   validation and reference data editors with server-backed validation;
   validation reports that link each error and accessibility warning to its
-  editor; preview at phone and desktop widths from an immutable snapshot;
+  editor; preview at phone and desktop widths from an immutable compiled package;
   publish confirmation with semantic version and release notes, version
   history, deprecation, export and clone. Errors show the request ID.
 

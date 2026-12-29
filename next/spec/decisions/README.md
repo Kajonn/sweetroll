@@ -1,7 +1,9 @@
 # Decisions
 
-One record per owner decision. A record states the decision and what it
-changes; the spec states the result.
+One record per decision. A record states the decision and what it changes; the
+spec states the result. "Taken" means that the owner decided. "Settled as
+recommended" means that the recommendation was clear and the owner asked not to
+be consulted on such questions; the owner can change it.
 
 ## Rewrite decisions
 
@@ -27,6 +29,9 @@ changes; the spec states the result.
 | [W18](W18-identity-routes-and-tokens.md) | Identity routes, token switch, cookie names | Taken 2026-12-28 |
 | [W19](W19-request-budget-numbers.md) | Request budget numbers | Taken 2026-12-28 |
 | [W20](W20-error-codes.md) | Error code names | Taken 2026-12-28 |
+| [W21](W21-phase-gates-by-scenario.md) | A scenario gates the first phase that can run it | Settled as recommended 2026-12-29 |
+| [W22](W22-optional-key-on-draft-save.md) | Draft saves take an optional idempotency key | Settled as recommended 2026-12-29 |
+| [W23](W23-keep-v1-system-shapes.md) | System and extension routes keep their `/api/v1` shapes | Settled as recommended 2026-12-29 |
 
 ## Earlier owner decisions
 

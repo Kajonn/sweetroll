@@ -78,7 +78,10 @@ Every mutation runs the same steps in one short transaction:
 
 - Every mutation that can be retried takes an idempotency key: creates, rolls,
   actions, invitations, exports, uploads and edits. Keys are unique per user
-  (decision [W15](decisions/W15-idempotency-keys-per-user.md)).
+  (decision [W15](decisions/W15-idempotency-keys-per-user.md)). A draft save
+  accepts a key but does not require one, and commands that only set a system's
+  or version's state take none
+  (decision [W22](decisions/W22-optional-key-on-draft-save.md)).
 - Receipts replay for 30 days and are then pruned; a rejected command keeps no
   receipt (decision [W16](decisions/W16-receipt-lifetime.md)).
 - Mutable records carry an integer revision. Resource changes and rule actions
@@ -205,7 +208,7 @@ authorization check. Cached packages are shared and frozen.
   client whose rollback failed is discarded. Transactions that can release an
   asset run at READ COMMITTED.
 - **Retention.**
-  - Expired operational records (receipts, preview snapshots, expired or
+  - Expired operational records (receipts, expired or
     revoked sessions and tokens, unaccepted invitations past expiry, display
     codes) are deleted 7 days after they become unusable, in bounded batches,
     by one replica at a time under an advisory lock, every

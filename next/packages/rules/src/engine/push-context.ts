@@ -41,26 +41,6 @@ export const PushContextSchema = Type.Object(
         { additionalProperties: false },
       ),
     ),
-    scope: Type.Optional(
-      Type.Object(
-        {
-          ownerId: Type.Union([
-            Type.String({
-              pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            }),
-            Type.Null(),
-          ]),
-          campaignId: Type.Union([
-            Type.String({
-              pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            }),
-            Type.Null(),
-          ]),
-          placementGeneration: Type.Integer({ minimum: 1 }),
-        },
-        { additionalProperties: false },
-      ),
-    ),
   },
   { additionalProperties: false },
 );

@@ -27,6 +27,7 @@ describe("SystemRuntime contract", () => {
     >();
     expectTypeOf<RuntimeErrorCode>().toEqualTypeOf<
       | "bad_request"
+      | "invalid_reference"
       | "not_found"
       | "invalid_package"
       | "invalid_state"

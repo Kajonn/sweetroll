@@ -5,6 +5,7 @@ import {
   PushResultSchema,
   RollBreakdownSchema,
 } from "../language/result.ts";
+import { DefinitionIdSchema } from "../package/schema/common.ts";
 
 const Id = Type.String({ minLength: 1 });
 
@@ -19,7 +20,7 @@ export const RollBindingV1Schema = Type.Object(
       Type.Literal("target"),
       Type.Literal("opposed"),
     ]),
-    definitionId: Id,
+    definitionId: Type.String({ minLength: 1, maxLength: 205 }),
     value: BindingValueSchema,
   },
   { additionalProperties: false },
@@ -39,14 +40,14 @@ export type RollAudienceV1 = Static<typeof RollAudienceV1Schema>;
 
 /** Design 6.4: the first outcome band whose condition holds. */
 export const RollOutcomeResultSchema = Type.Object(
-  { id: Id, label: Type.String() },
+  { id: DefinitionIdSchema, label: Type.String() },
   { additionalProperties: false },
 );
 export type RollOutcome = Static<typeof RollOutcomeResultSchema>;
 
 /** Design 6.4: a named number shown with the result, such as a margin. */
 export const RollDetailResultSchema = Type.Object(
-  { id: Id, label: Type.String(), value: Type.Number() },
+  { id: DefinitionIdSchema, label: Type.String(), value: Type.Number() },
   { additionalProperties: false },
 );
 export type RollDetail = Static<typeof RollDetailResultSchema>;
@@ -65,13 +66,13 @@ export const RollResultV1Schema = Type.Object(
     respondsTo: Type.Optional(Id),
     push: Type.Optional(PushResultSchema),
     breakdown: RollBreakdownSchema,
-    actionId: Id,
+    actionId: DefinitionIdSchema,
     expression: Type.String(),
     dice: Type.Array(DieResultSchema),
     bindings: Type.Array(RollBindingV1Schema),
     total: Type.Number(),
     outcome: Type.Optional(RollOutcomeResultSchema),
-    details: Type.Optional(Type.Array(RollDetailResultSchema)),
+    details: Type.Optional(Type.Array(RollDetailResultSchema, { maxItems: 8 })),
     output: Type.String(),
     audience: RollAudienceV1Schema,
   },

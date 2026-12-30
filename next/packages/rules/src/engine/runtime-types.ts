@@ -15,6 +15,7 @@ import type { RollAudienceV1, RollBindingV1, RollResultV1 } from "../documents/r
 import type { ResourceValueV1 } from "../fields/resource.ts";
 import type { DieResult } from "../language/result.ts";
 import type { ExtensionRef } from "../language/compose.ts";
+import type { EntryEdit } from "./entry-edits.ts";
 import type { PushContext } from "./push-context.ts";
 import type { VersionChangeDirection, VersionChangeReport } from "./version-change.ts";
 import type { FieldV1, ObjectTemplateV1, SlotDefinitionV1 } from "../package/schema/index.ts";
@@ -48,7 +49,6 @@ export type RuntimeIntent =
       parent: NormalizedRoll;
       context: PushContext;
       executionId: string;
-      optionsOnly?: boolean;
     }
   /** `standalone`: a character outside any campaign, which cannot use an `npc` entity (design 6.1). */
   | {
@@ -64,6 +64,8 @@ export type RuntimeIntent =
   | { kind: "adjust"; resourceId: DefinitionId; delta: unknown }
   /** Design 6.3: direct input of the current value and/or the character's maximum. */
   | { kind: "setResource"; resourceId: DefinitionId; current?: unknown; max?: unknown }
+  /** Entries go in and out of slots; the package says what each slot takes. */
+  | EntryEdit
   | {
       kind: "action";
       physical?: PhysicalDraws | undefined;
@@ -72,8 +74,7 @@ export type RuntimeIntent =
       executionId: CommandExecutionId;
       /**
        * Template-granted actions execute against the named character entry.
-       * Absent means an entity action. Entry commands (add, remove, edit) do
-       * not pass through here; only execution does.
+       * Absent means an entity action.
        */
       entryId?: string;
       campaignRoll?: CampaignRollContext;
@@ -133,6 +134,8 @@ export type RuntimeResolution = {
 
 export type RuntimeErrorCode =
   | "bad_request"
+  /** The request names an entry that the character does not have, or adds one that it has. */
+  | "invalid_reference"
   | "not_found"
   | "invalid_package"
   | "invalid_state"
@@ -178,11 +181,26 @@ export type VersionDescription = {
   >;
 };
 
+/** Whether a saved roll can be pushed, and the dice that a push rolls again. */
+export type PushOptions = {
+  canPush: boolean;
+  /** Why not; null when the roll can be pushed. */
+  reason: string | null;
+  eligibleDiceIds: string[];
+  nextAttempt: number;
+  maxAttempts: number;
+};
+
 export type PreparedResolution = ((
   command: Pick<RuntimeRequest, "state" | "intent">,
 ) => RuntimeResult<RuntimeResolution>) & {
   /** The deck an entity action draws from or shuffles; null for every other action. */
   deckIdFor(actionId: DefinitionId): DefinitionId | null;
+  pushOptions(roll: {
+    state: RuntimeStateV1;
+    parent: NormalizedRoll;
+    context: PushContext;
+  }): RuntimeResult<PushOptions>;
 };
 type PrepareResolution = (
   scope: Pick<RuntimeRequest, "versionId" | "extensions" | "entityId">,
@@ -197,7 +215,6 @@ export interface SystemRuntime {
     extensions?: readonly ExtensionRef[];
     includeFields?: boolean;
   }): Promise<RuntimeResult<VersionDescription>>;
-  /** Design 6.7 dry run: verify a stored state against another version of its system. */
   /**
    * Design 6.7/6.8: dry run of moving a character from one composition
    * (base version plus extensions) to another. Omitted extensions mean none.

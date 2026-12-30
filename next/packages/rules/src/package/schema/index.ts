@@ -6,6 +6,7 @@ export * from "./document.ts";
 // dynamic.ts gains exports.
 export {
   CharacterEntryV1Schema,
+  EntrySourceSchema,
   GrantedActionV1Schema,
   GrantedResourceBumpActionV1Schema,
   GrantedRollActionV1Schema,

@@ -1,5 +1,6 @@
 import { slotsForEntity } from "./effective-entry.ts";
 import { findOwnedAction } from "./action-ownership.ts";
+export type { EntryEdit } from "./entry-edits.ts";
 export type { PushContext } from "./push-context.ts";
 import type { PublishedExtensionLoader, PublishedPackageLoader } from "./package-loader.ts";
 import { createEffectivePackageLoader, type EffectivePackageLoader } from "./composition-loader.ts";
@@ -22,13 +23,16 @@ export type {
 export type * from "./runtime-types.ts";
 import type {
   DefinitionId,
+  PreparedResolution,
   RuntimeRequest,
   RuntimeResult,
   SystemRuntime,
   VersionId,
 } from "./runtime-types.ts";
 import { actionDeckId } from "../package/action-references.ts";
+import { pushOptions } from "./push.ts";
 import { resolveCharacter } from "./resolve-character.ts";
+import { decodeRuntimeState } from "./state.ts";
 
 export function createSystemRuntime(input: {
   loadPackage: PublishedPackageLoader;
@@ -138,6 +142,15 @@ export function createSystemRuntime(input: {
             deckIdFor(actionId: DefinitionId) {
               const action = findOwnedAction(packageValue, entity.id, actionId);
               return action === undefined ? null : actionDeckId(action);
+            },
+            pushOptions({ state, parent, context }: Parameters<PreparedResolution["pushOptions"]>[0]) {
+              const decoded = decodeRuntimeState(entity, state);
+              return decoded.ok
+                ? {
+                    ok: true as const,
+                    value: pushOptions(packageValue, entity, decoded.value, parent, context),
+                  }
+                : decoded;
             },
           },
         ),

@@ -2,7 +2,8 @@ import { resolveRollContext, rollContextReferences } from "./roll-context.ts";
 import { characterRuleBindings } from "./rule-bindings.ts";
 import { derivedEntryError } from "./effective-entry.ts";
 import { findOwnedAction } from "./action-ownership.ts";
-import { makePushContext, resolveRuntimePush } from "./push.ts";
+import { editEntry } from "./entry-edits.ts";
+import { firstAttempt, makePushContext, resolveRuntimePush } from "./push.ts";
 import type { PushContext } from "./push-context.ts";
 import { buildCharacterProjection } from "./projection.ts";
 import { actionKind } from "./actions/registry.ts";
@@ -30,8 +31,8 @@ import type {
 import { badRequest, budgetExceeded, invalidPackage, unsupportedImage } from "./runtime-errors.ts";
 import { adjustResource, changeResource, sameValue, setResource } from "./resource-edits.ts";
 
-// Resolves one request against a character: initialize, observe, edit a field
-// or resource, run an action or push a roll, then observe the result.
+// Resolves one request against a character: initialize, observe, edit a field,
+// resource or entry, run an action or push a roll, then observe the result.
 
 export function resolveCharacter(
   packageValue: SystemPackageV1,
@@ -91,7 +92,6 @@ export function resolveCharacter(
         executionId: request.intent.executionId,
         secret: secret,
         physical: request.intent.physical,
-        ...(request.intent.optionsOnly ? { optionsOnly: true } : {}),
       });
       if (!pushed.ok) return pushed;
       roll = pushed.value.roll;
@@ -136,6 +136,15 @@ export function resolveCharacter(
         ? []
         : [request.intent.resourceId];
       stateResult = { ok: true, value: edited.value };
+    } else if (
+      request.intent.kind === "addEntry" ||
+      request.intent.kind === "updateEntry" ||
+      request.intent.kind === "removeEntry"
+    ) {
+      const edited = editEntry(packageValue, stateResult.value, request.intent);
+      if (!edited.ok) return edited;
+      changedDefinitionIds = edited.value.changedDefinitionIds;
+      stateResult = { ok: true, value: edited.value.state };
     } else if (request.intent.kind === "action" && request.intent.entryId !== undefined) {
       const granted = resolveGrantedAction({
         packageValue,
@@ -281,6 +290,9 @@ export function resolveCharacter(
       bindings: mergeBindings(evaluated.bindings, read),
       audience: "owner_only",
     };
+  }
+  if (roll !== null && pushContext !== undefined && request.intent.kind === "action") {
+    roll.push = firstAttempt(roll, pushContext, request.intent.executionId);
   }
   const projection = buildCharacterProjection({
     packageValue,

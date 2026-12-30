@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   createSystemRuntime,
-  type NormalizedRoll,
   type RuntimeResolution,
   type RuntimeStateV1,
   type SystemRuntime,
@@ -26,7 +25,7 @@ import {
 } from "../package/fixtures/outcome-systems.ts";
 import { bridgeContestDocument } from "../package/fixtures/opposed.ts";
 import { pbta2d6Document } from "../package/fixtures/pbta-2d6.ts";
-import type { SystemDocumentV1, SystemPackageV1 } from "../package/schema/index.ts";
+import type { SystemDocumentV1 } from "../package/schema/index.ts";
 import { CharacterStateV1Schema, CharacterViewV1Schema, RollResultV1Schema } from "./index.ts";
 
 const SECRET = "0123456789abcdef0123456789abcdef";
@@ -103,26 +102,6 @@ function expectResolution(resolution: RuntimeResolution, label: string, checked:
   if (resolution.roll.targetCharacterId || resolution.roll.respondsTo) checked.contested += 1;
 }
 
-/** The caller stamps the durable push identity on a saved roll before it can be pushed. */
-function saved(roll: NormalizedRoll, packageValue: SystemPackageV1): NormalizedRoll {
-  const action = packageValue.actions.find((candidate) => candidate.id === roll.actionId);
-  const maxAttempts = action?.kind === "roll" ? (action.pushPolicy?.maxAttempts ?? 1) : 1;
-  const rollId = uuid(9000);
-  return {
-    ...roll,
-    push: {
-      version: "1.0",
-      rollId,
-      rootRollId: rollId,
-      parentRollId: null,
-      attempt: 0,
-      maxAttempts,
-      rerolledDiceIds: [],
-      faceOutcomes: [],
-    },
-  };
-}
-
 /**
  * Creates every playable character of the fixture, runs every action its
  * sheet shows with the action's defaults, and pushes every roll that allows
@@ -194,7 +173,7 @@ async function exercise(
         state,
         intent: {
           kind: "push",
-          parent: saved(run.value.roll, packageValue),
+          parent: run.value.roll,
           context: run.value.pushContext,
           executionId: uuid(++n),
         },

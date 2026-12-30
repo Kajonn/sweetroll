@@ -9,7 +9,7 @@ import type {
   RollActionV1,
   SystemPackageV1,
 } from "../package/schema/index.ts";
-import type { NormalizedRoll, RuntimeResult, RuntimeStateV1 } from "./runtime.ts";
+import type { NormalizedRoll, PushOptions, RuntimeResult, RuntimeStateV1 } from "./runtime.ts";
 import type { PushContext } from "./push-context.ts";
 import { findOwnedAction } from "./action-ownership.ts";
 import { describeRoll } from "../language/outcomes.ts";
@@ -104,6 +104,55 @@ export function validatePushSource(
     return "source_unavailable";
   return action;
 }
+/** The push record of a roll whose action allows pushes, before anyone pushes it. */
+export function firstAttempt(
+  roll: NormalizedRoll,
+  { policy }: PushContext,
+  rollId: string,
+): NonNullable<NormalizedRoll["push"]> {
+  return {
+    version: "1.0",
+    rollId,
+    rootRollId: rollId,
+    parentRollId: null,
+    attempt: 0,
+    maxAttempts: policy.maxAttempts,
+    rerolledDiceIds: [],
+    faceOutcomes: policy.groups.flatMap(({ groupId, reportedFaces }) =>
+      reportedFaces.map((face) => ({
+        groupId,
+        face,
+        combinedCount: roll.dice.filter((die) => die.kept && die.groupId === groupId && die.value === face)
+          .length,
+        rerolledCount: 0,
+      })),
+    ),
+  };
+}
+
+/** Whether `parent` can be pushed under the character's rules and items as they are now. */
+export function pushOptions(
+  pkg: SystemPackageV1,
+  entity: EntityDefinitionV1,
+  state: RuntimeStateV1,
+  parent: NormalizedRoll,
+  context: PushContext,
+): PushOptions {
+  const attempt = parent.push?.attempt ?? 0;
+  const source = validatePushSource(pkg, entity, state, parent, context);
+  const { reason, eligibleDiceIds } =
+    typeof source === "string"
+      ? { reason: source, eligibleDiceIds: [] }
+      : pushEligibility(context.policy, parent, attempt);
+  return {
+    canPush: reason === null,
+    reason,
+    eligibleDiceIds,
+    nextAttempt: attempt + 1,
+    maxAttempts: context.policy.maxAttempts,
+  };
+}
+
 export function resolveRuntimePush(input: {
   pkg: SystemPackageV1;
   entity: EntityDefinitionV1;
@@ -113,7 +162,6 @@ export function resolveRuntimePush(input: {
   executionId: string;
   secret: string;
   physical?: import("../dice/physical/resolution.ts").PhysicalDraws | undefined;
-  optionsOnly?: boolean;
 }): RuntimeResult<{ roll: NormalizedRoll; context: PushContext }> {
   const { pkg, entity, state, parent, context } = input;
   const fail = (reason: string): RuntimeResult<never> => ({
@@ -129,7 +177,6 @@ export function resolveRuntimePush(input: {
   if (!parent.push) return fail("no_policy");
   const options = pushEligibility(context.policy, parent, parent.push.attempt);
   if (!options.canPush) return fail(options.reason!);
-  if (input.optionsOnly) return { ok: true, value: { roll: parent, context } };
   const expressionKey = qualifiedId(context.extensionId, context.expressionId);
   const expression = pkg.expressions.find((e) => e.id === expressionKey);
   if (!expression) return fail("invalid_snapshot");

@@ -82,6 +82,12 @@ export const INTENDED: readonly { operations: RegExp; path: RegExp; decision: st
     decision: "W27",
     why: "A campaign's template is listed by its UUID, and the contract says so",
   },
+  {
+    operations: /^(createScene|replaceSceneBackground|editSceneFog|(place|move|remove)SceneToken)$/,
+    path: /^\/response\/(properties|required)\/fog$/,
+    decision: "W33",
+    why: "A command on a scene answers without the fog",
+  },
 ];
 
 const IGNORED = new Set(["description", "example", "examples", "title", "$id"]);

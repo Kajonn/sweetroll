@@ -15,6 +15,7 @@ import { eventRoutes } from "./events.ts";
 import { extensionRoutes } from "./extensions.ts";
 import { identityRoutes } from "./identity.ts";
 import { type RouteContract, route } from "./route.ts";
+import { sceneRoutes } from "./scenes.ts";
 import { systemRoutes } from "./systems.ts";
 
 /** Commands other than uploads and documents are small. */
@@ -51,4 +52,5 @@ export const apiRoutes: readonly RouteContract[] = [
   ...Object.values(campaignCompositionRoutes),
   ...Object.values(campaignImageRoutes),
   ...Object.values(eventRoutes),
+  ...Object.values(sceneRoutes),
 ];

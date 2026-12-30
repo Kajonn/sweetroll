@@ -4,7 +4,9 @@ import type {
   Change,
   Content,
   InvitationReview,
+  Media,
   Proposal,
+  SceneState,
 } from "@sweetroll/contracts";
 import { emberRoadDocument } from "@sweetroll/rules/fixtures";
 import type { FastifyInstance } from "fastify";
@@ -272,6 +274,26 @@ describe.skipIf(!hasTestDatabase)("following changes", () => {
       );
     };
     expect(await heardAfter(act)).toEqual({ invitation: GMS, image: GMS });
+  });
+
+  it("tells of a scene only the GMs, whatever a player could see of it on a display", async () => {
+    const { gm } = people;
+    const { fileId } = await made(
+      gm.call<Media>("POST", `${table.path}/images`, {
+        name: "Crypt",
+        contentType: "image/png",
+        dataBase64: png,
+        ...key(),
+      }),
+    );
+    const act = async () => {
+      const { sceneId } = await made(
+        gm.call<SceneState>("POST", `${table.path}/scenes`, { backgroundFileId: fileId, ...key() }),
+      );
+      const op = { mode: "reveal", runs: [{ x: 0.5, y: 0.5, r: 1 }] };
+      await made(gm.call("POST", `/scenes/${sceneId}/fog-edits`, { op, expectedSceneRevision: 1, ...key() }));
+    };
+    expect(await heardAfter(act)).toEqual({ scene: GMS });
   });
 
   it("tells of a character the GMs and who plays it", async () => {

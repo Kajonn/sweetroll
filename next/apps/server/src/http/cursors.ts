@@ -41,6 +41,12 @@ export const idPage = (query: { limit?: number; cursor?: string }): After => ({
   after: decodeCursor(query.cursor, ["uuid"]),
 });
 
+/** The page that a query asks for, of a list whose cursor is the ID of the last thing shown. */
+export const lastIdPage = (query: { limit?: number; cursor?: string }): After => ({
+  limit: query.limit ?? DEFAULT_PAGE,
+  after: query.cursor === undefined ? undefined : [query.cursor],
+});
+
 /** The page that a query asks for, of a list in the order of a time and an ID. */
 export const timePage = (query: { limit?: number; cursor?: string }): After => ({
   limit: query.limit ?? DEFAULT_PAGE,

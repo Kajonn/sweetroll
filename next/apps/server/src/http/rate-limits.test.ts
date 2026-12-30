@@ -1,6 +1,7 @@
 import type { FastifyInstance, InjectOptions } from "fastify";
 import { sessionPrincipal } from "../kernel/principal.ts";
 import { createLogger } from "../platform/logging.ts";
+import { withinOneMinute } from "../testing/clock.ts";
 import { createTestDatabase, hasTestDatabase, insertUser, type TestDatabase } from "../testing/database.ts";
 import { buildApp } from "./app.ts";
 import { chargeWrite, MinuteCounter, type RateLimits, registerRateLimits } from "./rate-limits.ts";
@@ -27,6 +28,8 @@ describe.skipIf(!hasTestDatabase)("rate limits", () => {
   afterAll(async () => {
     await db?.drop();
   });
+
+  beforeEach(withinOneMinute);
 
   const limits: RateLimits = {
     readsPerMinute: 3,

@@ -153,7 +153,7 @@ scenario("scenes: a library of maps with fog and tokens, for GMs", async ({ acto
   await gm.command(`POST ${table.path}/archive`, await table.now());
   await gm.status(`POST ${path}/fog-edits`, either(404, 409), { ...stroke("reveal", LEFT), ...at(scene) });
   await gm.status(`POST ${scenes}`, either(404, 409), { backgroundFileId: crypt, ...key() });
-}, { targets: ["old"], timeoutMs: 60_000 });
+}, { targets: ["old", "next"], timeoutMs: 60_000 });
 
 scenario("displays: a paired screen shows what is revealed, and nothing else", async ({ actor, display, phase, png, versionId }) => {
   const gm = await actor("ada", tableScopes);

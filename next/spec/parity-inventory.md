@@ -16,7 +16,7 @@ Section numbers (§) refer to `design_v2.md`.
 
 | Part | Rows | Proved today |
 | --- | --- | --- |
-| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 141 served by the rewrite |
+| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 149 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
 | Browser test files | 83 | each runs against the current app |
@@ -33,7 +33,7 @@ scenario to write.
 | Scenario | State | Design | Rows | Proved today | In the rewrite |
 | --- | --- | --- | --- | --- | --- |
 | `identity` | runs on the rewrite | §3, §13.3, §14 | 4 | 0 | 4 |
-| `scenes-and-displays` | exists | §7.7 | 15 | 15 | 0 |
+| `scenes-and-displays` | runs on the rewrite | §7.7 | 15 | 15 | 8 |
 | `physical-dice` | exists | §7.5 | 3 | 3 | 0 |
 | `system-images` | runs on the rewrite | §7.8 | 7 | 7 | 7 |
 | `images` | to write | §7.8 | 27 | 27 | 27 |
@@ -91,18 +91,18 @@ Design §7.7. Planned proof: scenario `scenes-and-displays`.
 | POST | `/campaigns/{campaignId}/display-codes` | yes | documented | — | `scenes-and-displays` |
 | GET | `/campaigns/{campaignId}/display-credentials` | yes | documented | — | `scenes-and-displays` |
 | POST | `/campaigns/{campaignId}/displays/{displayId}/revoke` | yes | documented | — | `scenes-and-displays` |
-| GET | `/campaigns/{campaignId}/scenes` | yes | documented | — | `knave`, `scenes-and-displays` |
-| POST | `/campaigns/{campaignId}/scenes` | yes | documented | — | `knave`, `scenes-and-displays` |
+| GET | `/campaigns/{campaignId}/scenes` | yes | documented | yes | `knave`, `scenes-and-displays` |
+| POST | `/campaigns/{campaignId}/scenes` | yes | documented | yes | `knave`, `scenes-and-displays` |
 | GET | `/displays/{id}/scenes/{sceneId}/events` | yes | to add | — | `scenes-and-displays` |
 | GET | `/displays/{id}/scenes/{sceneId}/image` | yes | to add | — | `scenes-and-displays` |
 | GET | `/displays/{id}/scenes/{sceneId}/tokens/{tokenId}/image` | yes | to add | — | `scenes-and-displays` |
 | POST | `/displays/redeem` | yes | to add | — | `scenes-and-displays` |
-| GET | `/scenes/{sceneId}` | yes | documented | — | `knave`, `scenes-and-displays` |
-| PATCH | `/scenes/{sceneId}` | yes | documented | — | `scenes-and-displays` |
-| POST | `/scenes/{sceneId}/fog-edits` | yes | documented | — | `knave`, `scenes-and-displays` |
-| POST | `/scenes/{sceneId}/tokens` | yes | documented | — | `knave`, `scenes-and-displays` |
-| DELETE | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | — | `knave`, `scenes-and-displays` |
-| PATCH | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | — | `knave`, `scenes-and-displays` |
+| GET | `/scenes/{sceneId}` | yes | documented | yes | `knave`, `scenes-and-displays` |
+| PATCH | `/scenes/{sceneId}` | yes | documented | yes | `scenes-and-displays` |
+| POST | `/scenes/{sceneId}/fog-edits` | yes | documented | yes | `knave`, `scenes-and-displays` |
+| POST | `/scenes/{sceneId}/tokens` | yes | documented | yes | `knave`, `scenes-and-displays` |
+| DELETE | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | yes | `knave`, `scenes-and-displays` |
+| PATCH | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | yes | `knave`, `scenes-and-displays` |
 
 ### Physical dice
 
@@ -410,7 +410,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `rules-data` | 1 | old, next | §6.1 |
 | `rules-grammar` | 1 | old, next | §6.4 |
 | `rules-outcomes` | 2 | old, next | §6.4 |
-| `scenes-and-displays` | 2 | old | §7.7 |
+| `scenes-and-displays` | 2 | old, next | §7.7 |
 | `system-authoring` | 4 | old, next | §6.5, §6.6 |
 | `system-images` | 2 | old, next | §7.8 |
 

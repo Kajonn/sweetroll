@@ -24,6 +24,7 @@ import { registerDevelopmentRoutes, registerIdentityRoutes } from "./identity-ro
 import { registerPrincipal } from "./principal.ts";
 import { type RateLimits, registerRateLimits } from "./rate-limits.ts";
 import { createRouter, requireContracts } from "./router.ts";
+import { registerSceneRoutes } from "./scene-routes.ts";
 import { createStreams, type StreamOptions } from "./streams.ts";
 import { registerSystemRoutes } from "./system-routes.ts";
 import { validatorCompiler } from "./validation.ts";
@@ -79,6 +80,7 @@ export function registerApi(deps: ApiDependencies) {
     registerCampaignNoteRoutes(mount, deps.characters);
     registerCampaignTemplateRoutes(mount, deps.characters);
     registerCampaignRulesRoutes(mount, deps.characters);
+    registerSceneRoutes(mount, deps.characters);
 
     const reportError = deps.reportError ?? ignoreErrors;
     const { liveCredentials } = deps.identity;

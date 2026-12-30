@@ -10,7 +10,7 @@ import type { CharacterServices } from "../features/characters/services.ts";
 import type { Principal } from "../kernel/principal.ts";
 import type { AssetVariant } from "../platform/asset-files.ts";
 import { commandResult, splitCommand } from "./commands.ts";
-import { idPage } from "./cursors.ts";
+import { lastIdPage } from "./cursors.ts";
 import type { Mount } from "./router.ts";
 
 /** The rules of a campaign and the pictures for its scenes, both for its GMs. */
@@ -33,13 +33,7 @@ export function registerCampaignRulesRoutes(mount: Mount, services: CharacterSer
 
 function registerImageRoutes(mount: Mount, services: CharacterServices): void {
   mount(campaignImageRoutes.listCampaignImages, async ({ principal, params, query, reply }) => {
-    // The cursor of this list is the ID of its last image.
-    const { limit, cursor } = query;
-    const page = {
-      ...idPage(limit === undefined ? {} : { limit }),
-      after: cursor === undefined ? undefined : [cursor],
-    };
-    const listed = await listCampaignImages(services.pool, principal, params, page);
+    const listed = await listCampaignImages(services.pool, principal, params, lastIdPage(query));
     const { items, last } = commandResult(reply, listed);
     return { images: items, nextCursor: last?.[0] ?? null };
   });

@@ -6,6 +6,7 @@ import { d20Document } from "@sweetroll/rules/fixtures";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildTestApi, clientFor, GENEROUS_LIMITS, key, type TestClient } from "../../testing/api.ts";
+import { withinOneMinute } from "../../testing/clock.ts";
 import { createTestDatabase, hasTestDatabase, type TestDatabase } from "../../testing/database.ts";
 import { seedStarterTemplates } from "./starter-templates.ts";
 
@@ -258,6 +259,7 @@ describe.skipIf(!hasTestDatabase)("authoring a system", () => {
     it("checks a document without saving it, on a budget of its own", async () => {
       const limited = await buildTestApi(db.pool);
       const eve = await clientFor(limited.app, "eve");
+      await withinOneMinute();
       const statuses: number[] = [];
       for (let attempt = 0; attempt < 13; attempt += 1) {
         const { status, body } = await eve.call<{ valid: boolean }>("POST", "/systems/validate", {

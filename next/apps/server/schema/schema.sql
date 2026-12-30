@@ -388,6 +388,57 @@ CREATE TABLE campaign_images (
 );
 CREATE INDEX campaign_images_page_idx ON campaign_images (campaign_id, id);
 
+-- Scenes: a picture with fog and tokens on it. Places are parts of the
+-- picture's width and height. The image revision changes with what a display
+-- shows of the map, and not when only tokens move.
+CREATE TABLE scenes (
+  id             uuid PRIMARY KEY,
+  campaign_id    uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  background_id  uuid NOT NULL REFERENCES campaign_images(id),
+  revision       integer NOT NULL CHECK (revision >= 1),
+  image_revision integer NOT NULL CHECK (image_revision >= 1),
+  -- How many dabs its strokes have together.
+  dabs           integer NOT NULL CHECK (dabs BETWEEN 0 AND 50000),
+  created_at     timestamptz NOT NULL,
+  updated_at     timestamptz NOT NULL
+);
+CREATE INDEX scenes_page_idx ON scenes (campaign_id, created_at DESC, id DESC);
+CREATE INDEX scenes_background_idx ON scenes (background_id);
+
+-- `revealed` says whether the middle of the token stands in the open. Every
+-- command that moves a token or changes the fog keeps it right, so what a
+-- display shows is read without the fog.
+CREATE TABLE scene_tokens (
+  id         uuid PRIMARY KEY,
+  scene_id   uuid NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+  -- The revision that placed it, which gives the order of a scene's tokens.
+  placed     integer NOT NULL,
+  label      text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 256),
+  x          double precision NOT NULL CHECK (x BETWEEN 0 AND 1),
+  y          double precision NOT NULL CHECK (y BETWEEN 0 AND 1),
+  size       double precision NOT NULL CHECK (size > 0 AND size <= 1),
+  visible    boolean NOT NULL,
+  revealed   boolean NOT NULL,
+  image_id   uuid REFERENCES campaign_images(id),
+  UNIQUE (scene_id, placed)
+);
+CREATE INDEX scene_tokens_image_idx ON scene_tokens (image_id) WHERE image_id IS NOT NULL;
+
+-- One row for each stroke of the brush, as three lists of the same length: the
+-- middle of each dab and its radius. Everything starts in the fog; the last dab
+-- that covers a point decides.
+CREATE TABLE scene_fog (
+  scene_id uuid NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+  -- The revision that the stroke made.
+  revision integer NOT NULL,
+  mode     text NOT NULL CHECK (mode IN ('reveal', 'conceal')),
+  xs       double precision[] NOT NULL,
+  ys       double precision[] NOT NULL,
+  rs       double precision[] NOT NULL,
+  PRIMARY KEY (scene_id, revision),
+  CHECK (cardinality(xs) > 0 AND cardinality(xs) = cardinality(ys) AND cardinality(xs) = cardinality(rs))
+);
+
 -- Rolls: the result of an action, a push or a card draw. A roll never changes.
 -- A pushed roll is the parent of the next one, once, and a person responds to
 -- a roll once.

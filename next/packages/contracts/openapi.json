@@ -23335,6 +23335,913 @@
      }
     }
    }
+  },
+  "/campaigns/{campaignId}/scenes": {
+   "get": {
+    "operationId": "listScenes",
+    "description": "List the campaign's scenes, newest first. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 50,
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "scenes",
+          "nextCursor"
+         ],
+         "properties": {
+          "scenes": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "sceneId",
+             "backgroundFileId",
+             "revision"
+            ],
+            "properties": {
+             "sceneId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "backgroundFileId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "revision": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "anyOf": [
+            {
+             "format": "uuid",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   },
+   "post": {
+    "operationId": "createScene",
+    "description": "Make a scene of one of the campaign's pictures. All of it starts in the fog. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "backgroundFileId",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "backgroundFileId": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "idempotencyKey": {
+          "format": "uuid",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneState"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/scenes/{sceneId}": {
+   "get": {
+    "operationId": "readScene",
+    "description": "Read a scene with its fog and tokens. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "sceneId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Scene"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "replaceSceneBackground",
+    "description": "Show another picture. Another picture starts without tokens and all in the fog. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "sceneId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "backgroundFileId",
+         "expectedSceneRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "backgroundFileId": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "expectedSceneRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "format": "uuid",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneState"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/scenes/{sceneId}/fog-edits": {
+   "post": {
+    "operationId": "editSceneFog",
+    "description": "Reveal or conceal what a stroke covers. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "sceneId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "op",
+         "expectedSceneRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "op": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+           "mode",
+           "runs"
+          ],
+          "properties": {
+           "mode": {
+            "anyOf": [
+             {
+              "const": "reveal",
+              "type": "string"
+             },
+             {
+              "const": "conceal",
+              "type": "string"
+             }
+            ]
+           },
+           "runs": {
+            "minItems": 1,
+            "maxItems": 512,
+            "type": "array",
+            "items": {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "x",
+              "y",
+              "r"
+             ],
+             "properties": {
+              "x": {
+               "minimum": 0,
+               "maximum": 1,
+               "type": "number"
+              },
+              "y": {
+               "minimum": 0,
+               "maximum": 1,
+               "type": "number"
+              },
+              "r": {
+               "exclusiveMinimum": 0,
+               "type": "number"
+              }
+             }
+            }
+           }
+          }
+         },
+         "expectedSceneRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "format": "uuid",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneState"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/scenes/{sceneId}/tokens": {
+   "post": {
+    "operationId": "placeSceneToken",
+    "description": "Put a token on a scene. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "sceneId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "label",
+         "x",
+         "y",
+         "size",
+         "visible",
+         "imageFileId",
+         "expectedSceneRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "label": {
+          "minLength": 1,
+          "maxLength": 256,
+          "type": "string"
+         },
+         "x": {
+          "minimum": 0,
+          "maximum": 1,
+          "type": "number"
+         },
+         "y": {
+          "minimum": 0,
+          "maximum": 1,
+          "type": "number"
+         },
+         "size": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "type": "number"
+         },
+         "visible": {
+          "type": "boolean"
+         },
+         "imageFileId": {
+          "anyOf": [
+           {
+            "format": "uuid",
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "expectedSceneRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "format": "uuid",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneState"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/scenes/{sceneId}/tokens/{tokenId}": {
+   "patch": {
+    "operationId": "moveSceneToken",
+    "description": "Move a token. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "sceneId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "tokenId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "x",
+         "y",
+         "expectedSceneRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "x": {
+          "minimum": 0,
+          "maximum": 1,
+          "type": "number"
+         },
+         "y": {
+          "minimum": 0,
+          "maximum": 1,
+          "type": "number"
+         },
+         "expectedSceneRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "format": "uuid",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneState"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "removeSceneToken",
+    "description": "Take a token off a scene. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "sceneId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "tokenId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedSceneRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "expectedSceneRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "format": "uuid",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneState"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
   }
  },
  "components": {

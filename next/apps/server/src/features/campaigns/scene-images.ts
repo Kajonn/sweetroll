@@ -7,6 +7,7 @@ import {
   type Feature,
   failure,
   findReplay,
+  reject,
   runCommand,
 } from "../../kernel/command.ts";
 import type { ImageUpload } from "../../kernel/image-commands.ts";
@@ -16,6 +17,7 @@ import type { Queryable } from "../../platform/database.ts";
 import { decodeBase64, type ImageMediaType, sha256 } from "../../platform/images.ts";
 import { type After, pageOf } from "../../platform/pages.ts";
 import type { CharacterServices } from "../characters/services.ts";
+import { isInScene } from "../scenes/records.ts";
 import { notFound } from "../systems/services.ts";
 import { changedForGms } from "./changes.ts";
 import {
@@ -177,7 +179,7 @@ export async function addCampaignImage(
 }
 
 type OnImage = OnCampaign & { readonly fileId: string };
-type WithImage = OpenCampaign & { readonly media: Media };
+type WithImage = OpenCampaign & { readonly media: Media; readonly inScene: boolean };
 
 // A retry gets the first answer although the image is gone by then.
 const removeFeature = (dropped: string[]): Feature<OnImage, WithImage, Media, Media> => ({
@@ -187,14 +189,15 @@ const removeFeature = (dropped: string[]): Feature<OnImage, WithImage, Media, Me
     // Alone, so that no scene takes the image meanwhile.
     const open = await openCampaign(tx, principal, campaignId, "alone");
     const media = open && (await findImage(tx, open, fileId));
-    return media && { ...open, media };
+    return media && { ...open, media, inScene: await isInScene(tx, media.fileId) };
   },
   canAccess: inCampaign.canAccess,
   revision: ({ media }) => media.revision,
   decide(open) {
     const refused = refuseChange(open);
     if (refused !== undefined) return refused;
-    const { media } = open;
+    const { media, inScene } = open;
+    if (inScene) return reject("conflict", "A scene uses this image. Take it off the scene first.");
     const { campaignId, fileId } = media;
     const trace = campaignTrace(campaignId, "campaign_image_removed", { fileId });
     const heard = [changedForGms(media, "image", fileId, media.revision)];

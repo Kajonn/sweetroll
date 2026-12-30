@@ -28,8 +28,14 @@ export type CommandMeta = {
 
 export type DecideContext = { readonly principal: Principal; readonly now: Date };
 
-/** Codes a feature may reject a command with. */
-export type RejectionCode = "bad_request" | "conflict" | "unprocessable" | "forbidden" | "too_large";
+/** Codes a feature may reject a command with; `not_found` when it names something that is not there. */
+export type RejectionCode =
+  | "bad_request"
+  | "conflict"
+  | "unprocessable"
+  | "forbidden"
+  | "too_large"
+  | "not_found";
 
 export type Rejection = {
   readonly ok: false;
@@ -88,7 +94,6 @@ export type Feature<Command, Aggregate, Change, Result> = {
 
 export type CommandFailureCode =
   | RejectionCode
-  | "not_found"
   | "idempotency_mismatch"
   | "insufficient_scope"
   | "temporarily_unavailable";

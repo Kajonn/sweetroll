@@ -6,6 +6,7 @@ import {
   type Content,
   type Media,
   type Proposal,
+  type SceneState,
 } from "@sweetroll/contracts";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -31,13 +32,18 @@ type Things = {
   image: Media;
   offered: CharacterSheet;
   invitationId: string;
+  scene: SceneState;
 };
-type Revisions = Record<"campaign" | "note" | "template" | "proposal" | "character" | "one", number>;
+type Revisions = Record<
+  "campaign" | "note" | "template" | "proposal" | "character" | "scene" | "one",
+  number
+>;
 type Asked = {
   readonly people: Record<Person, TestClient>;
   readonly at: Revisions;
   readonly png: string;
   readonly versionId: string;
+  readonly fileId: string;
 };
 
 const text = { title: "The bridge", body: "It is out." };
@@ -55,6 +61,8 @@ const onCharacter = (asked: Asked) => ({
   ...onCampaign(asked),
   expectedCharacterRevision: asked.at.character,
 });
+const onScene = ({ at }: Asked) => ({ expectedSceneRevision: at.scene });
+const token = { label: "Silt", x: 0.5, y: 0.5, size: 0.1, visible: true, imageFileId: null };
 const asPlayer = ({ people }: Asked) => ({ targetUserId: people.player.userId });
 const item = { kind: "item", content: { name: "Hooded lantern" } };
 const nothing = () => undefined;
@@ -142,6 +150,19 @@ const ACCESS: Record<string, readonly [answers: string, body: (asked: Asked) => 
   deleteCampaignImage: ["++3344", ({ at }) => ({ expectedRevision: at.one })],
   downloadCampaignImage: ["++3344", nothing],
   downloadCampaignImageThumbnail: ["++3344", nothing],
+
+  listScenes: ["++3344", nothing],
+  createScene: ["++3344", ({ fileId }) => ({ backgroundFileId: fileId })],
+  // For a player there is no such scene.
+  readScene: ["++4444", nothing],
+  replaceSceneBackground: ["++4444", (asked) => ({ backgroundFileId: asked.fileId, ...onScene(asked) })],
+  editSceneFog: [
+    "++4444",
+    (asked) => ({ op: { mode: "reveal", runs: [{ x: 0.5, y: 0.5, r: 0.1 }] }, ...onScene(asked) }),
+  ],
+  placeSceneToken: ["++4444", (asked) => ({ ...token, ...onScene(asked) })],
+  moveSceneToken: ["++4444", (asked) => ({ x: 0.1, y: 0.1, ...onScene(asked) })],
+  removeSceneToken: ["++4444", onScene],
 };
 
 /** Routes that are not about one campaign and what is in it; the ones with a token have tests of their own. */
@@ -162,7 +183,7 @@ const keyed = ({ body }: (typeof apiRoutes)[number], sent: object | undefined) =
   sent && { ...(body?.properties.idempotencyKey && key()), ...sent };
 
 const campaignRoutes = apiRoutes.filter(
-  ({ id, path }) => /campaign|content|invitations/i.test(path) && !ELSEWHERE.has(id),
+  ({ id, path }) => /campaign|content|invitations|^\/scenes/i.test(path) && !ELSEWHERE.has(id),
 );
 
 describe.skipIf(!hasTestDatabase)("access to a campaign", () => {
@@ -214,16 +235,21 @@ describe.skipIf(!hasTestDatabase)("access to a campaign", () => {
     const { body: invitation } = await table.send<{ invitationId: string }>("POST", "/invitations", {
       intendedRole: "player",
     });
+    const image = await made<Media>(owner, `${table.path}/images`, {
+      name: "Yard",
+      contentType: "image/png",
+      dataBase64: png,
+    });
+    const { sceneId } = await made<SceneState>(owner, `${table.path}/scenes`, {
+      backgroundFileId: image.fileId,
+    });
     return {
       table,
+      scene: await made(owner, `/scenes/${sceneId}/tokens`, { ...token, expectedSceneRevision: 1 }),
       note: await made(owner, `${table.path}/content`, { ...text, audience: "all_players" }),
       template: await table.get(`/item-templates/${template.templateId}`),
       proposal: await table.get(`/item-proposals/${proposal.proposalId}`),
-      image: await made(owner, `${table.path}/images`, {
-        name: "Yard",
-        contentType: "image/png",
-        dataBase64: png,
-      }),
+      image,
       offered: assigned,
       invitationId: invitation.invitationId,
     };
@@ -258,7 +284,7 @@ describe.skipIf(!hasTestDatabase)("access to a campaign", () => {
   });
 
   /** The path of a route in one campaign, naming things that may be in another. */
-  const pathOf = (path: string, { table }: Things, things: Things): string => {
+  const pathOf = (path: string, { table, scene }: Things, things: Things): string => {
     const files = path.includes("item-templates")
       ? things.template.image
       : path.includes("item-proposals")
@@ -273,16 +299,26 @@ describe.skipIf(!hasTestDatabase)("access to a campaign", () => {
       invitationId: things.invitationId,
       userId: people["other player"].userId,
       fileId: files?.fileId,
+      sceneId: scene.sceneId,
+      tokenId: things.scene.tokens[0]?.tokenId,
     };
     return path.replace(/\{(\w+)\}/g, (_all, name: string) => ids[name] ?? "missing");
   };
 
-  const revisionsOf = async ({ table, note, template, proposal, offered }: Things): Promise<Revisions> => ({
+  const revisionsOf = async ({
+    table,
+    note,
+    template,
+    proposal,
+    offered,
+    scene,
+  }: Things): Promise<Revisions> => ({
     campaign: (await table.get<Campaign>()).revision,
     note: note.revision,
     template: template.revision,
     proposal: proposal.revision,
     character: offered.revision,
+    scene: scene.revision,
     one: 1,
   });
   const STALE: Revisions = {
@@ -291,6 +327,7 @@ describe.skipIf(!hasTestDatabase)("access to a campaign", () => {
     template: 999,
     proposal: 999,
     character: 999,
+    scene: 999,
     one: 999,
   };
 
@@ -304,7 +341,13 @@ describe.skipIf(!hasTestDatabase)("access to a campaign", () => {
     const at = await revisionsOf(here);
     const seen = await Promise.all(
       PEOPLE.map(async (name, index) => {
-        const sent = body({ people, at: answers[index] === "+" ? STALE : at, png, versionId });
+        const sent = body({
+          people,
+          at: answers[index] === "+" ? STALE : at,
+          png,
+          versionId,
+          fileId: here.image.fileId,
+        });
         const url = pathOf(path, here, here);
         const { status } = await people[name].call(method, url, keyed(route, sent));
         if (status === 401 || status === 400 || status >= 500) return `${status}`;
@@ -314,15 +357,18 @@ describe.skipIf(!hasTestDatabase)("access to a campaign", () => {
     expect(seen.join("")).toBe(answers);
   });
 
-  const naming = campaignRoutes.filter(({ path }) => /\{(?!campaignId|contentId|userId)\w+\}/.test(path));
+  const naming = campaignRoutes.filter(({ path }) =>
+    /\{(?!campaignId|contentId|sceneId|userId)\w+\}/.test(path),
+  );
 
   it.each(naming)("$id finds nothing of another campaign", async (route) => {
     const { id, method, path } = route;
     const [answers, body] = ACCESS[id] ?? ["", nothing];
-    const at = { ...(await revisionsOf(elsewhere)), campaign: (await revisionsOf(here)).campaign };
+    const { campaign, scene } = await revisionsOf(here);
+    const at = { ...(await revisionsOf(elsewhere)), campaign, scene };
     // By the first person who is let in when it is this campaign's.
     const client = people[PEOPLE[answers.indexOf("+")] ?? "owner"];
-    const sent = body({ people, at, png, versionId });
+    const sent = body({ people, at, png, versionId, fileId: here.image.fileId });
     const { status } = await client.call(method, pathOf(path, here, elsewhere), keyed(route, sent));
     expect(status).toBe(404);
   });
@@ -331,7 +377,7 @@ describe.skipIf(!hasTestDatabase)("access to a campaign", () => {
     const hero = await createTestCharacter(people.player, versionId);
     const answers = PEOPLE.map(async (name) => {
       const sent = {
-        ...onCharacter({ people, at: STALE, png, versionId }),
+        ...onCharacter({ people, at: STALE, png, versionId, fileId: here.image.fileId }),
         acknowledgedDisclosure: true,
         ...key(),
       };

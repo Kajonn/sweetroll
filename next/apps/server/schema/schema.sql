@@ -383,12 +383,10 @@ CREATE TABLE campaign_images (
   id          uuid PRIMARY KEY,
   campaign_id uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
   name        text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 256),
-  asset_id    uuid NOT NULL REFERENCES assets(id) ON DELETE RESTRICT,
   revision    integer NOT NULL CHECK (revision >= 1),
   created_at  timestamptz NOT NULL
 );
 CREATE INDEX campaign_images_page_idx ON campaign_images (campaign_id, id);
-CREATE INDEX campaign_images_asset_idx ON campaign_images (asset_id);
 
 -- Rolls: the result of an action, a push or a card draw. A roll never changes.
 -- A pushed roll is the parent of the next one, once, and a person responds to

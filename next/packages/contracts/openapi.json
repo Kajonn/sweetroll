@@ -21755,6 +21755,1424 @@
      }
     }
    }
+  },
+  "/campaigns/{campaignId}/composition-options": {
+   "get": {
+    "operationId": "readCampaignCompositionOptions",
+    "description": "Read the campaign's rules, the rules it can go back to, later versions, and extensions it can add. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompositionOptions"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/composition-check": {
+   "post": {
+    "operationId": "checkCampaignComposition",
+    "description": "Try one change of rules, or going back, on the campaign, its characters and its templates without saving it. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "target"
+        ],
+        "properties": {
+         "target": {
+          "$ref": "#/components/schemas/Composition"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "revision",
+          "direction",
+          "change",
+          "fromVersionId",
+          "toVersionId",
+          "from",
+          "to",
+          "ok",
+          "characters",
+          "templates"
+         ],
+         "properties": {
+          "revision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "direction": {
+           "anyOf": [
+            {
+             "const": "upgrade",
+             "type": "string"
+            },
+            {
+             "const": "revert",
+             "type": "string"
+            }
+           ]
+          },
+          "change": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "kind"
+             ],
+             "properties": {
+              "kind": {
+               "const": "revert",
+               "type": "string"
+              }
+             }
+            },
+            {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "kind",
+              "fromVersionId",
+              "toVersionId"
+             ],
+             "properties": {
+              "kind": {
+               "const": "system_upgrade",
+               "type": "string"
+              },
+              "fromVersionId": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "toVersionId": {
+               "format": "uuid",
+               "type": "string"
+              }
+             }
+            },
+            {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "kind",
+              "extensionId",
+              "versionId"
+             ],
+             "properties": {
+              "kind": {
+               "const": "extension_add",
+               "type": "string"
+              },
+              "extensionId": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "versionId": {
+               "format": "uuid",
+               "type": "string"
+              }
+             }
+            },
+            {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "kind",
+              "extensionId",
+              "versionId"
+             ],
+             "properties": {
+              "kind": {
+               "const": "extension_remove",
+               "type": "string"
+              },
+              "extensionId": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "versionId": {
+               "format": "uuid",
+               "type": "string"
+              }
+             }
+            },
+            {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "kind",
+              "extensionId",
+              "fromVersionId",
+              "toVersionId"
+             ],
+             "properties": {
+              "kind": {
+               "const": "extension_upgrade",
+               "type": "string"
+              },
+              "extensionId": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "fromVersionId": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "toVersionId": {
+               "format": "uuid",
+               "type": "string"
+              }
+             }
+            }
+           ]
+          },
+          "fromVersionId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "toVersionId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "from": {
+           "$ref": "#/components/schemas/Composition"
+          },
+          "to": {
+           "$ref": "#/components/schemas/Composition"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "characters": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "characterId",
+             "name",
+             "ok",
+             "report"
+            ],
+            "properties": {
+             "characterId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "ok": {
+              "type": "boolean"
+             },
+             "report": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "ok",
+               "direction",
+               "fromVersionId",
+               "toVersionId",
+               "packageFindings",
+               "blockers",
+               "addedFields",
+               "droppedFields",
+               "changedEntries",
+               "validations"
+              ],
+              "properties": {
+               "ok": {
+                "type": "boolean"
+               },
+               "direction": {
+                "anyOf": [
+                 {
+                  "const": "upgrade",
+                  "type": "string"
+                 },
+                 {
+                  "const": "revert",
+                  "type": "string"
+                 }
+                ]
+               },
+               "fromVersionId": {
+                "format": "uuid",
+                "type": "string"
+               },
+               "toVersionId": {
+                "format": "uuid",
+                "type": "string"
+               },
+               "packageFindings": {
+                "type": "array",
+                "items": {
+                 "additionalProperties": false,
+                 "type": "object",
+                 "required": [
+                  "code",
+                  "path",
+                  "message",
+                  "affectsCharacter"
+                 ],
+                 "properties": {
+                  "code": {
+                   "type": "string"
+                  },
+                  "path": {
+                   "type": "string"
+                  },
+                  "message": {
+                   "type": "string"
+                  },
+                  "affectsCharacter": {
+                   "type": "boolean"
+                  }
+                 }
+                }
+               },
+               "blockers": {
+                "type": "array",
+                "items": {
+                 "additionalProperties": false,
+                 "type": "object",
+                 "required": [
+                  "code",
+                  "message"
+                 ],
+                 "properties": {
+                  "code": {
+                   "type": "string"
+                  },
+                  "message": {
+                   "type": "string"
+                  },
+                  "definitionId": {
+                   "type": "string"
+                  },
+                  "entryId": {
+                   "type": "string"
+                  }
+                 }
+                }
+               },
+               "addedFields": {
+                "type": "array",
+                "items": {
+                 "type": "string"
+                }
+               },
+               "droppedFields": {
+                "type": "array",
+                "items": {
+                 "type": "string"
+                }
+               },
+               "changedEntries": {
+                "type": "array",
+                "items": {
+                 "additionalProperties": false,
+                 "type": "object",
+                 "required": [
+                  "entryId",
+                  "templateId",
+                  "updatedFields",
+                  "keptFields",
+                  "addedFields",
+                  "droppedFields",
+                  "imageUpdated"
+                 ],
+                 "properties": {
+                  "entryId": {
+                   "type": "string"
+                  },
+                  "templateId": {
+                   "type": "string"
+                  },
+                  "updatedFields": {
+                   "type": "array",
+                   "items": {
+                    "type": "string"
+                   }
+                  },
+                  "keptFields": {
+                   "type": "array",
+                   "items": {
+                    "type": "string"
+                   }
+                  },
+                  "addedFields": {
+                   "type": "array",
+                   "items": {
+                    "type": "string"
+                   }
+                  },
+                  "droppedFields": {
+                   "type": "array",
+                   "items": {
+                    "type": "string"
+                   }
+                  },
+                  "imageUpdated": {
+                   "type": "boolean"
+                  }
+                 }
+                }
+               },
+               "validations": {
+                "type": "array",
+                "items": {
+                 "additionalProperties": false,
+                 "type": "object",
+                 "required": [
+                  "validationId",
+                  "targetDefinitionId",
+                  "message",
+                  "severity"
+                 ],
+                 "properties": {
+                  "validationId": {
+                   "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                   "type": "string"
+                  },
+                  "targetDefinitionId": {
+                   "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                   "type": "string"
+                  },
+                  "message": {
+                   "type": "string"
+                  },
+                  "severity": {
+                   "anyOf": [
+                    {
+                     "const": "warning",
+                     "type": "string"
+                    },
+                    {
+                     "const": "error",
+                     "type": "string"
+                    }
+                   ]
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          },
+          "templates": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "templateId",
+             "name",
+             "ok",
+             "blockers"
+            ],
+            "properties": {
+             "templateId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "ok": {
+              "type": "boolean"
+             },
+             "blockers": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "code",
+                "message"
+               ],
+               "properties": {
+                "code": {
+                 "type": "string"
+                },
+                "message": {
+                 "type": "string"
+                },
+                "definitionId": {
+                 "type": "string"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/composition": {
+   "post": {
+    "operationId": "changeCampaignComposition",
+    "description": "Change the rules of the campaign with its characters and templates, or go back. One that cannot follow stops them all. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "target",
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "target": {
+          "$ref": "#/components/schemas/Composition"
+         },
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "campaignId",
+          "revision",
+          "systemVersionId"
+         ],
+         "properties": {
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "revision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "systemVersionId": {
+           "format": "uuid",
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/images": {
+   "get": {
+    "operationId": "listCampaignImages",
+    "description": "List the campaign's pictures. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 50,
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "images",
+          "nextCursor"
+         ],
+         "properties": {
+          "images": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "fileId",
+             "campaignId",
+             "name",
+             "mediaType",
+             "sizeBytes",
+             "width",
+             "height",
+             "checksum",
+             "revision"
+            ],
+            "properties": {
+             "fileId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "campaignId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "mediaType": {
+              "anyOf": [
+               {
+                "const": "image/png",
+                "type": "string"
+               },
+               {
+                "const": "image/jpeg",
+                "type": "string"
+               },
+               {
+                "const": "image/webp",
+                "type": "string"
+               }
+              ]
+             },
+             "sizeBytes": {
+              "minimum": 0,
+              "type": "integer"
+             },
+             "width": {
+              "minimum": 0,
+              "type": "integer"
+             },
+             "height": {
+              "minimum": 0,
+              "type": "integer"
+             },
+             "checksum": {
+              "type": "string"
+             },
+             "revision": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "anyOf": [
+            {
+             "format": "uuid",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   },
+   "post": {
+    "operationId": "uploadCampaignImage",
+    "description": "Upload a picture for the campaign's scenes. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "x-rate-bucket": "upload",
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 7006892,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "name",
+         "contentType",
+         "dataBase64",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "name": {
+          "minLength": 1,
+          "maxLength": 256,
+          "type": "string"
+         },
+         "contentType": {
+          "anyOf": [
+           {
+            "const": "image/png",
+            "type": "string"
+           },
+           {
+            "const": "image/jpeg",
+            "type": "string"
+           },
+           {
+            "const": "image/webp",
+            "type": "string"
+           }
+          ]
+         },
+         "dataBase64": {
+          "minLength": 1,
+          "maxLength": 6990508,
+          "type": "string"
+         },
+         "idempotencyKey": {
+          "format": "uuid",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "fileId",
+          "campaignId",
+          "name",
+          "mediaType",
+          "sizeBytes",
+          "width",
+          "height",
+          "checksum",
+          "revision"
+         ],
+         "properties": {
+          "fileId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "mediaType": {
+           "anyOf": [
+            {
+             "const": "image/png",
+             "type": "string"
+            },
+            {
+             "const": "image/jpeg",
+             "type": "string"
+            },
+            {
+             "const": "image/webp",
+             "type": "string"
+            }
+           ]
+          },
+          "sizeBytes": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "width": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "height": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "checksum": {
+           "type": "string"
+          },
+          "revision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/images/{fileId}": {
+   "delete": {
+    "operationId": "deleteCampaignImage",
+    "description": "Delete a picture that no scene uses. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "fileId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "expectedRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "format": "uuid",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "fileId",
+          "campaignId",
+          "name",
+          "mediaType",
+          "sizeBytes",
+          "width",
+          "height",
+          "checksum",
+          "revision"
+         ],
+         "properties": {
+          "fileId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "mediaType": {
+           "anyOf": [
+            {
+             "const": "image/png",
+             "type": "string"
+            },
+            {
+             "const": "image/jpeg",
+             "type": "string"
+            },
+            {
+             "const": "image/webp",
+             "type": "string"
+            }
+           ]
+          },
+          "sizeBytes": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "width": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "height": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "checksum": {
+           "type": "string"
+          },
+          "revision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/images/{fileId}/original": {
+   "get": {
+    "operationId": "downloadCampaignImage",
+    "description": "Download a picture. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "fileId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Image bytes; responses are private and never cached",
+      "content": {
+       "image/png": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       },
+       "image/jpeg": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       },
+       "image/webp": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/images/{fileId}/thumbnail": {
+   "get": {
+    "operationId": "downloadCampaignImageThumbnail",
+    "description": "Download a WebP thumbnail of a picture. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "fileId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Image bytes; responses are private and never cached",
+      "content": {
+       "image/png": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       },
+       "image/jpeg": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       },
+       "image/webp": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
   }
  },
  "components": {

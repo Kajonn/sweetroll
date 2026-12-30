@@ -30,6 +30,8 @@ import type { copyTemplate } from "../package/templates.ts";
 // result and the sheet view are the versioned documents in `documents/`.
 
 export type VersionId = string;
+/** A version of a system with versions of its extensions. */
+export type Composition = { systemVersionId: VersionId; extensions: readonly ExtensionRef[] };
 export type DefinitionId = string;
 export type CommandExecutionId = string;
 
@@ -227,16 +229,12 @@ export interface SystemRuntime {
     includeFields?: boolean;
   }): Promise<RuntimeResult<VersionDescription>>;
   /**
-   * Design 6.7/6.8: dry run of moving a character from one composition
-   * (base version plus extensions) to another. Omitted extensions mean none.
+   * Loads and compares two sets of rules, so that any number of characters
+   * can be tried on the second. It changes none of them.
    */
-  checkVersionChange(input: {
-    fromVersionId: VersionId;
-    toVersionId: VersionId;
-    fromExtensions?: readonly ExtensionRef[];
-    toExtensions?: readonly ExtensionRef[];
-    entityId: DefinitionId;
-    state: unknown;
+  prepareVersionChange(input: {
+    from: Composition;
+    to: Composition;
     direction: VersionChangeDirection;
-  }): Promise<RuntimeResult<VersionChangeReport>>;
+  }): Promise<RuntimeResult<(character: { entityId: DefinitionId; state: unknown }) => VersionChangeReport>>;
 }

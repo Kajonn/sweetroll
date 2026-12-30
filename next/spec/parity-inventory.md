@@ -16,7 +16,7 @@ Section numbers (§) refer to `design_v2.md`.
 
 | Part | Rows | Proved today |
 | --- | --- | --- |
-| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 144 called by an existing scenario; 133 served by the rewrite |
+| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 144 called by an existing scenario; 141 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 27 (47 scenario definitions) | each runs against the current app or the rewrite |
 | Browser test files | 83 | each runs against the current app |
@@ -36,9 +36,9 @@ scenario to write.
 | `scenes-and-displays` | to write | §7.7 | 15 | 7 | 0 |
 | `physical-dice` | to write | §7.5 | 3 | 0 | 0 |
 | `system-images` | runs on the rewrite | §7.8 | 7 | 7 | 7 |
-| `images` | to write | §7.8 | 27 | 27 | 22 |
+| `images` | to write | §7.8 | 27 | 27 | 27 |
 | `extension-authoring` | runs on the rewrite | §6.8 | 6 | 6 | 6 |
-| `extensions` | exists | §6.7, §6.8 | 9 | 6 | 3 |
+| `extensions` | runs on the rewrite | §6.7, §6.8 | 9 | 6 | 6 |
 | `item-proposals` | to write | §5.4 | 5 | 5 | 5 |
 | `campaign-templates` | runs on the rewrite | §5.4, §6.6 | 9 | 9 | 9 |
 | `campaign-content` | runs on the rewrite | §7.3, §7.6 | 8 | 8 | 8 |
@@ -134,11 +134,11 @@ Design §7.8. Planned proof: scenario `images` (to write).
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/campaigns/{campaignId}/images` | yes | documented | — | `campaign-images` |
-| POST | `/campaigns/{campaignId}/images` | yes | documented | — | `campaign-images`, `knave` |
-| DELETE | `/campaigns/{campaignId}/images/{fileId}` | yes | documented | — | `campaign-images` |
-| GET | `/campaigns/{campaignId}/images/{fileId}/original` | yes | documented | — | `campaign-images` |
-| GET | `/campaigns/{campaignId}/images/{fileId}/thumbnail` | yes | documented | — | `campaign-images` |
+| GET | `/campaigns/{campaignId}/images` | yes | documented | yes | `campaign-images` |
+| POST | `/campaigns/{campaignId}/images` | yes | documented | yes | `campaign-images`, `knave` |
+| DELETE | `/campaigns/{campaignId}/images/{fileId}` | yes | documented | yes | `campaign-images` |
+| GET | `/campaigns/{campaignId}/images/{fileId}/original` | yes | documented | yes | `campaign-images` |
+| GET | `/campaigns/{campaignId}/images/{fileId}/thumbnail` | yes | documented | yes | `campaign-images` |
 | DELETE | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | yes | `campaign-templates` |
 | GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | yes | `campaign-templates` |
 | PUT | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | yes | `campaign-templates` |
@@ -181,9 +181,9 @@ Design §6.7, §6.8. Planned proof: scenario `extensions`.
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| POST | `/campaigns/{campaignId}/composition` | yes | undocumented | — | `extensions` |
-| POST | `/campaigns/{campaignId}/composition-check` | yes | undocumented | — | `extensions` |
-| GET | `/campaigns/{campaignId}/composition-options` | yes | undocumented | — | `extensions` |
+| POST | `/campaigns/{campaignId}/composition` | yes | undocumented | yes | `extensions` |
+| POST | `/campaigns/{campaignId}/composition-check` | yes | undocumented | yes | `extensions` |
+| GET | `/campaigns/{campaignId}/composition-options` | yes | undocumented | yes | `extensions` |
 | GET | `/campaigns/{id}/extensions` | yes | to add | — | — |
 | POST | `/campaigns/{id}/extensions` | yes | to add | — | — |
 | DELETE | `/campaigns/{id}/extensions/{extensionId}` | yes | to add | — | — |
@@ -385,7 +385,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | File | Scenarios | Runs against | Design |
 | --- | --- | --- | --- |
 | `campaign-content` | 2 | old, next | §7.3 |
-| `campaign-images` | 1 | old | §7.7, §7.8 |
+| `campaign-images` | 1 | old, next | §7.7, §7.8 |
 | `campaign-isolation` | 1 | old, next | §7.1, §9 |
 | `campaign-membership` | 4 | old, next | §7.1, §7.4, §12.3 |
 | `campaign-templates` | 3 | old, next | §5.4, §7.8 |
@@ -398,9 +398,9 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `custom-dice` | 1 | old, next | §6.4 |
 | `dice-pool` | 1 | old, next | §6.4 |
 | `dynamic-pools` | 1 | old, next | §6.4 |
-| `ember-trail` | 1 | old | §16.2 |
+| `ember-trail` | 1 | old, next | §16.2 |
 | `extension-authoring` | 2 | old, next | §6.8 |
-| `extensions` | 1 | old | §6.8 |
+| `extensions` | 1 | old, next | §6.8 |
 | `identity` | 1 | next | §3, §13.3 |
 | `knave` | 1 | old | §16.2 |
 | `opposed-rolls` | 1 | old, next | §7.5 |

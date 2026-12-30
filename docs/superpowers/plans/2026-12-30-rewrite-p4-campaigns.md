@@ -83,7 +83,11 @@ These pass over HTTP against both apps in CI: the five new scenario files,
 |---|---|
 | P4.1 | Done 2026-12-30: 12 scenarios in five files pass against the current app in-process and over HTTP. Every campaign operation outside scenes and displays has a scenario |
 | P4.2 | Done 2026-12-30: every campaign route outside scenes and displays has a contract. The comparison names only the differences of Section 2 and [W27](../../../next/spec/decisions/W27-keep-v1-campaign-shapes.md) |
-| P4.3 | Tables and policy done 2026-12-30; the character features work on campaign custody, audiences and shared decks. The authorization matrix over HTTP follows with P4.7 and P4.8 |
+| P4.3 | Done 2026-12-30. `http/campaign-access.test.ts` asks every campaign route as an owner, a co-GM, two players, a removed member and a stranger, and with things of another campaign; it fails when a route has no row. `features/campaigns/visibility.test.ts` compares who sees notes, rolls and templates by audience |
 | P4.4 | Done 2026-12-30 |
-| P4.5 | Done 2026-12-30, except that the scenario for bringing a character home needs the export of P4.10 |
-| P4.6 to P4.10 | In progress |
+| P4.5 | Done 2026-12-30 |
+| P4.6 | Done 2026-12-30 |
+| P4.7 | Done 2026-12-30 |
+| P4.8 | Done 2026-12-30 |
+| P4.9 | Done 2026-12-30. A move of a campaign compares the two versions of the rules once, not once for each character |
+| P4.10 | Export and tests done 2026-12-30; the load run is open |

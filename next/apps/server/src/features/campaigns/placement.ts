@@ -19,7 +19,7 @@ import { characterEvent } from "../characters/events.ts";
 import {
   type CharacterRecord,
   findCharacter,
-  holdCampaignCharacters,
+  campaignCharacters,
   holdCharacter,
   type Placement,
   saveCharacter,
@@ -275,7 +275,9 @@ const adoptFeature: Feature<Bringing, Adopting, Adopted, Result> = {
     const open = await openCampaign(tx, principal, request.campaignId, "alone");
     if (open === undefined) return undefined;
     const { campaignId, composition } = open.campaign;
-    const others = sameComposition(composition, rules) ? [] : await holdCampaignCharacters(tx, campaignId);
+    const others = sameComposition(composition, rules)
+      ? []
+      : await campaignCharacters(tx, campaignId, { lock: true });
     const character = await holdCharacter(tx, request.characterId);
     return character && { ...open, character, others, room: await hasRoom(tx, campaignId) };
   },

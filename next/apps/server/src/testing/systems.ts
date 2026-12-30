@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { compileDocument, compileExtensionDocument } from "@sweetroll/rules/authoring";
-import { d20Document } from "@sweetroll/rules/fixtures";
+import { d20Document, derivedTemplateDocument } from "@sweetroll/rules/fixtures";
 import type {
   ExtensionDocumentV1,
   ExtensionPackageV1,
@@ -82,4 +82,20 @@ export async function insertVersion(
     ],
   );
   return pkg.versionId;
+}
+
+/** The rules of `derivedTemplateDocument` with one field more. */
+export function withLuck(): SystemDocumentV1 {
+  const document = derivedTemplateDocument();
+  const luck = { kind: "integer", id: "luck", label: "Luck", default: 3, min: 0, max: 9, step: 1 } as const;
+  document.entities[0]?.fields.push({ ...luck, required: true });
+  return document;
+}
+
+/** The rules of `derivedTemplateDocument` for much stronger characters. */
+export function forTheStrong(): SystemDocumentV1 {
+  const document = derivedTemplateDocument();
+  const ability = document.entities[0]?.fields.find(({ id }) => id === "ability");
+  if (ability?.kind === "integer") Object.assign(ability, { min: 15, default: 16 });
+  return document;
 }

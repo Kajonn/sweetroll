@@ -59,4 +59,4 @@ scenario("campaign images: upload, list, download and delete", async ({ actor, p
   await gm.status(`DELETE ${images}/${yard.fileId}`, either(404, 200), removing);
   await gm.status(`GET ${images}/${yard.fileId}/original`, 404);
   expect((await gm.json<Page>(`GET ${images}`)).images.map(({ fileId }) => fileId)).toEqual([crypt.fileId]);
-}, { targets: ["old"] });
+}, { targets: ["old", "next"] });

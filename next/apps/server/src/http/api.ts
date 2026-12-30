@@ -10,6 +10,7 @@ import type { AuthSettings } from "../platform/config.ts";
 import { isStorable } from "../platform/storable-text.ts";
 import { registerCampaignNoteRoutes } from "./campaign-note-routes.ts";
 import { registerCampaignRoutes } from "./campaign-routes.ts";
+import { registerCampaignRulesRoutes } from "./campaign-rules-routes.ts";
 import { registerCampaignTemplateRoutes } from "./campaign-template-routes.ts";
 import { registerCharacterImageRoutes } from "./character-image-routes.ts";
 import { registerCharacterPlayRoutes } from "./character-play-routes.ts";
@@ -67,5 +68,6 @@ export function registerApi(deps: ApiDependencies) {
     registerCampaignRoutes(mount, deps.characters);
     registerCampaignNoteRoutes(mount, deps.characters);
     registerCampaignTemplateRoutes(mount, deps.characters);
+    registerCampaignRulesRoutes(mount, deps.characters);
   };
 }

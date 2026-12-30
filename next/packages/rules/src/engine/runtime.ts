@@ -8,7 +8,7 @@ import type { ErrorReporter } from "./errors.ts";
 import { unqualifiedId, type ExtensionRef } from "../language/compose.ts";
 export type { ExtensionRef } from "../language/compose.ts";
 import { presetOptions } from "./presets.ts";
-import { checkVersionChange } from "./version-change.ts";
+import { breakingFindings, checkVersionChange } from "./version-change.ts";
 
 export type { VersionChangeDirection, VersionChangeReport } from "./version-change.ts";
 import type { SystemPackageV1 } from "../package/schema/index.ts";
@@ -22,6 +22,7 @@ export type {
 
 export type * from "./runtime-types.ts";
 import type {
+  Composition,
   DefinitionId,
   PreparedResolution,
   RuntimeRequest,
@@ -55,28 +56,18 @@ export function createSystemRuntime(
   const loadEffective = "loadEffective" in input ? input.loadEffective : createEffectivePackageLoader(input);
 
   const runtime: SystemRuntime = {
-    async checkVersionChange(checkInput) {
-      const from = await loadEffectivePackage(
-        loadEffective,
-        checkInput.fromVersionId,
-        checkInput.fromExtensions,
-      );
-      if (!from.ok) return from;
-      const to = await loadEffectivePackage(loadEffective, checkInput.toVersionId, checkInput.toExtensions);
-      if (!to.ok) return to;
+    async prepareVersionChange({ from, to, direction }) {
+      const before = await loadEffectivePackage(loadEffective, from.systemVersionId, from.extensions);
+      if (!before.ok) return before;
+      const after = await loadEffectivePackage(loadEffective, to.systemVersionId, to.extensions);
+      if (!after.ok) return after;
+      const packages = { from: before.value, to: after.value };
+      const findings = breakingFindings(packages.from, packages.to, direction);
+      const same = sameComposition(from, to);
       return {
         ok: true,
-        value: checkVersionChange({
-          from: from.value,
-          to: to.value,
-          entityId: checkInput.entityId,
-          state: checkInput.state,
-          direction: checkInput.direction,
-          sameComposition: sameComposition(
-            { systemVersionId: checkInput.fromVersionId, extensions: checkInput.fromExtensions ?? [] },
-            { systemVersionId: checkInput.toVersionId, extensions: checkInput.toExtensions ?? [] },
-          ),
-        }),
+        value: ({ entityId, state }) =>
+          checkVersionChange({ ...packages, entityId, state, direction, findings, sameComposition: same }),
       };
     },
 
@@ -170,7 +161,6 @@ export function createSystemRuntime(
 }
 
 /** Design 6.8: a base version plus extension versions, compared as a set. */
-export type Composition = { systemVersionId: VersionId; extensions: readonly ExtensionRef[] };
 
 export function canonicalComposition(composition: Composition): {
   systemVersionId: VersionId;

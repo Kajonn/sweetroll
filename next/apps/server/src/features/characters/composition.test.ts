@@ -12,23 +12,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildTestApi, clientFor, GENEROUS_LIMITS, key, type TestClient } from "../../testing/api.ts";
 import { createTestCharacter, type Failure, type TestCharacter } from "../../testing/characters.ts";
 import { createTestDatabase, hasTestDatabase, type TestDatabase } from "../../testing/database.ts";
-import { compiledExtension, compiledPackage, insertSystem, insertVersion } from "../../testing/systems.ts";
-
-/** The first rules with one field more. */
-function withLuck(): SystemDocumentV1 {
-  const document = derivedTemplateDocument();
-  const luck = { kind: "integer", id: "luck", label: "Luck", default: 3, min: 0, max: 9, step: 1 } as const;
-  document.entities[0]?.fields.push({ ...luck, required: true });
-  return document;
-}
-
-/** The first rules for much stronger characters. */
-function forTheStrong(): SystemDocumentV1 {
-  const document = derivedTemplateDocument();
-  const ability = document.entities[0]?.fields.find(({ id }) => id === "ability");
-  if (ability?.kind === "integer") Object.assign(ability, { min: 15, default: 16 });
-  return document;
-}
+import {
+  compiledExtension,
+  compiledPackage,
+  forTheStrong,
+  insertSystem,
+  insertVersion,
+  withLuck,
+} from "../../testing/systems.ts";
 
 describe.skipIf(!hasTestDatabase)("moving a character to other rules", () => {
   let db: TestDatabase;

@@ -3,7 +3,7 @@ import { type Feature, reject } from "../../kernel/command.ts";
 import type { Queryable } from "../../platform/database.ts";
 import { isGm } from "../../policy/campaigns.ts";
 import { characterEvent } from "../characters/events.ts";
-import { type CharacterRecord, holdCampaignCharacters, saveCharacter } from "../characters/records.ts";
+import { type CharacterRecord, campaignCharacters, saveCharacter } from "../characters/records.ts";
 import {
   campaignTrace,
   changedCampaign,
@@ -90,7 +90,7 @@ export const removeMember: Feature<OnMember, Leaving, Left, Member> = {
     const open = await openCampaign(tx, principal, campaignId, "alone");
     const member = open && (await findMember(tx, campaignId, userId));
     if (open === undefined || !isActive(member)) return undefined;
-    const brought = await holdCampaignCharacters(tx, campaignId, { broughtBy: userId });
+    const brought = await campaignCharacters(tx, campaignId, { broughtBy: userId, lock: true });
     return { ...open, member, brought };
   },
   decide(open, _command, { principal, now }) {

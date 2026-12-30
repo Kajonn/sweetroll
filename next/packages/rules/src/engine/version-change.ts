@@ -71,6 +71,14 @@ export type VersionChangeReport = {
   nextState: RuntimeStateV1 | null;
 };
 
+/** What breaks between two packages. Going back undoes additions, which always reads as removals. */
+export const breakingFindings = (
+  from: SystemPackageV1,
+  to: SystemPackageV1,
+  direction: VersionChangeDirection,
+): readonly CompatibilityFinding[] =>
+  direction === "upgrade" && from.systemId === to.systemId ? comparePackages(from, to).findings : [];
+
 export function checkVersionChange(input: {
   /** Effective packages (design 6.8): extension templates are keyed `<extensionId>:<id>`. */
   from: SystemPackageV1;
@@ -80,6 +88,8 @@ export function checkVersionChange(input: {
   direction: VersionChangeDirection;
   /** Whether both sides name the same composition; defaults to comparing base versions. */
   sameComposition?: boolean;
+  /** `breakingFindings` of the two packages, when many characters move between them. */
+  findings?: readonly CompatibilityFinding[];
 }): VersionChangeReport {
   const { from, to, entityId, direction } = input;
   const report: VersionChangeReport = {
@@ -125,7 +135,8 @@ export function checkVersionChange(input: {
   }
   if (direction === "upgrade") {
     const affects = characterFootprint(from, fromEntity.id, Object.values(current.value.entries));
-    report.packageFindings = comparePackages(from, to).findings.map((finding) => ({
+    const findings = input.findings ?? breakingFindings(from, to, direction);
+    report.packageFindings = findings.map((finding) => ({
       ...finding,
       affectsCharacter: affects(finding.path),
     }));
@@ -417,15 +428,15 @@ export function checkTemplateBaseChange(input: {
   base: { templateId: string };
   defaultValues: Record<string, unknown>;
   direction: VersionChangeDirection;
+  /** `breakingFindings` of the two packages, when many templates move between them. */
+  findings?: readonly CompatibilityFinding[];
 }): TemplateBaseChange {
   const { from, to, base } = input;
   const blockers: VersionChangeBlocker[] = [];
-  if (input.direction === "upgrade") {
-    for (const finding of comparePackages(from, to).findings) {
-      const [, kind, id] = finding.path.split("/");
-      if (kind === "templates" && id === base.templateId) {
-        blockers.push({ code: "breaking_change", message: finding.message, definitionId: finding.path });
-      }
+  for (const finding of input.findings ?? breakingFindings(from, to, input.direction)) {
+    const [, kind, id] = finding.path.split("/");
+    if (kind === "templates" && id === base.templateId) {
+      blockers.push({ code: "breaking_change", message: finding.message, definitionId: finding.path });
     }
   }
   const fromTemplate = from.templates.find((t) => t.id === base.templateId);

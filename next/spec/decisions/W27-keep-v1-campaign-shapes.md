@@ -27,3 +27,6 @@ export describes what a binding of a roll is; the
 limits on the tags of a note, which both apps keep, are part of the contract; and
 the ID in a list of entry templates may be a UUID, which is what both apps give
 for a template of the campaign.
+
+GMs can list and download the pictures of an archived campaign. The current app
+hides them, although an archived campaign otherwise stays readable.

@@ -180,4 +180,4 @@ scenario("Ember Trail: publish, build two heroes and fight a wolf", async ({ act
   await place(warden, "path_list", "path", { path: "scout", rank: 1 });
   expect((await sheetOf(warden)).derivedValues.level).toBe(4);
   expect((await sheetOf(warden)).values.hp).toEqual({ current: 12, max: 18 });
-}, 60_000);
+}, { targets: ["old", "next"], timeoutMs: 60_000 });

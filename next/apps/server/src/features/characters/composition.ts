@@ -50,12 +50,13 @@ const refuseInCampaign = ({ placement }: CharacterRecord): CommandFailure | unde
     ? undefined
     : failure("forbidden", "The rules of a campaign's character change with the campaign.");
 
-type Plan = {
+/** One change of rules, before it is known what it does. */
+export type RulesStep = {
   readonly target: Composition;
   readonly change: CompositionChange;
   readonly direction: "upgrade" | "revert";
-  readonly report: VersionChangeReport;
 };
+type Plan = RulesStep & { readonly report: VersionChangeReport };
 
 /** What happens to the character when it moves, without moving it. */
 async function planMove(
@@ -73,20 +74,13 @@ async function planMove(
     return { ok: false, refusal: failure(unavailable, UNAVAILABLE) };
   }
   const direction = change.kind === "revert" ? "revert" : "upgrade";
-  const checked = await services.runtime.checkVersionChange({
-    fromVersionId: current.systemVersionId,
-    fromExtensions: current.extensions,
-    toVersionId: target.systemVersionId,
-    toExtensions: target.extensions,
-    entityId: character.entityDefinitionId,
-    state: character.state,
-    direction,
-  });
-  if (!checked.ok) return { ok: false, refusal: rulesFailure(checked.error) };
-  return { ok: true, plan: { target, change, direction, report: checked.value } };
+  const prepared = await services.runtime.prepareVersionChange({ from: current, to: target, direction });
+  if (!prepared.ok) return { ok: false, refusal: rulesFailure(prepared.error) };
+  const report = prepared.value({ entityId: character.entityDefinitionId, state: character.state });
+  return { ok: true, plan: { target, change, direction, report } };
 }
 
-const UNAVAILABLE = "These rules cannot be chosen, or not any longer.";
+export const UNAVAILABLE = "These rules cannot be chosen, or not any longer.";
 
 export async function checkMove(
   services: CharacterServices,
@@ -109,7 +103,7 @@ export async function checkMove(
   };
 }
 
-const ACTIVITY: Record<CompositionChange["kind"], string> = {
+export const RULES_ACTIVITY: Record<CompositionChange["kind"], string> = {
   revert: "system_version_reverted",
   system_upgrade: "system_version_upgraded",
   extension_add: "extension_added",
@@ -130,6 +124,36 @@ function blocked({ blockers }: VersionChangeReport): Rejection {
   };
 }
 
+/** The character on its new rules, with what that leaves behind. */
+export function movedCharacter(
+  character: CharacterRecord,
+  { target, change, direction }: RulesStep,
+  report: VersionChangeReport & { readonly nextState: CharacterRecord["state"] },
+  now: Date,
+) {
+  const { composition: from } = character;
+  const payload = {
+    fromVersionId: from.systemVersionId,
+    toVersionId: target.systemVersionId,
+    from,
+    to: target,
+    change,
+    direction,
+    updatedEntries: report.changedEntries.length,
+    addedFields: report.addedFields,
+    droppedFields: report.droppedFields,
+  };
+  const next: CharacterRecord = {
+    ...character,
+    composition: target,
+    previousComposition: direction === "upgrade" ? from : null,
+    state: report.nextState,
+    revision: character.revision + 1,
+    updatedAt: now.toISOString(),
+  };
+  return { next, trace: characterEvent(next, RULES_ACTIVITY[change.kind], payload) };
+}
+
 const moveFeature: Feature<Move, OpenMove, CharacterRecord, CharacterMutation> = {
   kind: "character.composition",
   scope: "characters:write",
@@ -148,35 +172,12 @@ const moveFeature: Feature<Move, OpenMove, CharacterRecord, CharacterMutation> =
     const refused = refuseNotOwned(principal, { seat, ...character });
     if (refused !== undefined) return refused;
     if (!allowed) return { ok: false, code: "conflict", message: UNAVAILABLE };
-    const { target, change, direction, report } = plan;
-    if (!report.ok || report.nextState === null) return blocked(report);
-    const { composition: from } = character;
-    const kind = ACTIVITY[change.kind];
-    const payload = {
-      fromVersionId: from.systemVersionId,
-      toVersionId: target.systemVersionId,
-      from,
-      to: target,
-      change,
-      direction,
-      updatedEntries: report.changedEntries.length,
-      addedFields: report.addedFields,
-      droppedFields: report.droppedFields,
-    };
-    const next: CharacterRecord = {
-      ...character,
-      composition: target,
-      previousComposition: direction === "upgrade" ? from : null,
-      state: report.nextState,
-      revision: character.revision + 1,
-      updatedAt: now.toISOString(),
-    };
-    return {
-      ok: true,
-      change: next,
-      result: { characterId: next.characterId, revision: next.revision },
-      ...characterEvent(next, kind, payload),
-    };
+    const { report } = plan;
+    const { nextState } = report;
+    if (!report.ok || nextState === null) return blocked(report);
+    const { next, trace } = movedCharacter(character, plan, { ...report, nextState }, now);
+    const result = { characterId: next.characterId, revision: next.revision };
+    return { ok: true, change: next, result, ...trace };
   },
   async save(tx, { character }, next) {
     await saveCharacter(tx, character, next);

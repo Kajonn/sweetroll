@@ -179,7 +179,8 @@ describe.skipIf(!hasTestDatabase)("the asset store", () => {
 
       const failing = { sweep: () => Promise.reject(new Error("broken")) };
       await expect(runMaintenance({ pool: db.pool, assets: failing, reportError })).rejects.toThrow("broken");
-      expect(await runMaintenance({ pool: db.pool, assets: store, reportError })).toBe(true);
+      // The database frees the lock once it notices that the connection is closed.
+      await expect.poll(() => runMaintenance({ pool: db.pool, assets: store, reportError })).toBe(true);
     });
 
     it("repeats, reports a failure and stops", async () => {

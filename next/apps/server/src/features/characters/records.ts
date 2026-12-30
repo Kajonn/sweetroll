@@ -141,19 +141,19 @@ export async function findCharacter(
 }
 
 /**
- * Characters of a campaign, held until the transaction ends. Whoever takes
- * them has the campaign alone.
+ * Characters of a campaign, in the order in which they are locked. Whoever
+ * locks them has the campaign alone.
  */
-export async function holdCampaignCharacters(
+export async function campaignCharacters(
   tx: Queryable,
   campaignId: string,
-  filter: { readonly broughtBy?: string } = {},
+  { broughtBy, lock = false }: { readonly broughtBy?: string; readonly lock?: boolean } = {},
 ): Promise<CharacterRecord[]> {
   const { rows } = await tx.query<CharacterRow & { controllers: string[] }>(
     `SELECT ch.*, ${CONTROLLERS} AS controllers FROM characters ch
      WHERE ch.campaign_id = $1 AND ($2::uuid IS NULL OR ch.return_owner_id = $2)
-     ORDER BY ch.id FOR UPDATE OF ch`,
-    [campaignId, filter.broughtBy ?? null],
+     ORDER BY ch.id ${lock ? "FOR UPDATE OF ch" : ""}`,
+    [campaignId, broughtBy ?? null],
   );
   return rows.map(toCharacter);
 }

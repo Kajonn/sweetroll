@@ -35,6 +35,11 @@ be consulted on such questions; the owner can change it.
 | [W24](W24-refusals-name-the-place.md) | A refused preview or publication names the place in the draft | Settled 2026-12-30 |
 | [W25](W25-keep-v1-character-shapes.md) | Character routes keep their `/api/v1` shapes; one read serves the sheet | Settled as recommended 2026-12-30 |
 | [W26](W26-one-rolls-table.md) | One table for all rolls; a roll's ID is made in its command | Settled as recommended 2026-12-30 |
+| [W27](W27-keep-v1-campaign-shapes.md) | Keep the `/api/v1` shapes of the campaign routes | Settled as recommended 2026-12-30 |
+| [W28](W28-members-get-forbidden.md) | A member who may not do something gets `403 forbidden` | Settled as recommended 2026-12-30 |
+| [W29](W29-visibility-at-read.md) | Activity follows the visibility of its source | Settled as recommended 2026-12-30 |
+| [W30](W30-current-template-only.md) | A campaign template keeps only its current content | Settled as recommended 2026-12-30 |
+| [W31](W31-preview-keeps-private-notes.md) | A preview as a player leaves out that player's private notes | Settled from the spec 2026-12-30 |
 
 ## Earlier owner decisions
 

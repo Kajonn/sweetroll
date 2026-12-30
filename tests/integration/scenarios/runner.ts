@@ -27,6 +27,13 @@ export type Target = "old" | "next";
  */
 const baseUrl = process.env.SWEETROLL_SCENARIO_BASE_URL?.replace(/\/$/, "") || undefined;
 const target: Target = process.env.SWEETROLL_SCENARIO_TARGET === "next" ? "next" : "old";
+/** An answer that the two apps give differently on purpose; the decision that says why stands next to its use. */
+export const either = <T>(old: T, next: T): T => (target === "next" ? next : old);
+/**
+ * What a member gets who sees a thing and may not do this to it. The current
+ * app often answers as if the thing did not exist (decision W28).
+ */
+export const roleDenied = either(404, 403);
 const paths = {
   signIn: process.env.SWEETROLL_SCENARIO_SIGNIN_PATH ?? (target === "next" ? "/api/dev/signin" : "/dev/signin"),
   tokens:

@@ -76,8 +76,7 @@ Every mutation runs the same steps in one short transaction:
 3. authorize the principal against the aggregate;
 4. check the expected revision (`conflict` on mismatch);
 5. decide the outcome with a pure function, which may call the rules package;
-6. save, then append the audit record, the activity entries with their
-   audience and the receipt;
+6. save, then append the audit record, the activity entries and the receipt;
 7. queue change notifications, delivered after commit;
 8. return the result with the new revision.
 
@@ -201,7 +200,9 @@ authorization check. Cached packages are shared and frozen.
   stay outside JSON so authorization queries are explicit and indexed.
 - Shared kernel tables (decision [W6](decisions/W06-shared-kernel-tables.md)):
   `command_receipts`, `audit_log` (scope type and ID kept as values, so audit
-  survives deletion), `activity` (campaign and character IDs, audience),
+  survives deletion), `activity` (campaign, character, note and roll IDs; who may see an entry
+  follows from those when it is read, decision
+  [W29](decisions/W29-visibility-at-read.md)),
   `assets` with `asset_refs`. A composition is stored on the character or
   campaign row, current and previous. `character_versions` names every version in
   the two, and the foreign key keeps those versions from being deleted.

@@ -236,7 +236,12 @@ export const OTHER_ROUTES: readonly OtherRoute[] = [
 
 /** The design sections each existing scenario file exercises. */
 export const SCENARIO_DESIGN: Readonly<Record<string, readonly string[]>> = {
+  "campaign-content": ["7.3"],
+  "campaign-images": ["7.7", "7.8"],
   "campaign-isolation": ["7.1", "9"],
+  "campaign-membership": ["7.1", "7.4", "12.3"],
+  "campaign-templates": ["5.4", "7.8"],
+  campaigns: ["7.1", "7.5", "12.3"],
   "card-decks": ["6.4"],
   "character-composition": ["6.7", "6.8"],
   "character-images": ["7.8"],

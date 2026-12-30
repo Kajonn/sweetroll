@@ -1,7 +1,19 @@
 {
   "recordedAt": "2026-12-30",
   "operations": {
+    "DELETE /campaigns/{campaignId}/images/{fileId}": [
+      "campaign-images"
+    ],
+    "DELETE /campaigns/{campaignId}/item-proposals/{proposalId}/image": [
+      "campaign-templates"
+    ],
+    "DELETE /campaigns/{campaignId}/item-templates/{templateId}/image": [
+      "campaign-templates"
+    ],
     "DELETE /campaigns/{campaignId}/members/{userId}": [
+      "campaign-content",
+      "campaign-membership",
+      "campaign-templates",
       "opposed-rolls"
     ],
     "DELETE /characters/{characterId}/entries/{entryId}": [
@@ -18,6 +30,9 @@
       "character-images",
       "characters"
     ],
+    "DELETE /content/{contentId}": [
+      "campaign-content"
+    ],
     "DELETE /scenes/{sceneId}/tokens/{tokenId}": [
       "knave"
     ],
@@ -32,10 +47,17 @@
       "system-images"
     ],
     "GET /campaigns": [
-      "campaign-isolation"
+      "campaign-isolation",
+      "campaign-membership",
+      "campaigns"
     ],
     "GET /campaigns/{campaignId}": [
+      "campaign-content",
+      "campaign-images",
       "campaign-isolation",
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "card-decks",
       "dice-pool",
       "ember-trail",
@@ -44,32 +66,88 @@
       "opposed-rolls"
     ],
     "GET /campaigns/{campaignId}/activity": [
+      "campaign-content",
+      "campaigns",
       "dice-pool",
       "knave",
       "opposed-rolls"
     ],
     "GET /campaigns/{campaignId}/characters": [
+      "campaign-membership",
       "knave"
+    ],
+    "GET /campaigns/{campaignId}/claimable-characters": [
+      "campaign-membership"
     ],
     "GET /campaigns/{campaignId}/composition-options": [
       "extensions"
     ],
     "GET /campaigns/{campaignId}/content": [
+      "campaign-content",
       "knave"
+    ],
+    "GET /campaigns/{campaignId}/images": [
+      "campaign-images"
+    ],
+    "GET /campaigns/{campaignId}/images/{fileId}/original": [
+      "campaign-images"
+    ],
+    "GET /campaigns/{campaignId}/images/{fileId}/thumbnail": [
+      "campaign-images"
+    ],
+    "GET /campaigns/{campaignId}/invitations": [
+      "campaign-membership"
+    ],
+    "GET /campaigns/{campaignId}/item-proposals": [
+      "campaign-templates"
+    ],
+    "GET /campaigns/{campaignId}/item-proposals/{proposalId}": [
+      "campaign-templates"
+    ],
+    "GET /campaigns/{campaignId}/item-proposals/{proposalId}/image": [
+      "campaign-templates"
+    ],
+    "GET /campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}": [
+      "campaign-templates"
+    ],
+    "GET /campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}/thumbnail": [
+      "campaign-templates"
     ],
     "GET /campaigns/{campaignId}/item-templates": [
+      "campaign-templates",
       "knave"
     ],
+    "GET /campaigns/{campaignId}/item-templates/{templateId}": [
+      "campaign-templates"
+    ],
+    "GET /campaigns/{campaignId}/item-templates/{templateId}/image": [
+      "campaign-templates"
+    ],
+    "GET /campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}": [
+      "campaign-templates"
+    ],
+    "GET /campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}/thumbnail": [
+      "campaign-templates"
+    ],
+    "GET /campaigns/{campaignId}/item-templates/bases": [
+      "campaign-templates"
+    ],
     "GET /campaigns/{campaignId}/members": [
+      "campaign-membership",
+      "campaign-templates",
       "knave"
     ],
     "GET /campaigns/{campaignId}/scenes": [
       "knave"
     ],
     "GET /characters": [
+      "campaign-membership",
       "characters"
     ],
     "GET /characters/{characterId}": [
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "character-composition",
       "character-images",
       "character-play",
@@ -85,6 +163,8 @@
       "opposed-rolls"
     ],
     "GET /characters/{characterId}/activity": [
+      "campaign-membership",
+      "campaigns",
       "card-decks",
       "character-composition",
       "character-play",
@@ -112,10 +192,12 @@
       "characters"
     ],
     "GET /characters/{characterId}/entries/{entryId}/image": [
+      "campaign-templates",
       "character-images",
       "characters"
     ],
     "GET /characters/{characterId}/entries/{entryId}/image/{fileId}": [
+      "campaign-templates",
       "character-images",
       "characters"
     ],
@@ -162,6 +244,7 @@
       "dice-pool"
     ],
     "GET /characters/{characterId}/templates": [
+      "campaign-templates",
       "character-composition",
       "character-play",
       "characters",
@@ -176,6 +259,7 @@
       "characters"
     ],
     "GET /content/{contentId}": [
+      "campaign-content",
       "knave"
     ],
     "GET /extensions/{extensionId}": [
@@ -239,7 +323,18 @@
       "extension-authoring",
       "system-authoring"
     ],
+    "PATCH /campaigns/{campaignId}": [
+      "campaigns"
+    ],
+    "PATCH /campaigns/{campaignId}/item-templates/{templateId}": [
+      "campaign-templates"
+    ],
+    "PATCH /campaigns/{campaignId}/members/{userId}": [
+      "campaign-membership"
+    ],
     "PATCH /characters/{characterId}": [
+      "campaign-membership",
+      "campaigns",
       "character-images",
       "characters",
       "opposed-rolls"
@@ -250,6 +345,9 @@
       "ember-trail",
       "rules-data",
       "rules-outcomes"
+    ],
+    "PATCH /content/{contentId}": [
+      "campaign-content"
     ],
     "PATCH /scenes/{sceneId}/tokens/{tokenId}": [
       "knave"
@@ -264,7 +362,12 @@
       "system-authoring"
     ],
     "POST /campaigns": [
+      "campaign-content",
+      "campaign-images",
       "campaign-isolation",
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "card-decks",
       "custom-dice",
       "dice-pool",
@@ -275,9 +378,14 @@
       "opposed-rolls"
     ],
     "POST /campaigns/{campaignId}/archive": [
+      "campaign-membership",
+      "campaigns",
       "knave"
     ],
     "POST /campaigns/{campaignId}/characters": [
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "custom-dice",
       "dynamic-pools",
       "ember-trail",
@@ -285,11 +393,18 @@
       "opposed-rolls"
     ],
     "POST /campaigns/{campaignId}/characters/{characterId}/adopt": [
+      "campaign-membership",
       "card-decks",
       "dice-pool",
       "ember-trail",
       "knave",
       "opposed-rolls"
+    ],
+    "POST /campaigns/{campaignId}/characters/{characterId}/assign": [
+      "campaign-membership"
+    ],
+    "POST /campaigns/{campaignId}/characters/{characterId}/claim": [
+      "campaign-membership"
     ],
     "POST /campaigns/{campaignId}/composition": [
       "extensions"
@@ -298,9 +413,16 @@
       "extensions"
     ],
     "POST /campaigns/{campaignId}/content": [
+      "campaign-content",
+      "campaigns",
       "knave"
     ],
+    "POST /campaigns/{campaignId}/content-preview": [
+      "campaign-content"
+    ],
     "POST /campaigns/{campaignId}/exports": [
+      "campaign-membership",
+      "campaigns",
       "card-decks",
       "custom-dice",
       "dynamic-pools",
@@ -308,28 +430,62 @@
       "opposed-rolls"
     ],
     "POST /campaigns/{campaignId}/images": [
+      "campaign-images",
       "knave"
     ],
     "POST /campaigns/{campaignId}/invitations": [
+      "campaign-content",
+      "campaign-images",
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "card-decks",
       "dice-pool",
       "ember-trail",
       "knave",
       "opposed-rolls"
     ],
+    "POST /campaigns/{campaignId}/invitations/{invitationId}/revoke": [
+      "campaign-membership"
+    ],
+    "POST /campaigns/{campaignId}/invitations/{invitationId}/rotate": [
+      "campaign-membership"
+    ],
     "POST /campaigns/{campaignId}/item-proposals": [
+      "campaign-templates",
       "knave"
     ],
     "POST /campaigns/{campaignId}/item-proposals/{proposalId}/approve": [
+      "campaign-templates",
       "knave"
     ],
+    "POST /campaigns/{campaignId}/item-proposals/{proposalId}/reject": [
+      "campaign-templates"
+    ],
+    "POST /campaigns/{campaignId}/item-template-preview": [
+      "campaign-templates"
+    ],
     "POST /campaigns/{campaignId}/item-templates": [
+      "campaign-templates",
       "knave"
+    ],
+    "POST /campaigns/{campaignId}/item-templates/{templateId}/archive": [
+      "campaign-templates"
+    ],
+    "POST /campaigns/{campaignId}/item-templates/{templateId}/recover": [
+      "campaign-templates"
+    ],
+    "POST /campaigns/{campaignId}/item-templates/{templateId}/sharing": [
+      "campaign-templates"
+    ],
+    "POST /campaigns/{campaignId}/recover": [
+      "campaigns"
     ],
     "POST /campaigns/{campaignId}/scenes": [
       "knave"
     ],
     "POST /characters": [
+      "campaign-membership",
       "card-decks",
       "character-composition",
       "character-images",
@@ -346,6 +502,9 @@
       "rules-outcomes"
     ],
     "POST /characters/{characterId}/actions/{actionId}": [
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "card-decks",
       "character-composition",
       "character-play",
@@ -376,6 +535,7 @@
       "characters"
     ],
     "POST /characters/{characterId}/entries": [
+      "campaign-templates",
       "character-composition",
       "character-images",
       "character-play",
@@ -390,12 +550,14 @@
       "characters"
     ],
     "POST /characters/{characterId}/fields/{fieldId}/set": [
+      "campaign-membership",
       "characters",
       "dice-pool",
       "rules-data",
       "rules-outcomes"
     ],
     "POST /characters/{characterId}/ownership-transfer": [
+      "campaign-membership",
       "character-images",
       "characters"
     ],
@@ -419,6 +581,12 @@
       "dice-pool",
       "rules-outcomes"
     ],
+    "POST /content/{contentId}/grants": [
+      "campaign-content"
+    ],
+    "POST /content/{contentId}/recover": [
+      "campaign-content"
+    ],
     "POST /extensions/{extensionId}/preview": [
       "extension-authoring",
       "extensions"
@@ -429,13 +597,26 @@
       "extensions"
     ],
     "POST /invitations/accept": [
+      "campaign-content",
+      "campaign-images",
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "card-decks",
       "dice-pool",
       "ember-trail",
       "knave",
       "opposed-rolls"
     ],
+    "POST /invitations/decline": [
+      "campaign-membership"
+    ],
     "POST /invitations/review": [
+      "campaign-content",
+      "campaign-images",
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "card-decks",
       "dice-pool",
       "ember-trail",
@@ -449,6 +630,12 @@
       "knave"
     ],
     "POST /systems": [
+      "campaign-content",
+      "campaign-images",
+      "campaign-isolation",
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "card-decks",
       "character-composition",
       "character-images",
@@ -462,6 +649,7 @@
       "extensions",
       "knave",
       "opposed-rolls",
+      "resources",
       "rules-data",
       "rules-grammar",
       "rules-outcomes",
@@ -478,6 +666,12 @@
       "system-authoring"
     ],
     "POST /systems/{systemId}/publish": [
+      "campaign-content",
+      "campaign-images",
+      "campaign-isolation",
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "card-decks",
       "character-composition",
       "character-images",
@@ -491,6 +685,7 @@
       "extensions",
       "knave",
       "opposed-rolls",
+      "resources",
       "rules-data",
       "rules-grammar",
       "rules-outcomes",
@@ -502,7 +697,11 @@
       "knave",
       "system-authoring"
     ],
+    "PUT /campaigns/{campaignId}/item-proposals/{proposalId}/image": [
+      "campaign-templates"
+    ],
     "PUT /campaigns/{campaignId}/item-templates/{templateId}/image": [
+      "campaign-templates",
       "knave"
     ],
     "PUT /characters/{characterId}/entries/{entryId}/image": [
@@ -525,6 +724,12 @@
       "extensions"
     ],
     "PUT /systems/{systemId}/draft": [
+      "campaign-content",
+      "campaign-images",
+      "campaign-isolation",
+      "campaign-membership",
+      "campaign-templates",
+      "campaigns",
       "card-decks",
       "character-composition",
       "character-images",
@@ -538,6 +743,7 @@
       "extensions",
       "knave",
       "opposed-rolls",
+      "resources",
       "rules-data",
       "rules-grammar",
       "rules-outcomes",
@@ -545,6 +751,7 @@
       "system-images"
     ],
     "PUT /systems/{systemId}/sharing": [
+      "campaign-membership",
       "card-decks",
       "characters",
       "dice-pool",

@@ -305,7 +305,8 @@ characters cuts the list, the board says so.
 
 - Content is text notes with basic tags. GM content starts as GM only; player
   notes start as owner only. Another creator's owner-only note stays hidden
-  from GMs.
+  from GMs, in a preview as a player too
+  (decision [W31](decisions/W31-preview-keeps-private-notes.md)).
 - A public link audience is deferred (decision H15). General document uploads,
   previews and link ingestion are deferred.
 - Visibility is enforced in queries and storage access. Changing visibility or
@@ -381,8 +382,9 @@ characters cuts the list, the board says so.
 - Recording manual or physical-dice results separately from platform rolls is
   deferred (decision H16); players announce physical rolls at the table.
 - Character and campaign activity list meaningful changes, rolls, pushes, card
-  draws and shuffles, with audience-filtered summaries. A role or grant change
-  hides an entry at the next read.
+  draws and shuffles, with audience-filtered summaries. A role, grant or audience
+  change shows or hides an entry at the next read
+  (decision [W29](decisions/W29-visibility-at-read.md)).
 - **Play overlay.** Signed-in screens show committed rolls, pushes, card draws
   and visible content changes. The roller sees the acknowledged result at once.
   Other people on the campaign or an attached sheet receive audience-filtered
@@ -474,9 +476,10 @@ characters cuts the list, the board says so.
   template. A data-only template has a bounded name, description and notes and,
   for items, a default quantity. A derived template uses a validated base from
   the campaign's system and inherits its actions; only presentation, typed field
-  defaults and quantity can change. Editing appends an immutable content
-  revision; the record's concurrency revision is separate. Archive and recover
-  change lifecycle only.
+  defaults and quantity can change. Editing raises the content revision, which is
+  separate from the record's concurrency revision; only the current content is
+  kept (decision [W30](decisions/W30-current-template-only.md)). Archive and
+  recover change lifecycle only.
 - **Placement** checks the chosen revision and stores a server-owned copy.
   Character-specific values never update the template. A placed copy keeps its
   exact template revision, reuses roll, nominal and entry-resource actions and

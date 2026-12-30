@@ -12,10 +12,10 @@ const status = (page: Page) => page.getByRole("status");
 const health = (page: Page) => page.getByRole("status", { name: "Health" });
 const less = (page: Page) => page.getByRole("button", { name: "Health -1" });
 const about = (page: Page, text: string | RegExp) =>
-  expect(page.locator("main > p").first()).toContainText(text);
+  expect(page.getByRole("region", { name: "Bench" }).locator("p").first()).toContainText(text);
 
 async function open(page: Page, id: string): Promise<Page> {
-  await page.goto(`/tests/bench/index.html?character=${id}`);
+  await page.goto(`/bench/${id}`);
   return page;
 }
 

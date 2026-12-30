@@ -6,14 +6,16 @@ import { Frame } from "../design/Frame.tsx";
 import { Dialog } from "../design/Overlay.tsx";
 import { Empty, Notice } from "../design/Surface.tsx";
 import { texts } from "../i18n/texts.ts";
+import { takeUpdate } from "../offline/updates.ts";
 import { useSession, useSessionState } from "../session/SessionContext.ts";
 import type { SessionState } from "../session/session.ts";
 import { AccountScope, Queries } from "./AccountScope.tsx";
 import { Boundary } from "./Boundary.tsx";
 import { linkTo } from "./links.tsx";
-import { page } from "./pages.ts";
+import { page, Show } from "./pages.ts";
 import { isWithin, lastPath, PLACES, startPath } from "./places.ts";
 import { Loading, Screen } from "./Screen.tsx";
+import { SCREENS } from "./screens.ts";
 
 const t = texts("shell", {
   brand: "Sweetroll",
@@ -32,9 +34,7 @@ const t = texts("shell", {
   home: "Go to your characters",
 });
 
-const SignIn = page(() => import("./SignIn.tsx"));
-const Account = page(() => import("../account/Account.tsx"));
-const Later = page(() => import("./Later.tsx"));
+const SIGN_IN = page(() => import("./SignIn.tsx"));
 
 export function App() {
   const state = useSessionState();
@@ -73,7 +73,7 @@ function Outside({ state }: { state: Exclude<SessionState, { status: "signed-in"
         </Notice>
       )}
       <Suspense fallback={<Loading />}>
-        <SignIn />
+        <Show page={SIGN_IN} />
       </Suspense>
     </Screen>
   );
@@ -115,10 +115,11 @@ function Routes() {
       <Route path="/">
         <Redirect to={startPath(lastPath.read())} replace />
       </Route>
-      <Route path="/account" component={Account} />
-      <Route path="/characters" component={Later} />
-      <Route path="/campaigns" component={Later} />
-      <Route path="/systems" component={Later} />
+      {SCREENS.map(({ path, page }) => (
+        <Route key={path} path={path}>
+          <Show page={page} />
+        </Route>
+      ))}
       <Route>
         <Lost />
       </Route>
@@ -154,7 +155,7 @@ function Expired() {
       </Notice>
       <Dialog title={t("expired")} open={open} onClose={() => setOpen(false)}>
         <Suspense fallback={<Loading />}>
-          <SignIn />
+          <Show page={SIGN_IN} />
         </Suspense>
       </Dialog>
     </>
@@ -179,6 +180,7 @@ function useStartOfScreen(path: string): void {
   useEffect(() => {
     if (before.current === path) return;
     before.current = path;
+    takeUpdate();
     if (!wentBack.current) {
       window.scrollTo(0, 0);
       document.getElementById("content")?.focus({ preventScroll: true });

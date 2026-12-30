@@ -23,6 +23,8 @@ type Fixtures = {
 };
 
 export const test = base.extend<Fixtures>({
+  // Only the tests of the worker have one; the others load the app from the server each time.
+  serviceWorkers: "block",
   extraHTTPHeaders: async ({ extraHTTPHeaders }, use) => {
     await use({ ...extraHTTPHeaders, ...ownAddress() });
   },
@@ -32,6 +34,7 @@ export const test = base.extend<Fixtures>({
       const context = await browser.newContext({
         ...(baseURL === undefined ? {} : { baseURL }),
         extraHTTPHeaders: ownAddress(),
+        serviceWorkers: "block",
         ...options,
       });
       opened.push(context);

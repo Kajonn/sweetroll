@@ -13,7 +13,7 @@ type Served = {
   etag: string;
   /** Its name changes with its content, so a browser keeps it for good. */
   immutable: boolean;
-  /** What a page may load. */
+  /** What a page may load, or a worker. */
   policy: string | undefined;
   bodies: Partial<Record<Encoding, Buffer>> & { identity: Buffer };
 };
@@ -51,7 +51,7 @@ export async function loadWebClient(directory: string): Promise<WebClient> {
         type,
         etag: `"${createHash("sha256").update(identity).digest("base64url").slice(0, 22)}"`,
         immutable: name.startsWith(`assets${sep}`),
-        policy: extname(name) === ".html" ? contentPolicy(identity.toString("utf8")) : undefined,
+        policy: policyOf(extname(name), identity),
         bodies,
       });
     }),
@@ -61,7 +61,13 @@ export async function loadWebClient(directory: string): Promise<WebClient> {
   return { files, page };
 }
 
-/** Everything comes from this server. The one inline script, which sets the theme, is allowed by its hash. */
+function policyOf(ending: string, content: Buffer): string | undefined {
+  if (ending === ".html") return contentPolicy(content.toString("utf8"));
+  // Counts only for a script that runs as a worker, which fetches files of the app.
+  return ending === ".js" ? "default-src 'none'; script-src 'self'; connect-src 'self'" : undefined;
+}
+
+/** Everything comes from this server. The one inline script is allowed by its hash. */
 export function contentPolicy(html: string): string {
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
     ([, script = ""]) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`,

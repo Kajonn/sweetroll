@@ -10,7 +10,7 @@ import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { chromium, type Browser } from "playwright-core";
 
-import { delay, Recorder, setOffline, THROTTLED_PHONE, throttle } from "./browser.ts";
+import { delay, Recorder, setOffline, shownAt, THROTTLED_PHONE, throttle } from "./browser.ts";
 import { TARGETS, type Prepared, type Target } from "./targets.ts";
 import { countByKey, isApiCall, median, scriptSizes, startedBetween, sum } from "./traffic.ts";
 
@@ -63,8 +63,11 @@ async function measureSheet(browser: Browser, prepared: Prepared): Promise<Sheet
     const open = async () => {
       const startedAt = Date.now();
       await page.goto(prepared.sheetPath, { waitUntil: "commit", timeout: SCREEN_TIMEOUT_MS });
-      await target.rollButton(page).waitFor({ state: "visible", timeout: SCREEN_TIMEOUT_MS });
-      return { startedAt, shownAt: Date.now() };
+      const shown = await page.waitForFunction(shownAt, target.rollButton, {
+        polling: "raf",
+        timeout: SCREEN_TIMEOUT_MS,
+      });
+      return { startedAt, shownAt: Number(await shown.jsonValue()) };
     };
 
     const cold = await open();
@@ -76,7 +79,7 @@ async function measureSheet(browser: Browser, prepared: Prepared): Promise<Sheet
     );
     // A service worker that caches the app has to be in control before a reopen can use it.
     await page
-      .waitForFunction("navigator.serviceWorker?.controller != null", null, { timeout: 10_000 })
+      .waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 10_000 })
       .catch(() => undefined);
 
     const warm = await open();

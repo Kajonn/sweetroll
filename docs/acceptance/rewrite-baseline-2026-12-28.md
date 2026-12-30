@@ -40,3 +40,25 @@ of two calls unless the rewrite folds that answer into the session read.
 
 The server percentiles of Section 2.1 come from the CI load tests, and the
 200-table measurement belongs to P5; neither is part of this script.
+
+## Correction of 2026-12-30
+
+The script waited for the roll button with Playwright, which after a while looks
+only every half second, so a time could come out up to 0.5 s too long. It now looks
+in the page with every frame, and waits until the service worker is in control.
+Measured again on the same machine, five opens (medians), next to the first
+numbers of the rewrite's client:
+
+| Measure | Current app | Rewrite, test sheet | Target |
+|---|---|---|---|
+| Sheet open on the throttled phone | 2.82 s, 317 KB | 1.14 s, 91 KB | ≤ 1.5 s |
+| Same sheet, opened again | 0.65 s | 0.27 s | ≤ 0.5 s |
+| Same sheet, opened again offline | 0.36 s | 0.22 s | ≤ 0.5 s |
+| JavaScript before the first screen (gzip) | 291 KB | 92 KB | ≤ 120 KB |
+| API calls to open a sheet | 8 | 2 reads and the change stream | ≤ 2 |
+| Idle GM campaign tab | 21 requests a minute | 0 | No requests |
+
+The rewrite's sheet and campaign screens do not exist yet. Its numbers are of a
+test sheet that reads, stores and follows a character as the real one will but
+draws little, and of an empty campaigns screen. They are measured again with the
+real screens in P6.7 and P6.12.

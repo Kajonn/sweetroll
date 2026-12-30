@@ -1,31 +1,16 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import { Button } from "../../src/design/Button.tsx";
 import { SyncStatus } from "../../src/design/SyncStatus.tsx";
-import { useSession, useSessionState } from "../../src/session/SessionContext.ts";
-import { AccountScope } from "../../src/shell/AccountScope.tsx";
-import { start } from "../../src/start.tsx";
 import type { SheetCommand } from "../../src/sync/commands.ts";
 import { useCharacter } from "../../src/sync/SyncContext.ts";
 
 // A sheet with nothing but its resources and its state, so that the browser
-// tests of the sync do not depend on how the real sheet looks.
+// tests of the sync do not depend on how the real sheet looks. It is a screen of
+// the app in builds with SWEETROLL_BENCH, and is in no other.
 
-const characterId = new URLSearchParams(location.search).get("character") ?? "";
-
-function Bench() {
-  const session = useSession();
-  const state = useSessionState();
-  if (state.status !== "signed-in") return <p>{state.status}</p>;
-  return (
-    <AccountScope key={state.account.id} accountId={state.account.id}>
-      <p>{state.trust}</p>
-      <Button onClick={() => void session.signOut()}>Sign out</Button>
-      <Sheet />
-    </AccountScope>
-  );
-}
-
-function Sheet() {
+export default function Bench() {
+  const characterId = useLocation()[0].split("/").at(-1) ?? "";
   const character = useCharacter(characterId);
   const sync = character?.[1];
   const [total, setTotal] = useState<number>();
@@ -37,7 +22,7 @@ function Sheet() {
     sheet.sections.flatMap((section) => section.elements),
   );
   return (
-    <main>
+    <section aria-label="Bench">
       <SyncStatus state={status} />
       <p>
         {readOnly === undefined ? "Editing" : `Read only: ${readOnly}`}, {waiting.length} waiting, revision{" "}
@@ -73,8 +58,6 @@ function Sheet() {
           <Button onClick={() => void sync.discard(review.id)}>Discard</Button>
         </section>
       )}
-    </main>
+    </section>
   );
 }
-
-start(<Bench />);

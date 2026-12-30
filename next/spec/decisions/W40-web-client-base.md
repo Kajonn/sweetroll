@@ -15,6 +15,8 @@ Status: Settled on 2026-12-30 with measurements while building P6.1 and P6.2. Th
   1280 px, in light and dark, and fails on content that is wider than its place,
   words broken in the middle, targets below 44 px, axe findings and console
   errors.
+- Browser journeys run against the rewrite's own server, which serves the built
+  client, with a database of its own (choice C9 of the P6 plan).
 - CI fails when the first screen, or any route, loads more JavaScript than its
   budget.
 

@@ -9,7 +9,7 @@ export type Prepared = { sheetPath: string; campaignPath: string; campaignTitle:
 /**
  * What the script needs to know about one app: how a browser context signs in,
  * how the measured character and campaign are made, and what shows that a
- * screen is ready. The rewrite adds its own target once its web client exists.
+ * screen is ready.
  */
 export type Target = {
   name: string;
@@ -17,8 +17,8 @@ export type Target = {
   serverPaths: readonly string[];
   signIn(context: BrowserContext, baseUrl: string, role: Role): Promise<void>;
   prepare(player: BrowserContext, gm: BrowserContext, baseUrl: string): Promise<Prepared>;
-  /** The first roll button on the measured sheet. */
-  rollButton(page: Page): Locator;
+  /** The name of the first roll button on the measured sheet. */
+  rollButton: string;
   /** Something that shows the GM's campaign screen has loaded. */
   campaignReady(page: Page, prepared: Prepared): Locator;
 };
@@ -72,8 +72,56 @@ export const legacyTarget: Target = {
       campaignTitle,
     };
   },
-  rollButton: (page) => page.getByRole("button", { name: "Check", exact: true }).first(),
+  rollButton: "Check",
   campaignReady: (page, prepared) => page.getByRole("heading", { name: prepared.campaignTitle }).first(),
 };
 
-export const TARGETS: Record<string, Target> = { legacy: legacyTarget };
+const REWRITE_CODES: Record<Role, string> = { player: "code-ada", gm: "code-bob" };
+
+/**
+ * The rewrite, served by its own server. Until its sheet and campaign screens
+ * exist, it measures the sheet of the browser tests, which reads, stores and
+ * follows a character as the real one will, and draws little.
+ */
+export const rewriteTarget: Target = {
+  name: "rewrite",
+  serverPaths: ["/api/"],
+  async signIn(context, baseUrl, role) {
+    await postJson(context.request, baseUrl, "/api/dev/signin", {
+      code: REWRITE_CODES[role],
+      redirectUri: new URL("/cb", baseUrl).href,
+    });
+  },
+  async prepare(player, _gm, baseUrl) {
+    const get = async (path: string) => (await player.request.get(new URL(path, baseUrl).href)).json();
+    const { templates } = (await get("/api/v1/templates")) as {
+      templates: { name: string; versionId: string }[];
+    };
+    const starter = templates.find(({ name }) => name.includes("d20")) ?? templates[0];
+    const { system, draft } = (await postJson(player.request, baseUrl, "/api/v1/systems", {
+      source: { kind: "clone", versionId: starter?.versionId },
+      idempotencyKey: randomUUID(),
+    })) as { system: { systemId: string }; draft: { revision: number } };
+    const { versionId } = await postJson(
+      player.request,
+      baseUrl,
+      `/api/v1/systems/${system.systemId}/publish`,
+      {
+        semanticVersion: "1.0.0",
+        expectedRevision: draft.revision,
+        idempotencyKey: randomUUID(),
+      },
+    );
+    const { characterId } = await postJson(player.request, baseUrl, "/api/v1/characters", {
+      systemVersionId: versionId,
+      entityDefinitionId: "character",
+      name: "Baseline hero",
+      idempotencyKey: randomUUID(),
+    });
+    return { sheetPath: `/bench/${characterId}`, campaignPath: "/campaigns", campaignTitle: "Campaigns" };
+  },
+  rollButton: "Check",
+  campaignReady: (page, prepared) => page.getByRole("heading", { name: prepared.campaignTitle }).first(),
+};
+
+export const TARGETS: Record<string, Target> = { legacy: legacyTarget, rewrite: rewriteTarget };

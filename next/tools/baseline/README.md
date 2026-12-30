@@ -42,5 +42,17 @@ node tools/baseline/measure.ts --base-url http://localhost:4274 --out baseline.j
 `--chromium <path>` launches another Chromium build, for example one installed
 for a different Playwright version. `--label` is copied into the output, for
 the commit and the machine. `--target` picks how the script signs in and what
-it waits for (`targets.ts`); only the current app has a target until the
-rewrite's web client exists.
+it waits for (`targets.ts`).
+
+## Measure the rewrite
+
+Its server serves the web client. `SWEETROLL_BENCH` adds the sheet that is
+measured until the real one exists; the idle window is on the empty campaigns
+screen until then.
+
+```sh
+# From next/, with DATABASE_URL and AUTHORITATIVE_ROLL_SECRET set as in next/README.md.
+SWEETROLL_BENCH=1 npx --workspace @sweetroll/web vite build --outDir dist/tested
+SWEETROLL_WEB_DIR=apps/web/dist/tested node apps/server/src/main.ts &
+node tools/baseline/measure.ts --target rewrite --base-url http://localhost:3000
+```

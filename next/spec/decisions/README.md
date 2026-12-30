@@ -50,6 +50,7 @@ be consulted on such questions; the owner can change it.
 | [W39](W39-wait-for-a-connection.md) | A request waits up to 2 s for a database connection; clients spread their reconnects | Settled from measurements 2026-12-30 |
 | [W40](W40-web-client-base.md) | React, Vite, TanStack Query and `wouter`; types from the contracts; components checked through their stories; a JavaScript budget | Settled with measurements 2026-12-30 |
 | [W41](W41-one-record-per-character.md) | One stored record per character with its queue; the client estimates only what a person changes | Settled 2026-12-30 |
+| [W42](W42-open-from-the-device.md) | A service worker keeps the app on the device; a script in the page asks for the first screen while the app loads; the server serves the client | Settled with measurements 2026-12-30 |
 
 ## Earlier owner decisions
 

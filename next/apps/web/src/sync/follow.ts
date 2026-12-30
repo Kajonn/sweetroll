@@ -1,4 +1,5 @@
 import type { Change } from "@sweetroll/contracts";
+import { takeStream } from "../early/early.ts";
 
 // Hears of changes on the server. The stream says `ready` whenever something
 // may have been missed, and then the screen reads again what it shows. While
@@ -22,7 +23,7 @@ export function follow({
   url,
   onBehind,
   onChange,
-  connect = (url) => new EventSource(url),
+  connect = (url) => takeStream(url) ?? new EventSource(url),
   random = Math.random,
 }: {
   url: string;

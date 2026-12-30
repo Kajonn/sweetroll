@@ -2,16 +2,18 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { compressed } from "./tools/compressed.ts";
+import { early } from "./tools/early.ts";
+import { offline } from "./tools/offline.ts";
 
 const page = (name: string) => fileURLToPath(new URL(name, import.meta.url));
-// The browser tests add a page of their own to the app that they test.
-const bench = process.env.SWEETROLL_BENCH === undefined ? [] : [page("tests/bench/index.html")];
 const api = process.env.SWEETROLL_API ?? "http://127.0.0.1:4820";
 
 // `vite build` makes the app and `vite build --mode stories` the page that
 // shows every design component by itself.
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), compressed()],
+  plugins: [react(), ...(mode === "stories" ? [] : [early(), offline(), compressed()])],
+  // The browser tests and the speed measurements have a sheet of their own.
+  define: { __BENCH__: JSON.stringify(process.env.SWEETROLL_BENCH !== undefined) },
   server: { port: 5180, strictPort: true, proxy: { "/api": api } },
   preview: { strictPort: true, proxy: { "/api": api } },
   build: {
@@ -21,6 +23,6 @@ export default defineConfig(({ mode }) => ({
     sourcemap: "hidden",
     // Browsers without module preload still load the same files, a little later.
     modulePreload: { polyfill: false },
-    rolldownOptions: { input: mode === "stories" ? [page("stories.html")] : [page("index.html"), ...bench] },
+    rolldownOptions: { input: mode === "stories" ? page("stories.html") : page("index.html") },
   },
 }));

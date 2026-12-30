@@ -7,5 +7,6 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "tests/bench"]
+  "include": ["src", "tests/bench"],
+  "exclude": ["src/offline/worker.ts"]
 }

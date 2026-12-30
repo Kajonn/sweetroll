@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
 import type { BrowserContext, CDPSession, Page, Request } from "playwright-core";
 
 import type { RecordedRequest, StartedRequest } from "./traffic.ts";
@@ -27,6 +29,18 @@ export async function setOffline(cdp: CDPSession, offline: boolean): Promise<voi
     downloadThroughput: (THROTTLED_PHONE.downloadKbitPerSecond * 1000) / 8,
     uploadThroughput: (THROTTLED_PHONE.uploadKbitPerSecond * 1000) / 8,
   });
+}
+
+/**
+ * Runs in the page with each frame: when a button with this name can be seen.
+ * Playwright's own waiting looks only every half second after a while.
+ */
+export function shownAt(name: string): number | false {
+  const buttons = [...document.querySelectorAll("button")];
+  const shown = buttons.some(
+    (button) => button.textContent?.trim() === name && button.getClientRects().length > 0,
+  );
+  return shown && Date.now();
 }
 
 /** Every request a browser context makes, its pages and service workers included. */

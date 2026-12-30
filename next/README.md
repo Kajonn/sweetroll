@@ -14,7 +14,7 @@ and [P6](../docs/superpowers/plans/2026-12-30-rewrite-p6-web.md).
 | `packages/rules` | The rules engine: package schema, rules language, dice and character resolution. Pure; no I/O. |
 | `packages/contracts` | The API's routes: who may call each one and the schemas of what it takes and answers. The server validates with them; `openapi.json` is generated from them. |
 | `apps/server` | The HTTP server: platform, command kernel, identity, request budgets, and features under `src/features/`: systems, extensions and standalone characters. |
-| `apps/web` | The web client: design components with their stories in `src/design/`, texts in `src/i18n/`. |
+| `apps/web` | The web client: design components with their stories in `src/design/`, texts in `src/i18n/`, who is signed in in `src/session/`, characters on the device and their queue in `src/sync/`, opening fast and without a network in `src/early/` and `src/offline/`, the frame of the app in `src/shell/`. |
 | `tools/` | Repository checks, such as line budgets; the browser baseline script (`tools/baseline/`); the comparison with the current app (`tools/parity/`); a load run against either app (`tools/load/`); the spec ledger and link check (`tools/spec/`). |
 | `spec/` | The rewrite's present-tense specification, its decision log (`spec/decisions/`) and the generated parity inventory. Start at `spec/README.md`. |
 

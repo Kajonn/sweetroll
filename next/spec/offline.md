@@ -127,3 +127,11 @@ Server messages for rejected values are shown as they come.
   start whatever failed of it.
 - Before a device becomes a player display, the private session and its cache
   are purged ([domain](domain.md#87-scenes-and-the-player-display)).
+
+## 8. The app itself
+
+A service worker keeps the files of the app, so every address of it opens without
+a connection once it was opened with one (decision
+[W42](decisions/W42-open-from-the-device.md)). It keeps nothing that a person
+made or read; that is in the database of their account. A new version takes over
+between two screens, never in the middle of one.

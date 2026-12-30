@@ -12,6 +12,7 @@ export type NewAsset = {
   readonly ownerId: string;
   readonly mediaType: AssetMediaType;
   readonly sizeBytes: number;
+  readonly thumbnailBytes: number;
   readonly width: number;
   readonly height: number;
   readonly sha256: string;
@@ -36,6 +37,7 @@ type AssetRow = {
   owner_id: string;
   media_type: AssetMediaType;
   size_bytes: number;
+  thumbnail_bytes: number;
   width: number;
   height: number;
   sha256: string;
@@ -49,6 +51,7 @@ function toAsset(row: AssetRow): Asset {
     ownerId: row.owner_id,
     mediaType: row.media_type,
     sizeBytes: row.size_bytes,
+    thumbnailBytes: row.thumbnail_bytes,
     width: row.width,
     height: row.height,
     sha256: row.sha256,
@@ -59,7 +62,7 @@ function toAsset(row: AssetRow): Asset {
 
 export async function assetUsage(tx: PoolClient, ownerId: string): Promise<AssetUsage> {
   const { rows } = await tx.query<{ bytes: string; count: string }>(
-    "SELECT coalesce(sum(size_bytes), 0) AS bytes, count(*) AS count FROM assets WHERE owner_id = $1",
+    "SELECT coalesce(sum(size_bytes + thumbnail_bytes), 0) AS bytes, count(*) AS count FROM assets WHERE owner_id = $1",
     [ownerId],
   );
   const row = rows[0];
@@ -77,17 +80,21 @@ export async function createAsset(
 ): Promise<{ ok: true; asset: Asset } | { ok: false; usage: AssetUsage; quota: AssetQuota }> {
   await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`assets:${asset.ownerId}`]);
   const usage = await assetUsage(tx, asset.ownerId);
-  if (usage.count + 1 > quota.maxCount || usage.bytes + asset.sizeBytes > quota.maxBytes) {
+  if (
+    usage.count + 1 > quota.maxCount ||
+    usage.bytes + asset.sizeBytes + asset.thumbnailBytes > quota.maxBytes
+  ) {
     return { ok: false, usage, quota };
   }
   const { rows } = await tx.query<AssetRow>(
-    `INSERT INTO assets (owner_id, media_type, size_bytes, width, height, sha256, storage_key)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO assets (owner_id, media_type, size_bytes, thumbnail_bytes, width, height, sha256, storage_key)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING *`,
     [
       asset.ownerId,
       asset.mediaType,
       asset.sizeBytes,
+      asset.thumbnailBytes,
       asset.width,
       asset.height,
       asset.sha256,

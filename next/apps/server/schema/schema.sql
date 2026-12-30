@@ -118,6 +118,8 @@ CREATE TABLE assets (
   owner_id    uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   media_type  text NOT NULL CHECK (media_type IN ('image/png', 'image/jpeg', 'image/webp')),
   size_bytes  integer NOT NULL CHECK (size_bytes > 0),
+  -- The WebP thumbnail is stored next to the image and counts towards the quota too.
+  thumbnail_bytes integer NOT NULL CHECK (thumbnail_bytes > 0),
   width       integer NOT NULL CHECK (width > 0),
   height      integer NOT NULL CHECK (height > 0),
   sha256      text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
@@ -135,6 +137,75 @@ CREATE TABLE asset_refs (
   PRIMARY KEY (holder_type, holder_id, slot)
 );
 CREATE INDEX asset_refs_asset_idx ON asset_refs (asset_id);
+
+-- Systems: the rules a creator writes. An extension is a row of its own kind
+-- that adds templates to exactly one base system. A starter template has no
+-- owner; anyone may clone it.
+CREATE TABLE systems (
+  id             uuid PRIMARY KEY,
+  kind           text NOT NULL CHECK (kind IN ('system', 'extension')),
+  base_system_id uuid REFERENCES systems(id) ON DELETE RESTRICT,
+  owner_id       uuid REFERENCES users(id) ON DELETE RESTRICT,
+  name           text NOT NULL CHECK (char_length(name) >= 1),
+  access         text NOT NULL DEFAULT 'private' CHECK (access IN ('private', 'link', 'public')),
+  lifecycle      text NOT NULL DEFAULT 'active' CHECK (lifecycle IN ('active', 'archived')),
+  created_at     timestamptz NOT NULL,
+  updated_at     timestamptz NOT NULL,
+  CHECK ((kind = 'extension') = (base_system_id IS NOT NULL))
+);
+CREATE INDEX systems_owner_page_idx ON systems (owner_id, created_at DESC, id DESC) WHERE kind = 'system';
+CREATE INDEX systems_extensions_page_idx ON systems (base_system_id, created_at DESC, id DESC)
+  WHERE kind = 'extension';
+
+-- A published version: an immutable package. Only its lifecycle changes; the
+-- package leaves with its system and in no other way.
+CREATE TABLE system_versions (
+  id               uuid PRIMARY KEY,
+  system_id        uuid NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  semantic_version text NOT NULL,
+  checksum         text NOT NULL UNIQUE,
+  package          jsonb NOT NULL CHECK (jsonb_typeof(package) = 'object'),
+  release_notes    text NOT NULL DEFAULT '',
+  -- What the comparison with the previous version found.
+  compatibility    jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(compatibility) = 'array'),
+  lifecycle        text NOT NULL DEFAULT 'published' CHECK (lifecycle IN ('published', 'deprecated')),
+  -- For an extension: the version of its base system that it was compiled against.
+  base_version_id  uuid REFERENCES system_versions(id) ON DELETE RESTRICT,
+  created_at       timestamptz NOT NULL,
+  UNIQUE (system_id, semantic_version)
+);
+CREATE INDEX system_versions_page_idx ON system_versions (system_id, created_at DESC, id DESC);
+CREATE INDEX system_versions_base_idx ON system_versions (base_version_id) WHERE base_version_id IS NOT NULL;
+
+CREATE FUNCTION protect_system_version() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    -- Deleting a system removes its row first and then its versions.
+    IF EXISTS (SELECT 1 FROM systems WHERE id = OLD.system_id) THEN
+      RAISE EXCEPTION 'a published version cannot be deleted' USING ERRCODE = 'restrict_violation';
+    END IF;
+    RETURN OLD;
+  END IF;
+  IF to_jsonb(NEW) - 'lifecycle' IS DISTINCT FROM to_jsonb(OLD) - 'lifecycle' THEN
+    RAISE EXCEPTION 'a published version cannot change' USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER system_versions_protected BEFORE UPDATE OR DELETE ON system_versions
+  FOR EACH ROW EXECUTE FUNCTION protect_system_version();
+
+-- The one draft of a system or extension. It may hold wrong formulas, but
+-- never a document of the wrong shape.
+CREATE TABLE system_drafts (
+  system_id       uuid PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
+  revision        integer NOT NULL CHECK (revision >= 1),
+  document        jsonb NOT NULL CHECK (jsonb_typeof(document) = 'object'),
+  source_checksum text NOT NULL,
+  -- For an extension: the version of its base system that it is checked against.
+  base_version_id uuid REFERENCES system_versions(id) ON DELETE RESTRICT,
+  updated_at      timestamptz NOT NULL
+);
+CREATE INDEX system_drafts_base_idx ON system_drafts (base_version_id) WHERE base_version_id IS NOT NULL;
 
 -- Write budgets per user and minute, shared by every server process. Reads
 -- are limited in each process instead and never write here.

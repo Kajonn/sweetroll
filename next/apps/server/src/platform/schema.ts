@@ -41,6 +41,9 @@ async function grantRuntimeAccess(client: pg.ClientBase, role: string): Promise<
   if (quoted === undefined) throw new Error("Could not quote the runtime role name");
   await client.query(`GRANT USAGE ON SCHEMA public TO ${quoted}`);
   await client.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${quoted}`);
+  // A published package is final: the server may only change its lifecycle.
+  await client.query(`REVOKE UPDATE, DELETE ON system_versions FROM ${quoted}`);
+  await client.query(`GRANT UPDATE (lifecycle) ON system_versions TO ${quoted}`);
   await client.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${quoted}`);
 }
 

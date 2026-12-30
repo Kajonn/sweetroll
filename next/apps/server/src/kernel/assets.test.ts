@@ -27,11 +27,13 @@ describe.skipIf(!hasTestDatabase)("assets", () => {
 
   const tx = <T>(work: (client: PoolClient) => Promise<T>) => withTransaction(db.pool, work);
 
-  function upload(ownerId: string, sizeBytes = 1000): NewAsset {
+  /** An image that takes `totalBytes` with its thumbnail. */
+  function upload(ownerId: string, totalBytes = 1000): NewAsset {
     return {
       ownerId,
       mediaType: "image/webp",
-      sizeBytes,
+      sizeBytes: totalBytes - 10,
+      thumbnailBytes: 10,
       width: 64,
       height: 48,
       sha256: "a".repeat(64),

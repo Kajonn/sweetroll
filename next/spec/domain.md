@@ -98,14 +98,18 @@ inspector, reusable fragments and authoring per viewport beyond preview.
 | Draft | Yes | Autosaved authoring state; not selectable for new campaigns |
 | Preview | No | Compiled package of one draft revision, returned to the editor and not stored; shown with deterministic sample data |
 | Published version | No | Addressed by system and semantic version |
-| Deprecated version | No | Still usable where already in use; hidden from new selection by default |
+| Deprecated version | No | Still usable where already in use; refused for new use |
 | Archived system | Metadata only | No new campaigns or characters; existing use continues |
 
 - A draft can be created blank, by cloning a version or by importing a bounded
-  package. Saving a draft returns its revision together with one assessment
-  (validation and compatibility), so callers need no second call. A draft that
-  is invalid but structurally safe can be saved; preview and publishing need a
-  valid assessment.
+  package. A person can clone a version of their own systems and the starter
+  templates; being allowed to use someone else's version is not enough. Saving a
+  draft returns its revision together with one assessment of the document, so
+  callers need no second call.
+- A document with an unknown property, a missing part, a duplicate ID or a
+  reference to something that does not exist is refused, and the stored draft
+  stays as it was. A document whose formulas are wrong is saved with the
+  findings; preview and publishing need a valid assessment.
 - Publishing assesses the exact draft revision being published: schema,
   expression types, references, accessibility warnings, responsive checks and a
   breaking-change comparison with the most recently published version. An

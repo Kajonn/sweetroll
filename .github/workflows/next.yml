@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "next/**"
+      - "docs/contracts/**"
+      - "tests/integration/fixtures/**"
       - "tests/integration/scenarios/**"
       - "tests/integration/i3-app.ts"
       - "tests/integration/i6-app.ts"
@@ -12,6 +14,8 @@ on:
     branches: [main]
     paths:
       - "next/**"
+      - "docs/contracts/**"
+      - "tests/integration/fixtures/**"
       - "tests/integration/scenarios/**"
       - "tests/integration/i3-app.ts"
       - "tests/integration/i6-app.ts"
@@ -99,6 +103,11 @@ jobs:
           SWEETROLL_SCENARIO_BASE_URL=http://127.0.0.1:4810 \
           SWEETROLL_SCENARIO_RESET_PATH=/__test/reset-rate-limits \
             npm run test:scenario
+      # Both servers are the current app until the rewrite can publish systems.
+      - name: Publish every system fixture on both servers and compare
+        run: >-
+          node next/tools/parity/publish.ts
+          old=http://127.0.0.1:4810 old=http://127.0.0.1:4810
       - name: Scenarios over HTTP against the rewrite
         env:
           NODE_ENV: development

@@ -3,7 +3,7 @@
  * request timelines of a traced scenario run against the current app:
  *
  *   SWEETROLL_SCENARIO_TRACE=1 TEST_DATABASE_URL=… npx vitest run tests/integration/scenarios \
- *     --no-file-parallelism --silent=false > scenario-trace.log   # from the repository root
+ *     --no-file-parallelism --silent=false --reporter=default > scenario-trace.log   # from the repository root
  *   node tools/parity/coverage.ts scenario-trace.log               # from next/
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -65,6 +65,7 @@ if (import.meta.main) {
   const [file] = process.argv.slice(2);
   if (file === undefined) throw new Error("Usage: node tools/parity/coverage.ts <scenario trace log>");
   const coverage = coverageFromTrace(readFileSync(file, "utf8"), new Date().toISOString().slice(0, 10));
+  if (Object.keys(coverage.operations).length === 0) throw new Error(`${file} holds no request timelines`);
   writeFileSync(COVERAGE_FILE, `${JSON.stringify(coverage, null, 2)}\n`);
   console.info(`${Object.keys(coverage.operations).length} operations covered`);
 }

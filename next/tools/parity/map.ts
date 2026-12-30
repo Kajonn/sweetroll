@@ -54,16 +54,28 @@ export const API_AREAS: readonly ApiArea[] = [
   },
   { title: "Physical dice", design: ["7.5"], scenario: "physical-dice", match: /\/physical-rolls\b/ },
   {
+    title: "System and extension template art",
+    design: ["7.8"],
+    scenario: "system-images",
+    match: /^\/(systems|system-versions)\/\{\}\/templates\/\{\}\/image\b/,
+  },
+  {
     title: "Images",
     design: ["7.8"],
     scenario: "images",
     match: /\/(image|images|portrait)\b/,
   },
   {
+    title: "Extension authoring",
+    design: ["6.8"],
+    scenario: "extension-authoring",
+    match: /^\/extensions\b|^\/systems\/\{\}\/extensions\b/,
+  },
+  {
     title: "Extensions and composition changes",
     design: ["6.7", "6.8"],
     scenario: "extensions",
-    match: /\/(extensions|composition|composition-check|composition-options)\b|^\/extensions\b/,
+    match: /\/(extensions|composition|composition-check|composition-options)\b/,
   },
   { title: "Player proposals", design: ["5.4"], scenario: "item-proposals", match: /\/item-proposals\b/ },
   {
@@ -230,6 +242,7 @@ export const SCENARIO_DESIGN: Readonly<Record<string, readonly string[]>> = {
   "dice-pool": ["6.4"],
   "dynamic-pools": ["6.4"],
   "ember-trail": ["16.2"],
+  "extension-authoring": ["6.8"],
   extensions: ["6.8"],
   identity: ["3", "13.3"],
   knave: ["16.2"],
@@ -238,6 +251,8 @@ export const SCENARIO_DESIGN: Readonly<Record<string, readonly string[]>> = {
   "rules-data": ["6.1"],
   "rules-grammar": ["6.4"],
   "rules-outcomes": ["6.4"],
+  "system-authoring": ["6.5", "6.6"],
+  "system-images": ["7.8"],
 };
 
 type Mapped = { design: string; proof: Proof };

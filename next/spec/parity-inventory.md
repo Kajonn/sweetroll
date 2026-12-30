@@ -16,9 +16,9 @@ Section numbers (§) refer to `design_v2.md`.
 
 | Part | Rows | Proved today |
 | --- | --- | --- |
-| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 74 called by an existing scenario |
+| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 87 called by an existing scenario |
 | Routes outside the OpenAPI files | 10 | — |
-| Scenario files | 14 (15 scenario definitions) | each runs against the current app or the rewrite |
+| Scenario files | 17 (23 scenario definitions) | each runs against the current app or the rewrite |
 | Browser test files | 83 | each runs against the current app |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
@@ -35,8 +35,10 @@ scenario to write.
 | `identity` | exists | §3, §13.3, §14 | 4 | 0 |
 | `scenes-and-displays` | to write | §7.7 | 15 | 7 |
 | `physical-dice` | to write | §7.5 | 3 | 0 |
-| `images` | to write | §7.8 | 34 | 4 |
-| `extensions` | exists | §6.7, §6.8 | 15 | 12 |
+| `system-images` | exists | §7.8 | 7 | 7 |
+| `images` | to write | §7.8 | 27 | 3 |
+| `extension-authoring` | exists | §6.8 | 6 | 6 |
+| `extensions` | exists | §6.7, §6.8 | 9 | 6 |
 | `item-proposals` | to write | §5.4 | 5 | 2 |
 | `campaign-templates` | to write | §5.4, §6.6 | 9 | 2 |
 | `campaign-content` | to write | §7.3, §7.6 | 8 | 3 |
@@ -46,7 +48,7 @@ scenario to write.
 | `rules-data` | exists | §6.1, §6.6 | 6 | 4 |
 | `resources` | exists | §6.3 | 6 | 5 |
 | `characters` | to write | §7.4, §12.3 | 10 | 5 |
-| `system-authoring` | to write | §6.1, §6.5, §6.6 | 16 | 9 |
+| `system-authoring` | exists | §6.1, §6.5, §6.6 | 16 | 16 |
 | `public-contract` | to write | §13.3 | 1 | 0 |
 
 ### Browser journeys and other proofs
@@ -112,6 +114,20 @@ Design §7.5. Planned proof: scenario `physical-dice` (to write).
 | POST | `/characters/{characterId}/physical-rolls` | yes | to add | — |
 | POST | `/characters/{characterId}/physical-rolls/{attemptId}/complete` | yes | to add | — |
 
+### System and extension template art
+
+Design §7.8. Planned proof: scenario `system-images`.
+
+| Method | Path | Browser API | `/api/v1` | Proved today by |
+| --- | --- | --- | --- | --- |
+| GET | `/system-versions/{versionId}/templates/{templateId}/image/{fileId}` | yes | documented | `extension-authoring`, `system-images` |
+| GET | `/system-versions/{versionId}/templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | `system-images` |
+| DELETE | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | `system-images` |
+| GET | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | `system-images` |
+| PUT | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | `extension-authoring`, `knave`, `system-images` |
+| GET | `/systems/{systemId}/templates/{templateId}/image/{fileId}` | yes | documented | `system-images` |
+| GET | `/systems/{systemId}/templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | `system-images` |
+
 ### Images
 
 Design §7.8. Planned proof: scenario `images` (to write).
@@ -145,13 +161,19 @@ Design §7.8. Planned proof: scenario `images` (to write).
 | GET | `/characters/{characterId}/portrait/{fileId}` | yes | documented | — |
 | GET | `/characters/{characterId}/portrait/{fileId}/thumbnail` | yes | documented | — |
 | GET | `/characters/{characterId}/portrait/thumbnail` | yes | documented | — |
-| GET | `/system-versions/{versionId}/templates/{templateId}/image/{fileId}` | yes | documented | — |
-| GET | `/system-versions/{versionId}/templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | — |
-| DELETE | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | — |
-| GET | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | — |
-| PUT | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | `knave` |
-| GET | `/systems/{systemId}/templates/{templateId}/image/{fileId}` | yes | documented | — |
-| GET | `/systems/{systemId}/templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | — |
+
+### Extension authoring
+
+Design §6.8. Planned proof: scenario `extension-authoring`.
+
+| Method | Path | Browser API | `/api/v1` | Proved today by |
+| --- | --- | --- | --- | --- |
+| GET | `/extensions/{extensionId}` | yes | undocumented | `extension-authoring`, `extensions` |
+| PUT | `/extensions/{extensionId}/draft` | yes | undocumented | `extension-authoring`, `extensions` |
+| POST | `/extensions/{extensionId}/preview` | yes | undocumented | `extension-authoring`, `extensions` |
+| POST | `/extensions/{extensionId}/publish` | yes | undocumented | `extension-authoring`, `extensions` |
+| GET | `/systems/{systemId}/extensions` | yes | undocumented | `extension-authoring`, `extensions` |
+| POST | `/systems/{systemId}/extensions` | yes | undocumented | `extension-authoring`, `extensions`, `system-authoring` |
 
 ### Extensions and composition changes
 
@@ -168,12 +190,6 @@ Design §6.7, §6.8. Planned proof: scenario `extensions`.
 | POST | `/characters/{characterId}/composition` | yes | undocumented | `extensions` |
 | POST | `/characters/{characterId}/composition-check` | yes | undocumented | `extensions` |
 | GET | `/characters/{characterId}/composition-options` | yes | undocumented | `extensions` |
-| GET | `/extensions/{extensionId}` | yes | undocumented | `extensions` |
-| PUT | `/extensions/{extensionId}/draft` | yes | undocumented | `extensions` |
-| POST | `/extensions/{extensionId}/preview` | yes | undocumented | `extensions` |
-| POST | `/extensions/{extensionId}/publish` | yes | undocumented | `extensions` |
-| GET | `/systems/{systemId}/extensions` | yes | undocumented | `extensions` |
-| POST | `/systems/{systemId}/extensions` | yes | undocumented | `extensions` |
 
 ### Player proposals
 
@@ -315,26 +331,26 @@ Design §7.4, §12.3. Planned proof: scenario `characters` (to write).
 
 ### Systems, versions and templates
 
-Design §6.1, §6.5, §6.6. Planned proof: scenario `system-authoring` (to write).
+Design §6.1, §6.5, §6.6. Planned proof: scenario `system-authoring`.
 
 | Method | Path | Browser API | `/api/v1` | Proved today by |
 | --- | --- | --- | --- | --- |
-| PATCH | `/system-versions/{versionId}` | yes | documented | — |
-| GET | `/system-versions/{versionId}/export` | yes | documented | `ember-trail` |
-| GET | `/system-versions/{versionId}/reference-data` | — | documented | — |
-| GET | `/system-versions/{versionId}/reference-data/{datasetId}` | — | documented | `ember-trail` |
-| GET | `/systems` | yes | documented | — |
-| POST | `/systems` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes` |
-| DELETE | `/systems/{systemId}` | yes | documented | — |
-| GET | `/systems/{systemId}` | yes | documented | `knave` |
-| PATCH | `/systems/{systemId}` | yes | documented | `extensions` |
-| PUT | `/systems/{systemId}/draft` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes` |
-| POST | `/systems/{systemId}/preview` | yes | documented | — |
-| POST | `/systems/{systemId}/publish` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes` |
-| PUT | `/systems/{systemId}/sharing` | — | documented | `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
-| GET | `/systems/{systemId}/versions` | yes | documented | — |
-| POST | `/systems/validate` | — | documented | `ember-trail`, `knave` |
-| GET | `/templates` | yes | documented | — |
+| PATCH | `/system-versions/{versionId}` | yes | documented | `system-authoring` |
+| GET | `/system-versions/{versionId}/export` | yes | documented | `ember-trail`, `system-authoring`, `system-images` |
+| GET | `/system-versions/{versionId}/reference-data` | — | documented | `system-authoring` |
+| GET | `/system-versions/{versionId}/reference-data/{datasetId}` | — | documented | `ember-trail`, `system-authoring` |
+| GET | `/systems` | yes | documented | `extension-authoring`, `system-authoring` |
+| POST | `/systems` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
+| DELETE | `/systems/{systemId}` | yes | documented | `extension-authoring`, `system-authoring`, `system-images` |
+| GET | `/systems/{systemId}` | yes | documented | `extension-authoring`, `knave`, `system-authoring`, `system-images` |
+| PATCH | `/systems/{systemId}` | yes | documented | `extension-authoring`, `extensions`, `system-authoring` |
+| PUT | `/systems/{systemId}/draft` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
+| POST | `/systems/{systemId}/preview` | yes | documented | `system-authoring` |
+| POST | `/systems/{systemId}/publish` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
+| PUT | `/systems/{systemId}/sharing` | — | documented | `card-decks`, `dice-pool`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `system-authoring`, `system-images` |
+| GET | `/systems/{systemId}/versions` | yes | documented | `system-authoring` |
+| POST | `/systems/validate` | — | documented | `ember-trail`, `knave`, `system-authoring` |
+| GET | `/templates` | yes | documented | `extension-authoring`, `system-authoring` |
 
 ### API contract
 
@@ -374,6 +390,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `dice-pool` | 1 | old | §6.4 |
 | `dynamic-pools` | 1 | old | §6.4 |
 | `ember-trail` | 1 | old | §16.2 |
+| `extension-authoring` | 2 | old | §6.8 |
 | `extensions` | 1 | old | §6.8 |
 | `identity` | 1 | next | §3, §13.3 |
 | `knave` | 1 | old | §16.2 |
@@ -382,6 +399,8 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `rules-data` | 1 | old | §6.1 |
 | `rules-grammar` | 1 | old | §6.4 |
 | `rules-outcomes` | 2 | old | §6.4 |
+| `system-authoring` | 4 | old | §6.5, §6.6 |
+| `system-images` | 2 | old | §7.8 |
 
 ## Browser tests
 

@@ -1,11 +1,19 @@
 {
-  "recordedAt": "2026-12-28",
+  "recordedAt": "2026-12-30",
   "operations": {
     "DELETE /campaigns/{campaignId}/members/{userId}": [
       "opposed-rolls"
     ],
     "DELETE /scenes/{sceneId}/tokens/{tokenId}": [
       "knave"
+    ],
+    "DELETE /systems/{systemId}": [
+      "extension-authoring",
+      "system-authoring",
+      "system-images"
+    ],
+    "DELETE /systems/{systemId}/templates/{templateId}/image": [
+      "system-images"
     ],
     "GET /campaigns": [
       "campaign-isolation",
@@ -92,22 +100,60 @@
       "knave"
     ],
     "GET /extensions/{extensionId}": [
+      "extension-authoring",
       "extensions"
     ],
     "GET /scenes/{sceneId}": [
       "knave"
     ],
     "GET /system-versions/{versionId}/export": [
-      "ember-trail"
+      "ember-trail",
+      "system-authoring",
+      "system-images"
+    ],
+    "GET /system-versions/{versionId}/reference-data": [
+      "system-authoring"
     ],
     "GET /system-versions/{versionId}/reference-data/{datasetId}": [
-      "ember-trail"
+      "ember-trail",
+      "system-authoring"
+    ],
+    "GET /system-versions/{versionId}/templates/{templateId}/image/{fileId}": [
+      "extension-authoring",
+      "system-images"
+    ],
+    "GET /system-versions/{versionId}/templates/{templateId}/image/{fileId}/thumbnail": [
+      "system-images"
+    ],
+    "GET /systems": [
+      "extension-authoring",
+      "system-authoring"
     ],
     "GET /systems/{systemId}": [
-      "knave"
+      "extension-authoring",
+      "knave",
+      "system-authoring",
+      "system-images"
     ],
     "GET /systems/{systemId}/extensions": [
+      "extension-authoring",
       "extensions"
+    ],
+    "GET /systems/{systemId}/templates/{templateId}/image": [
+      "system-images"
+    ],
+    "GET /systems/{systemId}/templates/{templateId}/image/{fileId}": [
+      "system-images"
+    ],
+    "GET /systems/{systemId}/templates/{templateId}/image/{fileId}/thumbnail": [
+      "system-images"
+    ],
+    "GET /systems/{systemId}/versions": [
+      "system-authoring"
+    ],
+    "GET /templates": [
+      "extension-authoring",
+      "system-authoring"
     ],
     "PATCH /characters/{characterId}": [
       "opposed-rolls"
@@ -120,8 +166,13 @@
     "PATCH /scenes/{sceneId}/tokens/{tokenId}": [
       "knave"
     ],
+    "PATCH /system-versions/{versionId}": [
+      "system-authoring"
+    ],
     "PATCH /systems/{systemId}": [
-      "extensions"
+      "extension-authoring",
+      "extensions",
+      "system-authoring"
     ],
     "POST /campaigns": [
       "campaign-isolation",
@@ -247,9 +298,11 @@
       "rules-outcomes"
     ],
     "POST /extensions/{extensionId}/preview": [
+      "extension-authoring",
       "extensions"
     ],
     "POST /extensions/{extensionId}/publish": [
+      "extension-authoring",
       "extensions"
     ],
     "POST /invitations/accept": [
@@ -278,15 +331,23 @@
       "dice-pool",
       "dynamic-pools",
       "ember-trail",
+      "extension-authoring",
       "extensions",
       "knave",
       "opposed-rolls",
       "rules-data",
       "rules-grammar",
-      "rules-outcomes"
+      "rules-outcomes",
+      "system-authoring",
+      "system-images"
     ],
     "POST /systems/{systemId}/extensions": [
-      "extensions"
+      "extension-authoring",
+      "extensions",
+      "system-authoring"
+    ],
+    "POST /systems/{systemId}/preview": [
+      "system-authoring"
     ],
     "POST /systems/{systemId}/publish": [
       "card-decks",
@@ -294,16 +355,20 @@
       "dice-pool",
       "dynamic-pools",
       "ember-trail",
+      "extension-authoring",
       "extensions",
       "knave",
       "opposed-rolls",
       "rules-data",
       "rules-grammar",
-      "rules-outcomes"
+      "rules-outcomes",
+      "system-authoring",
+      "system-images"
     ],
     "POST /systems/validate": [
       "ember-trail",
-      "knave"
+      "knave",
+      "system-authoring"
     ],
     "PUT /campaigns/{campaignId}/item-templates/{templateId}/image": [
       "knave"
@@ -316,6 +381,7 @@
       "rules-data"
     ],
     "PUT /extensions/{extensionId}/draft": [
+      "extension-authoring",
       "extensions"
     ],
     "PUT /systems/{systemId}/draft": [
@@ -324,23 +390,31 @@
       "dice-pool",
       "dynamic-pools",
       "ember-trail",
+      "extension-authoring",
       "extensions",
       "knave",
       "opposed-rolls",
       "rules-data",
       "rules-grammar",
-      "rules-outcomes"
+      "rules-outcomes",
+      "system-authoring",
+      "system-images"
     ],
     "PUT /systems/{systemId}/sharing": [
       "card-decks",
       "dice-pool",
       "ember-trail",
+      "extension-authoring",
       "extensions",
       "knave",
-      "opposed-rolls"
+      "opposed-rolls",
+      "system-authoring",
+      "system-images"
     ],
     "PUT /systems/{systemId}/templates/{templateId}/image": [
-      "knave"
+      "extension-authoring",
+      "knave",
+      "system-images"
     ]
   }
 }

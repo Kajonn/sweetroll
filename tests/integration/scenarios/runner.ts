@@ -36,7 +36,13 @@ const paths = {
   reset: process.env.SWEETROLL_SCENARIO_RESET_PATH,
 };
 
-type Reply = { statusCode: number; setCookies: string[]; json<T>(): T };
+type Reply = { statusCode: number; setCookies: string[]; contentType: string; bytes: Buffer; json<T>(): T };
+
+/** A refusal, whichever app sent it: the rewrite puts what the current app adds to `error` into `error.details`. */
+export type Refusal = {
+  code: string; message: string; latestRevision?: number;
+  diagnostics: Array<{ code: string; path: string; message: string }>;
+};
 type Send = (method: Method, url: string, headers: Record<string, string>, payload?: object) => Promise<Reply>;
 
 function inProcess(harness: I6Harness): Send {
@@ -48,6 +54,8 @@ function inProcess(harness: I6Harness): Send {
     return {
       statusCode: response.statusCode,
       setCookies: header === undefined ? [] : Array.isArray(header) ? header : [String(header)],
+      contentType: String(response.headers["content-type"] ?? ""),
+      bytes: response.rawPayload,
       json: <T>() => response.json<T>(),
     };
   };
@@ -60,8 +68,12 @@ function overHttp(base: string): Send {
       headers: payload === undefined ? headers : { ...headers, "content-type": "application/json" },
       ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
     });
-    const text = await response.text();
-    return { statusCode: response.status, setCookies: response.headers.getSetCookie(), json: <T>() => JSON.parse(text) as T };
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return {
+      statusCode: response.status, setCookies: response.headers.getSetCookie(),
+      contentType: response.headers.get("content-type") ?? "", bytes,
+      json: <T>() => JSON.parse(bytes.toString("utf8")) as T,
+    };
   };
 }
 
@@ -111,6 +123,14 @@ function scenarioContext(setup: Setup) {
       },
       async status(line: RequestLine, expected: number, payload?: object): Promise<void> {
         await request(line, expected, payload);
+      },
+      async refused(line: RequestLine, expected: number, payload?: object): Promise<Refusal> {
+        const { error } = (await request(line, expected, payload)).json<{ error: Refusal & { details?: Partial<Refusal> } }>();
+        return { ...error, diagnostics: [], ...(error.diagnostics ? { diagnostics: error.diagnostics } : {}), ...error.details };
+      },
+      async download(line: `GET /${string}`): Promise<{ contentType: string; bytes: Buffer }> {
+        const { contentType, bytes } = await request(line, 200);
+        return { contentType, bytes };
       },
     };
   }
@@ -210,7 +230,7 @@ export function scenario(
     try {
       vi.stubEnv("SWEETROLL_MEDIA_DIR", join(storage, "media"));
       vi.stubEnv("SWEETROLL_DISPLAY_DIR", join(storage, "display"));
-      harness = await buildI6Harness({ publicApi: true });
+      harness = await buildI6Harness({ publicApi: true, starterTemplates: true });
       const { pool } = harness;
       const run = scenarioContext({
         send: inProcess(harness),

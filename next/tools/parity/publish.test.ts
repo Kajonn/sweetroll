@@ -1,0 +1,55 @@
+import { decodeSystemDocument, decodeSystemExport } from "@sweetroll/rules/package";
+import { describe, expect, it } from "vitest";
+
+import { compileDocument } from "../../packages/rules/src/language/compile-document.ts";
+import { differences, normalize, unexpected } from "./publish.ts";
+import { type PublishCase, publishCases } from "./publish-cases.ts";
+import { currentAppPresent } from "./sources.ts";
+
+describe("publish parity", () => {
+  it("ignores identifiers, times and checksums, but not whether they are there", () => {
+    const version = (systemId: string, checksum: string) => ({
+      systemId,
+      createdAt: "2026-12-30T08:00:00Z",
+      package: { name: "Ember Trail", integrity: { checksum } },
+    });
+    expect(normalize(version("a", "1"))).toEqual(normalize(version("b", "2")));
+    const { createdAt: _createdAt, ...undated } = version("a", "1");
+    expect(differences(normalize(version("a", "1")), normalize(undated))).toEqual([
+      '/createdAt: "<time>" ≠ nothing',
+    ]);
+  });
+
+  it("names every place that differs, and disregards key order", () => {
+    expect(differences({ a: 1, b: [1, 2] }, { b: [1, 2], a: 1 })).toEqual([]);
+    expect(differences({ a: 1, b: [1, 2] }, { a: "1", b: [1, 3, 4] })).toEqual([
+      '/a: 1 ≠ "1"',
+      "/b/1: 2 ≠ 3",
+      "/b/2: nothing ≠ 4",
+    ]);
+    expect(differences([], {})).toEqual(["/: [] ≠ {}"]);
+  });
+
+  it("reports a reference that does not do what the fixture is there for", () => {
+    expect(unexpected("refused", { opened: { status: 422 } })).toEqual([]);
+    expect(unexpected("refused", { opened: { status: 200 } })).toEqual([
+      "reference /opened/status: 422 ≠ 200",
+    ]);
+    expect(unexpected("publishes", {})).toHaveLength(4);
+  });
+
+  it.skipIf(!currentAppPresent())("holds valid fixtures and one of every mistake it names", async () => {
+    for (const fixture of await publishCases()) {
+      expect(isValid(fixture), fixture.name).toBe(fixture.expect === "publishes");
+    }
+  });
+});
+
+function isValid(fixture: PublishCase): boolean {
+  if ("exported" in fixture) return decodeSystemExport(JSON.stringify(fixture.exported)).ok;
+  const decoded = decodeSystemDocument(fixture.document);
+  const id = "00000000-0000-4000-8000-000000000000";
+  return (
+    decoded.ok && compileDocument(decoded.value, { systemId: id, versionId: id, semanticVersion: "0.0.0" }).ok
+  );
+}

@@ -18,6 +18,7 @@ import type { Characters } from "../../src/characters/index.js";
 import { DEFAULT_CAMPAIGN_LIMITS, type CampaignLimits } from "../../src/platform/config.js";
 import type { RequestContext } from "../../src/systems/authoring.js";
 import type { SystemRuntime } from "../../src/systems/runtime.js";
+import { seedReferenceTemplates } from "../../src/systems/implementation/persistence/index.js";
 import {
   d20Document,
   d6SuccessPoolDocument,
@@ -137,6 +138,8 @@ export async function buildI6Harness(input?: {
    * table, so the scenario runner can reset budgets over HTTP.
    */
   scenarioResetRoute?: boolean;
+  /** Seeds the starter templates, as `db:init` does for a real database. */
+  starterTemplates?: boolean;
   /** Session default isolation for every pooled connection (default: the server's). */
   defaultTransactionIsolation?: "read committed" | "repeatable read" | "serializable";
 }): Promise<I6Harness> {
@@ -147,6 +150,7 @@ export async function buildI6Harness(input?: {
   const schema = `i6_${randomUUID().replaceAll("-", "")}`;
   await createI3Schema(databaseUrl, schema);
   const pool = createI3Pool(databaseUrl, schema, 16, input?.defaultTransactionIsolation);
+  if (input?.starterTemplates) await seedReferenceTemplates(pool);
 
   // I6 Task 9 (fix): campaign HTTP registers pre-boot through extraRoutes
   // (Fastify forbids register() after boot). The factory closes over pool

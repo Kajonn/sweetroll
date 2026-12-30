@@ -17,7 +17,7 @@ import { useSheet } from "../sheet/SheetContext.ts";
 import { useShown } from "./changes.ts";
 import { NameAndPicture } from "./NameAndPicture.tsx";
 import { RulesRows } from "./RulesRows.tsx";
-import { saveFile } from "./save-file.ts";
+import { saveFile } from "../../api/save-file.ts";
 
 const t = texts("manage", {
   completion: "Values that are not on the sheet",

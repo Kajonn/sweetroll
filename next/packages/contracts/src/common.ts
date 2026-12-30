@@ -71,6 +71,7 @@ export const Diagnostic = object({
   path: Type.String({ description: "JSON Pointer into the submitted document or command body." }),
   severity: literals("error", "warning"),
 });
+export type Diagnostic = Static<typeof Diagnostic>;
 
 export const ErrorResponse = object({
   error: object({

@@ -25,7 +25,7 @@ test("the app opens and works without a network", async ({ context }) => {
   await expect(heading(page, "Account")).toBeVisible();
   await expect(page.getByText("Signed in as")).toBeVisible();
   await page.getByRole("link", { name: "Systems" }).click();
-  await expect(heading(page, "Systems")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Systems", exact: true })).toBeVisible();
 
   await sheet.open(id);
   await sheet.less("Health").click();
@@ -81,7 +81,7 @@ test("a new version takes over between two screens, and what waits is sent once"
   await Promise.all([page.waitForEvent("load"), page.getByRole("link", { name: "Systems" }).click()]);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   expect(await running()).toContain("?next");
-  await expect(heading(page, "Systems")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Systems", exact: true })).toBeVisible();
   const kept = await page.evaluate(() => caches.keys());
   expect(kept).toContain("of something else");
   expect(kept).not.toContain("sweetroll.app.old");

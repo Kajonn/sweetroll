@@ -7,16 +7,39 @@ type Keyed<Key extends RouteKey> =
   CallInput<Key> extends { readonly body: { idempotencyKey: string } } ? Key : never;
 /** Of each of several bodies on its own. */
 type Unkeyed<Body> = Body extends unknown ? Omit<Body, "idempotencyKey"> : never;
+type KeysOfAny<Body> = Body extends unknown ? keyof Body : never;
 /** What a change asks for. Its key is made here. */
 export type Change<Key extends RouteKey> =
   CallInput<Key> extends infer Input
     ? Input extends { readonly body: infer Body }
       ? Omit<Input, "body"> &
-          ([keyof Unkeyed<Body>] extends [never]
+          ([KeysOfAny<Unkeyed<Body>>] extends [never]
             ? { readonly body?: undefined }
             : { readonly body: Unkeyed<Body> })
       : never
     : never;
+
+/** A change that sets something to what it should be. Asking twice does the same as asking once, so it has no key. */
+export function useUpdate<Key extends RouteKey>(
+  route: Key,
+  {
+    onDone,
+    touches = [],
+  }: {
+    onDone?: (answer: CallOutput<Key>, change: CallInput<Key>) => void;
+    touches?: readonly QueryKey[] | undefined;
+  } = {},
+) {
+  const call = useCall();
+  const client = useQueryClient();
+  return useMutation({
+    // The types hold for whoever calls this; inside, the route is not known.
+    mutationFn: (change: CallInput<Key>) =>
+      call(route as RouteKey, change as never) as Promise<CallOutput<Key>>,
+    onSuccess: (answer, change) => onDone?.(answer, change),
+    onSettled: () => Promise.all(touches.map((queryKey) => client.invalidateQueries({ queryKey }))),
+  });
+}
 
 /**
  * A change that is made with a connection, and not kept for later. When an

@@ -12,7 +12,11 @@ export const SCREENS: readonly { path: string; page: Page }[] = [
   { path: "/characters/:characterId/:view?", page: page(() => import("../characters/Character.tsx")) },
   { path: "/campaigns", page: Later },
   { path: "/campaigns/:campaignId", page: Later },
-  { path: "/systems", page: Later },
+  { path: "/systems", page: page(() => import("../systems/Library.tsx")) },
+  { path: "/systems/new", page: page(() => import("../systems/New.tsx")) },
+  { path: "/systems/:systemId/versions", page: page(() => import("../systems/Versions.tsx")) },
+  { path: "/systems/:systemId/extensions", page: page(() => import("../systems/Extensions.tsx")) },
+  { path: "/systems/:systemId/:area?", page: Later },
 ];
 
 const PATIENCE_MS = 500;

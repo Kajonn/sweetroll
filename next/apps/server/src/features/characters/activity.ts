@@ -1,8 +1,9 @@
 import type { CharacterActivity } from "@sweetroll/contracts";
 import type { RollResultV1 } from "@sweetroll/rules/documents";
 import type { Queryable } from "../../platform/database.ts";
-import { type After, pageOf } from "./records.ts";
-import { rollJson } from "./roll-records.ts";
+import { type After, pageOf } from "../../platform/pages.ts";
+import type { FoundCharacter } from "./records.ts";
+import { rollJson, rollsSeen } from "./roll-records.ts";
 
 type ActivityRow = {
   id: string;
@@ -17,17 +18,36 @@ type ActivityRow = {
   result: RollResultV1 | null;
 };
 
-/** What happened to a character, newest first, with the rolls that were made. */
-export async function listActivity(tx: Queryable, characterId: string, { limit, after }: After) {
+/**
+ * What happened to a character where it is now, newest first, with the rolls
+ * that the person sees. What was done at home is not shown in a campaign, nor
+ * the other way round.
+ */
+export async function listActivity(
+  tx: Queryable,
+  character: FoundCharacter,
+  userId: string,
+  { limit, after }: After,
+) {
+  const { sql, params } = rollsSeen(character, userId);
+  const next = (offset: number) => `$${params.length + offset}`;
   const { rows } = await tx.query<ActivityRow>(
     `SELECT a.id, a.kind, a.character_revision, a.payload, a.request_id, a.occurred_at,
             to_char(a.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS position,
             a.roll_id, r.result
      FROM activity a LEFT JOIN rolls r ON r.id = a.roll_id
-     WHERE a.character_id = $1
-       AND ($2::timestamptz IS NULL OR (a.occurred_at, a.id) < ($2, $3::uuid))
-     ORDER BY a.occurred_at DESC, a.id DESC LIMIT $4`,
-    [characterId, after?.[0] ?? null, after?.[1] ?? null, limit + 1],
+     WHERE a.character_id = ${next(1)} AND a.campaign_id IS NOT DISTINCT FROM ${next(2)}
+       AND (a.roll_id IS NULL OR (${sql}))
+       AND (${next(3)}::timestamptz IS NULL OR (a.occurred_at, a.id) < (${next(3)}, ${next(4)}::uuid))
+     ORDER BY a.occurred_at DESC, a.id DESC LIMIT ${next(5)}`,
+    [
+      ...params,
+      character.characterId,
+      character.placement?.campaignId ?? null,
+      after?.[0] ?? null,
+      after?.[1] ?? null,
+      limit + 1,
+    ],
   );
   return pageOf(
     rows,

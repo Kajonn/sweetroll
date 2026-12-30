@@ -60,6 +60,12 @@ export type Feature<Command, Aggregate, Change, Result> = {
    */
   readonly idempotency?: "optional";
   /**
+   * `while_allowed` for a command whose result a person may lose the right to:
+   * a retry gets the stored result only while they could still give the
+   * command. Without it a retry always gets the result.
+   */
+  readonly replay?: "while_allowed";
+  /**
    * What a retry must send again, when the command also carries something
    * prepared for it, such as a compiled package. The whole command by default.
    */
@@ -103,13 +109,13 @@ export function failure(code: CommandFailureCode, message: string, details?: unk
   return details === undefined ? { ok: false, code, message } : { ok: false, code, message, details };
 }
 
+export function reject(code: RejectionCode, message: string, details?: unknown): Rejection {
+  return details === undefined ? { ok: false, code, message } : { ok: false, code, message, details };
+}
+
 /** The refusal of a command that names a revision someone else has moved. */
-export const staleRevision = (latestRevision: number | null): Rejection => ({
-  ok: false,
-  code: "conflict",
-  message: "Someone else changed this first. Reload and try again.",
-  details: { latestRevision },
-});
+export const staleRevision = (latestRevision: number | null): Rejection =>
+  reject("conflict", "Someone else changed this first. Reload and try again.", { latestRevision });
 
 /** Carries a rejection out of the transaction, so that it rolls back. */
 class Rejected extends Error {
@@ -206,16 +212,21 @@ export async function runCommand<Command, Aggregate, Change, Result>(
   const { receipt } = admitted;
 
   return withTransaction(kernel.pool, async (tx) => {
+    let answered: CommandResult<Result> | undefined;
     if (receipt !== undefined) {
       await lockReceiptKey(tx, receipt.key);
       const replayed = await replay(tx, receipt);
-      if (replayed !== undefined) return replayed as CommandResult<Result>;
+      if (replayed !== undefined && (!replayed.ok || feature.replay === undefined)) {
+        return replayed as CommandResult<Result>;
+      }
+      answered = replayed as CommandResult<Result> | undefined;
     }
 
     const aggregate = await feature.load(tx, command, principal);
     if (aggregate === undefined || !feature.canAccess(principal, aggregate)) {
       return failure("not_found", "Not found.");
     }
+    if (answered !== undefined) return answered;
     if (meta.expectedRevision !== undefined) {
       if (!feature.revision) return failure("bad_request", "This command does not take a revision.");
       const current = feature.revision(aggregate);

@@ -7,7 +7,7 @@ import type { Queryable } from "../../platform/database.ts";
 import { type CharacterRights, characterRights } from "../../policy/characters.ts";
 import { notFound } from "../systems/services.ts";
 import { applicableRolls, characterRules, readDecks } from "./library.ts";
-import { type CharacterRecord, findCharacter } from "./records.ts";
+import { type CharacterRecord, type FoundCharacter, findCharacter } from "./records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
 
 // Reading a character. What the rules derive is worked out on every read and
@@ -19,12 +19,12 @@ export async function openCharacter(
   principal: Principal,
   characterId: string,
   right: keyof CharacterRights = "read",
-): Promise<CharacterRecord | undefined> {
-  const character = await findCharacter(tx, characterId);
+): Promise<FoundCharacter | undefined> {
+  const character = await findCharacter(tx, principal.userId, characterId);
   return character && characterRights(principal, character)[right] ? character : undefined;
 }
 
-async function observe(
+export async function observe(
   services: CharacterServices,
   character: CharacterRecord,
 ): Promise<CommandResult<RuntimeResolution>> {
@@ -53,7 +53,7 @@ function derivedEntryValues(view: CharacterViewV1): Map<string, CharacterSheet["
   );
 }
 
-function sheetJson(character: CharacterRecord, resolved: RuntimeResolution): CharacterSheet {
+export function sheetJson(character: CharacterRecord, resolved: RuntimeResolution): CharacterSheet {
   const { composition } = character;
   // The rules give the stored values back in the order in which they define the fields.
   const { state } = resolved;
@@ -68,7 +68,12 @@ function sheetJson(character: CharacterRecord, resolved: RuntimeResolution): Cha
     createdAt: character.createdAt,
     updatedAt: character.updatedAt,
     ownerId: character.ownerId,
-    campaign: null,
+    campaign: character.placement && {
+      campaignId: character.placement.campaignId,
+      controllers: [...character.placement.controllers],
+      placementGeneration: character.placementGeneration,
+      returnOwnerId: character.placement.returnOwnerId,
+    },
     extensions: composition.extensions,
     values: state.values,
     entries: Object.values(state.entries).map((entry) => {
@@ -113,7 +118,7 @@ export async function readPlay(
   const [observed, rules, rolls] = await Promise.all([
     observe(services, character),
     characterRules(services, character),
-    applicableRolls(services.pool, characterId),
+    applicableRolls(services.pool, character, principal.userId),
   ]);
   if (!observed.ok) return observed;
   if (!rules.ok) return rules;
@@ -131,7 +136,7 @@ export async function readPlay(
           ? []
           : [{ entryId, ...shown }];
       }),
-      decks: await readDecks(services.pool, rules.result, characterId),
+      decks: await readDecks(services.pool, rules.result, character),
       applicableRolls: rolls,
     },
   };

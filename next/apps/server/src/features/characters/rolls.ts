@@ -1,14 +1,18 @@
 import type { CharacterCommandResult, PushOptions } from "@sweetroll/contracts";
 import type { DeckContext, PushContext } from "@sweetroll/rules";
 import type { RollAudienceV1 } from "@sweetroll/rules/documents";
-import type { CommandResult, Rejection } from "../../kernel/command.ts";
+import { type CommandResult, reject } from "../../kernel/command.ts";
 import type { Principal } from "../../kernel/principal.ts";
+import type { Queryable } from "../../platform/database.ts";
+import { narrower } from "../../policy/campaigns.ts";
 import { playable } from "../../policy/characters.ts";
 import { notFound } from "../systems/services.ts";
 import type { Resolved, Step } from "./play.ts";
+import type { FoundCharacter } from "./records.ts";
 import { findDeck, findRoll, rollJson, type StoredRoll } from "./roll-records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
 import { openCharacter } from "./sheet.ts";
+import { type AgainstOthers, findOpponents } from "./table-rolls.ts";
 
 // Actions and pushes. The server makes every roll; the dice follow from the
 // roll's ID, which is made here and saved with the result.
@@ -29,37 +33,56 @@ const commandResult = ({ after, resolution, roll }: Resolved): CharacterCommandR
   nominal: resolution.nominal,
 });
 
-const badRequest = (message: string): Rejection => ({ ok: false, code: "bad_request", message });
-
 /** Why a character outside a campaign cannot do this, if it cannot. */
-function refuseOutsideCampaign({ audience, targetCharacterId, respondsTo }: CharacterAction) {
+function refuseAtHome({ audience, targetCharacterId, respondsTo }: CharacterAction) {
   if (targetCharacterId !== undefined || respondsTo !== undefined) {
-    return badRequest("Only a character in a campaign can roll against another one.");
+    return reject("bad_request", "Only a character in a campaign can roll against another one.");
   }
   if (audience !== undefined && audience !== "owner_only") {
-    return badRequest("Outside a campaign only the owner sees a roll.");
+    return reject("bad_request", "Outside a campaign only the owner sees a roll.");
   }
   return undefined;
 }
 
+type Ground = AgainstOthers & { readonly atHome: boolean; readonly deck?: DeckContext };
+
 export const runAction = (
   action: CharacterAction,
   executionId: string,
-): Step<{ deck?: DeckContext }, CharacterCommandResult> => ({
+): Step<Ground, CharacterCommandResult> => ({
   kind: "character.action",
   input: action,
-  executionId,
-  async load(tx, { characterId }, rules) {
-    const deckId = action.entryId === undefined ? rules.deckIdFor(action.actionId) : null;
-    return deckId === null ? {} : { deck: await findDeck(tx, characterId, deckId) };
+  roll: {
+    id: executionId,
+    ties({ atHome, answeredAudience }) {
+      // At a table everyone sees a roll, unless whoever makes it shows it to
+      // fewer. An answer is never shown to more people than the roll it answers.
+      const audience = action.audience ?? (atHome ? "owner_only" : "campaign");
+      return {
+        audience: answeredAudience === undefined ? audience : narrower(audience, answeredAudience),
+      };
+    },
   },
-  intent: ({ deck }) =>
-    refuseOutsideCampaign(action) ?? {
+  async load(tx, character, { rules, userId }) {
+    const atHome = character.placement === null;
+    if (atHome && refuseAtHome(action) !== undefined) return { atHome, campaignRoll: {} };
+    const others = await findOpponents(tx, character, userId, action);
+    if (others === undefined) return undefined;
+    const deckId = action.entryId === undefined ? rules.deckIdFor(action.actionId) : null;
+    return {
+      ...others,
+      atHome,
+      ...(deckId !== null && { deck: await findDeck(tx, character, deckId) }),
+    };
+  },
+  intent: ({ atHome, deck, campaignRoll }) =>
+    (atHome ? refuseAtHome(action) : undefined) ?? {
       kind: "action",
       actionId: action.actionId,
       inputs: { ...action.inputs },
       executionId,
       ...(action.entryId !== undefined && { entryId: action.entryId }),
+      ...(Object.keys(campaignRoll).length > 0 && { campaignRoll }),
       ...(deck && { deck }),
     },
   activity: (_extra, { resolution: { changedDefinitionIds } }) => ({
@@ -68,6 +91,17 @@ export const runAction = (
   }),
   result: commandResult,
 });
+
+/** A roll that this character made, when the person sees it. */
+async function findOwnRoll(
+  tx: Queryable,
+  character: FoundCharacter,
+  userId: string,
+  rollId: string,
+): Promise<StoredRoll | undefined> {
+  const roll = await findRoll(tx, character, userId, rollId);
+  return roll?.characterId === character.characterId ? roll : undefined;
+}
 
 type PushableRoll = StoredRoll & { readonly pushContext: PushContext };
 
@@ -79,20 +113,22 @@ export const pushRoll = (
 ): Step<PushableRoll, CharacterCommandResult> => ({
   kind: "character.push",
   input: { rollId },
-  executionId,
-  parentId: rollId,
-  async load(tx, { characterId }) {
-    const parent = await findRoll(tx, characterId, rollId);
+  roll: {
+    id: executionId,
+    ties: (parent) => ({
+      audience: parent.result.audience,
+      pushes: { parentId: parent.rollId, privateTo: parent.privateTo },
+    }),
+  },
+  async load(tx, character, { userId }) {
+    const parent = await findOwnRoll(tx, character, userId, rollId);
     return pushable(parent) ? parent : undefined;
   },
   intent: (parent) =>
     parent.pushed
-      ? {
-          ok: false,
-          code: "conflict",
-          message: "This roll has been pushed. Push the roll that came of it.",
-          details: { pushReason: "parent_consumed" },
-        }
+      ? reject("conflict", "This roll has been pushed. Push the roll that came of it.", {
+          pushReason: "parent_consumed",
+        })
       : { kind: "push", parent: parent.result, context: parent.pushContext, executionId },
   activity: () => ({ kind: "character_roll_pushed", payload: {} }),
   result: commandResult,
@@ -105,7 +141,7 @@ export async function readRoll(
   rollId: string,
 ): Promise<StoredRoll | undefined> {
   const character = await openCharacter(services.pool, principal, characterId);
-  return character && findRoll(services.pool, characterId, rollId);
+  return character && findOwnRoll(services.pool, character, principal.userId, rollId);
 }
 
 /** Whether a roll can be pushed now, and which dice roll again. */
@@ -116,7 +152,7 @@ export async function readPushOptions(
   rollId: string,
 ): Promise<CommandResult<PushOptions>> {
   const character = await openCharacter(services.pool, principal, characterId);
-  const roll = character && (await findRoll(services.pool, characterId, rollId));
+  const roll = character && (await findOwnRoll(services.pool, character, principal.userId, rollId));
   if (character === undefined || !pushable(roll)) return notFound;
   const { composition, entityDefinitionId, state, revision } = character;
   const rules = await services.runtime.prepareResolve({

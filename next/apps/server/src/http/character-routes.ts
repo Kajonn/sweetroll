@@ -13,13 +13,13 @@ import {
   entryTemplates,
   readDecks,
 } from "../features/characters/library.ts";
-import { type CharacterRecord, listOwnCharacters } from "../features/characters/records.ts";
+import { type FoundCharacter, listOwnCharacters } from "../features/characters/records.ts";
 import type { CharacterServices } from "../features/characters/services.ts";
 import { openCharacter, readPlay, readSheet } from "../features/characters/sheet.ts";
 import { datasetJson, datasetSummary } from "../features/systems/library.ts";
 import type { Principal } from "../kernel/principal.ts";
 import { commandResult, found, splitCommand } from "./commands.ts";
-import { decodeCursor, encodeCursor } from "./cursors.ts";
+import { decodeCursor, encodeCursor, timePage } from "./cursors.ts";
 import type { Mount } from "./router.ts";
 
 const DEFAULT_PAGE = 25;
@@ -50,12 +50,11 @@ function registerCreationRoutes(mount: Mount, services: CharacterServices): void
 
 function registerReadRoutes(mount: Mount, services: CharacterServices): void {
   const { pool } = services;
-  const open = async (principal: Principal, characterId: string): Promise<CharacterRecord> =>
+  const open = async (principal: Principal, characterId: string): Promise<FoundCharacter> =>
     found(await openCharacter(pool, principal, characterId));
 
   mount(characterRoutes.listCharacters, async ({ principal, query }) => {
-    const page = { limit: query.limit ?? DEFAULT_PAGE, after: decodeCursor(query.cursor, ["time", "uuid"]) };
-    const { items, last } = await listOwnCharacters(pool, principal.userId, page);
+    const { items, last } = await listOwnCharacters(pool, principal.userId, timePage(query));
     return { characters: items, nextCursor: encodeCursor(last) };
   });
 
@@ -75,12 +74,12 @@ function registerReadRoutes(mount: Mount, services: CharacterServices): void {
   mount(characterRollRoutes.listCharacterDecks, async ({ principal, params, reply }) => {
     const character = await open(principal, params.characterId);
     const rules = commandResult(reply, await characterRules(services, character));
-    return { decks: await readDecks(pool, rules, character.characterId) };
+    return { decks: await readDecks(pool, rules, character) };
   });
 
   mount(characterRollRoutes.listCharacterApplicableRolls, async ({ principal, params }) => {
-    const { characterId } = await open(principal, params.characterId);
-    return { rolls: await applicableRolls(pool, characterId) };
+    const character = await open(principal, params.characterId);
+    return { rolls: await applicableRolls(pool, character, principal.userId) };
   });
 
   mount(characterRoutes.listCharacterReferenceData, async ({ principal, params, reply }) => {
@@ -97,8 +96,8 @@ function registerReadRoutes(mount: Mount, services: CharacterServices): void {
 }
 
 function registerCompositionRoutes(mount: Mount, services: CharacterServices): void {
-  mount(characterCompositionRoutes.readCharacterCompositionOptions, async ({ principal, params }) =>
-    found(await readOptions(services, principal, params.characterId)),
+  mount(characterCompositionRoutes.readCharacterCompositionOptions, async ({ principal, params, reply }) =>
+    commandResult(reply, await readOptions(services, principal, params.characterId)),
   );
 
   mount(characterCompositionRoutes.checkCharacterComposition, async ({ principal, params, body, reply }) =>

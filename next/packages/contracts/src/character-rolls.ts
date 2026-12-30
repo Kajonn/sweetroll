@@ -41,6 +41,12 @@ export const CharacterCommandResult = object({
 });
 export type CharacterCommandResult = Static<typeof CharacterCommandResult>;
 
+export const RollOptions = object({
+  targets: Type.Array(object({ characterId: Uuid, name: Text }), { maxItems: 100 }),
+  rolls: Type.Array(object({ rollId: Uuid, output: Text }), { maxItems: 50 }),
+});
+export type RollOptions = Static<typeof RollOptions>;
+
 export const PushOptions = object({
   canPush: Type.Boolean(),
   reason: nullable(Text),
@@ -132,6 +138,17 @@ export const characterRollRoutes = {
     }),
     example: { inputs: {}, expectedRevision: 3, idempotencyKey: "roll-1" },
     success: { status: 200, schema: CharacterCommandResult },
+  }),
+  listCharacterRollOptions: route({
+    id: "listCharacterRollOptions",
+    method: "GET",
+    path: "/characters/{characterId}/actions/{actionId}/roll-options",
+    description:
+      "List whom an action of a campaign character can be aimed at, and the rolls it can respond to.",
+    ...read,
+    params: object({ characterId: Uuid, actionId: DefinitionIdSchema }),
+    query: object({ entryId: Type.Optional(Uuid) }),
+    success: { status: 200, schema: RollOptions },
   }),
   readCharacterRoll: route({
     id: "readCharacterRoll",

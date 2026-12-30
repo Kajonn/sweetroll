@@ -3,24 +3,36 @@ import type { CommandMeta, CommandResult } from "../kernel/command.ts";
 import { HttpError } from "./errors.ts";
 
 // Commands carry their idempotency key, and where the aggregate has one the
-// expected revision, in the JSON body next to the command's own fields.
+// expected revision, in the JSON body next to the command's own fields. In a
+// campaign the revision has the name of what it is of.
 
-export type CommandEnvelope = { idempotencyKey?: string; expectedRevision?: number | null };
+/** What a command sends besides its own fields, when its revision goes by the name `Revision`. */
+export type CommandEnvelope<Revision extends string = "expectedRevision"> = {
+  readonly idempotencyKey?: string;
+} & { readonly [Name in Revision]?: number | null };
 
 /** The command's own fields; of a union, each member's. */
-type CommandInput<T> = T extends unknown ? Omit<T, keyof CommandEnvelope> : never;
+type CommandInput<T, Revision extends string> = T extends unknown
+  ? Omit<T, "idempotencyKey" | Revision>
+  : never;
 
-export function splitCommand<T extends CommandEnvelope>(
-  body: T,
+export function splitCommand<T extends object, Revision extends string = "expectedRevision">(
+  body: T & CommandEnvelope<NoInfer<Revision>>,
   requestId: string,
-): { meta: CommandMeta; input: CommandInput<T> } {
-  const { idempotencyKey, expectedRevision, ...input } = body;
+  revision: Revision = "expectedRevision" as Revision,
+): { meta: CommandMeta; input: CommandInput<T, Revision> } {
+  const {
+    idempotencyKey,
+    [revision]: named,
+    ...input
+  } = body as { idempotencyKey?: string } & Record<string, unknown>;
+  const expectedRevision = named as number | null | undefined;
   const meta: CommandMeta = {
     requestId,
     ...(idempotencyKey !== undefined && { idempotencyKey }),
     ...(expectedRevision != null && { expectedRevision }),
   };
-  return { meta, input: input as CommandInput<T> };
+  return { meta, input: input as CommandInput<T, Revision> };
 }
 
 /** What a read found, or `not_found` thrown as an HTTP error. */

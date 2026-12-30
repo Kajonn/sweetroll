@@ -5772,6 +5772,143 @@
     }
    }
   },
+  "/characters/{characterId}/actions/{actionId}/roll-options": {
+   "get": {
+    "operationId": "listCharacterRollOptions",
+    "description": "List whom an action of a campaign character can be aimed at, and the rolls it can respond to.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "characters:read"
+    ],
+    "parameters": [
+     {
+      "name": "characterId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "actionId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "pattern": "^[a-z][a-z0-9_]{0,63}$",
+       "type": "string"
+      }
+     },
+     {
+      "name": "entryId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "targets",
+          "rolls"
+         ],
+         "properties": {
+          "targets": {
+           "maxItems": 100,
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "characterId",
+             "name"
+            ],
+            "properties": {
+             "characterId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "rolls": {
+           "maxItems": 50,
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "rollId",
+             "output"
+            ],
+            "properties": {
+             "rollId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "output": {
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
   "/characters/{characterId}/rolls/{rollId}": {
    "get": {
     "operationId": "readCharacterRoll",
@@ -7694,6 +7831,3854 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/CharacterMutation"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns": {
+   "get": {
+    "operationId": "listCampaigns",
+    "description": "List the campaigns you are in, the newest first.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minLength": 1,
+       "maxLength": 2048,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "campaigns",
+          "nextCursor"
+         ],
+         "properties": {
+          "campaigns": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "campaignId",
+             "title",
+             "status",
+             "revision",
+             "accessRevision",
+             "updatedAt"
+            ],
+            "properties": {
+             "campaignId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "title": {
+              "type": "string"
+             },
+             "status": {
+              "anyOf": [
+               {
+                "const": "active",
+                "type": "string"
+               },
+               {
+                "const": "archived",
+                "type": "string"
+               }
+              ]
+             },
+             "revision": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+             },
+             "accessRevision": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+             },
+             "updatedAt": {
+              "format": "date-time",
+              "type": "string"
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "anyOf": [
+            {
+             "minLength": 1,
+             "maxLength": 2048,
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   },
+   "post": {
+    "operationId": "createCampaign",
+    "description": "Open a campaign on a published system version you may use. You become its owner.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "systemVersionId",
+         "title",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "systemVersionId": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "title": {
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "description": {
+          "maxLength": 10000,
+          "type": "string"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       },
+       "example": {
+        "systemVersionId": "00000000-0000-4000-8000-000000000001",
+        "title": "River Keep",
+        "idempotencyKey": "campaign-create-1"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "campaignId",
+          "ownerId",
+          "systemVersionId",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "accessRevision",
+          "archivedAt",
+          "createdAt",
+          "updatedAt"
+         ],
+         "properties": {
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ownerId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "systemVersionId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "active",
+             "type": "string"
+            },
+            {
+             "const": "archived",
+             "type": "string"
+            }
+           ]
+          },
+          "revision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "accessRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer",
+           "description": "Rises with every change of who may do what."
+          },
+          "archivedAt": {
+           "anyOf": [
+            {
+             "format": "date-time",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "updatedAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "presentation": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "colorPreset"
+           ],
+           "properties": {
+            "componentStyle": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "classic",
+               "type": "string"
+              }
+             ]
+            },
+            "colorPreset": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "blue",
+               "type": "string"
+              },
+              {
+               "const": "ochre",
+               "type": "string"
+              }
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}": {
+   "get": {
+    "operationId": "readCampaign",
+    "description": "Read a campaign you are in.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "campaignId",
+          "ownerId",
+          "systemVersionId",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "accessRevision",
+          "archivedAt",
+          "createdAt",
+          "updatedAt"
+         ],
+         "properties": {
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ownerId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "systemVersionId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "active",
+             "type": "string"
+            },
+            {
+             "const": "archived",
+             "type": "string"
+            }
+           ]
+          },
+          "revision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "accessRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer",
+           "description": "Rises with every change of who may do what."
+          },
+          "archivedAt": {
+           "anyOf": [
+            {
+             "format": "date-time",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "updatedAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "presentation": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "colorPreset"
+           ],
+           "properties": {
+            "componentStyle": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "classic",
+               "type": "string"
+              }
+             ]
+            },
+            "colorPreset": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "blue",
+               "type": "string"
+              },
+              {
+               "const": "ochre",
+               "type": "string"
+              }
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "updateCampaign",
+    "description": "Change the title or the description. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "title": {
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "description": {
+          "maxLength": 10000,
+          "type": "string"
+         },
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       },
+       "example": {
+        "title": "River Keep",
+        "expectedCampaignRevision": 2,
+        "idempotencyKey": "campaign-edit-1"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "campaignId",
+          "ownerId",
+          "systemVersionId",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "accessRevision",
+          "archivedAt",
+          "createdAt",
+          "updatedAt"
+         ],
+         "properties": {
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ownerId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "systemVersionId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "active",
+             "type": "string"
+            },
+            {
+             "const": "archived",
+             "type": "string"
+            }
+           ]
+          },
+          "revision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "accessRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer",
+           "description": "Rises with every change of who may do what."
+          },
+          "archivedAt": {
+           "anyOf": [
+            {
+             "format": "date-time",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "updatedAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "presentation": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "colorPreset"
+           ],
+           "properties": {
+            "componentStyle": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "classic",
+               "type": "string"
+              }
+             ]
+            },
+            "colorPreset": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "blue",
+               "type": "string"
+              },
+              {
+               "const": "ochre",
+               "type": "string"
+              }
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/archive": {
+   "post": {
+    "operationId": "archiveCampaign",
+    "description": "Archive a campaign. It can be read and left, but nothing in it can be played or changed.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "campaignId",
+          "ownerId",
+          "systemVersionId",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "accessRevision",
+          "archivedAt",
+          "createdAt",
+          "updatedAt"
+         ],
+         "properties": {
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ownerId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "systemVersionId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "active",
+             "type": "string"
+            },
+            {
+             "const": "archived",
+             "type": "string"
+            }
+           ]
+          },
+          "revision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "accessRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer",
+           "description": "Rises with every change of who may do what."
+          },
+          "archivedAt": {
+           "anyOf": [
+            {
+             "format": "date-time",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "updatedAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "presentation": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "colorPreset"
+           ],
+           "properties": {
+            "componentStyle": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "classic",
+               "type": "string"
+              }
+             ]
+            },
+            "colorPreset": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "blue",
+               "type": "string"
+              },
+              {
+               "const": "ochre",
+               "type": "string"
+              }
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/recover": {
+   "post": {
+    "operationId": "recoverCampaign",
+    "description": "Recover an archived campaign.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "campaignId",
+          "ownerId",
+          "systemVersionId",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "accessRevision",
+          "archivedAt",
+          "createdAt",
+          "updatedAt"
+         ],
+         "properties": {
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ownerId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "systemVersionId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "active",
+             "type": "string"
+            },
+            {
+             "const": "archived",
+             "type": "string"
+            }
+           ]
+          },
+          "revision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "accessRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer",
+           "description": "Rises with every change of who may do what."
+          },
+          "archivedAt": {
+           "anyOf": [
+            {
+             "format": "date-time",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "updatedAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "presentation": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "colorPreset"
+           ],
+           "properties": {
+            "componentStyle": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "classic",
+               "type": "string"
+              }
+             ]
+            },
+            "colorPreset": {
+             "anyOf": [
+              {
+               "const": "default",
+               "type": "string"
+              },
+              {
+               "const": "blue",
+               "type": "string"
+              },
+              {
+               "const": "ochre",
+               "type": "string"
+              }
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/members": {
+   "get": {
+    "operationId": "listCampaignMembers",
+    "description": "List who is and was in the campaign, with the names of those who still are.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minLength": 1,
+       "maxLength": 2048,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "members",
+          "nextCursor"
+         ],
+         "properties": {
+          "members": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "campaignId",
+             "userId",
+             "role",
+             "status",
+             "generation",
+             "createdAt",
+             "updatedAt"
+            ],
+            "properties": {
+             "campaignId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "userId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "role": {
+              "anyOf": [
+               {
+                "const": "owner",
+                "type": "string"
+               },
+               {
+                "const": "co_gm",
+                "type": "string"
+               },
+               {
+                "const": "player",
+                "type": "string"
+               }
+              ]
+             },
+             "status": {
+              "anyOf": [
+               {
+                "const": "active",
+                "type": "string"
+               },
+               {
+                "const": "removed",
+                "type": "string"
+               }
+              ]
+             },
+             "generation": {
+              "minimum": 0,
+              "description": "Rises when the person leaves, so that a later membership is not the same one.",
+              "type": "integer"
+             },
+             "displayName": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             "createdAt": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "updatedAt": {
+              "format": "date-time",
+              "type": "string"
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "anyOf": [
+            {
+             "minLength": 1,
+             "maxLength": 2048,
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/members/{userId}": {
+   "patch": {
+    "operationId": "changeMemberRole",
+    "description": "Make a player a co-GM, or a co-GM a player. For the owner.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "userId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "role",
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "role": {
+          "anyOf": [
+           {
+            "const": "player",
+            "type": "string"
+           },
+           {
+            "const": "co_gm",
+            "type": "string"
+           }
+          ]
+         },
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "campaignId",
+          "userId",
+          "role",
+          "status",
+          "generation",
+          "createdAt",
+          "updatedAt"
+         ],
+         "properties": {
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "userId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "role": {
+           "anyOf": [
+            {
+             "const": "owner",
+             "type": "string"
+            },
+            {
+             "const": "co_gm",
+             "type": "string"
+            },
+            {
+             "const": "player",
+             "type": "string"
+            }
+           ]
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "active",
+             "type": "string"
+            },
+            {
+             "const": "removed",
+             "type": "string"
+            }
+           ]
+          },
+          "generation": {
+           "minimum": 0,
+           "description": "Rises when the person leaves, so that a later membership is not the same one.",
+           "type": "integer"
+          },
+          "displayName": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "updatedAt": {
+           "format": "date-time",
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "removeMember",
+    "description": "Remove a member, or leave with your own user ID. Characters that the person brought go home with them.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "userId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "campaignId",
+          "userId",
+          "role",
+          "status",
+          "generation",
+          "createdAt",
+          "updatedAt"
+         ],
+         "properties": {
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "userId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "role": {
+           "anyOf": [
+            {
+             "const": "owner",
+             "type": "string"
+            },
+            {
+             "const": "co_gm",
+             "type": "string"
+            },
+            {
+             "const": "player",
+             "type": "string"
+            }
+           ]
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "active",
+             "type": "string"
+            },
+            {
+             "const": "removed",
+             "type": "string"
+            }
+           ]
+          },
+          "generation": {
+           "minimum": 0,
+           "description": "Rises when the person leaves, so that a later membership is not the same one.",
+           "type": "integer"
+          },
+          "displayName": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "updatedAt": {
+           "format": "date-time",
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/invitations": {
+   "get": {
+    "operationId": "listInvitations",
+    "description": "List invitations without their tokens, the newest first. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minLength": 1,
+       "maxLength": 2048,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "invitations",
+          "nextCursor"
+         ],
+         "properties": {
+          "invitations": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "invitationId",
+             "intendedRole",
+             "status",
+             "expiresAt",
+             "invitationRevision",
+             "issuedBy",
+             "createdAt"
+            ],
+            "properties": {
+             "invitationId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "intendedRole": {
+              "anyOf": [
+               {
+                "const": "player",
+                "type": "string"
+               },
+               {
+                "const": "co_gm",
+                "type": "string"
+               }
+              ]
+             },
+             "status": {
+              "anyOf": [
+               {
+                "const": "pending",
+                "type": "string"
+               },
+               {
+                "const": "accepted",
+                "type": "string"
+               },
+               {
+                "const": "declined",
+                "type": "string"
+               },
+               {
+                "const": "revoked",
+                "type": "string"
+               }
+              ]
+             },
+             "expiresAt": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "invitationRevision": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+             },
+             "issuedBy": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "createdAt": {
+              "format": "date-time",
+              "type": "string"
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "anyOf": [
+            {
+             "minLength": 1,
+             "maxLength": 2048,
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   },
+   "post": {
+    "operationId": "issueInvitation",
+    "description": "Make an invitation for one person. Its token is in this answer only. It lasts 7 days, or until expiresAt within 30 days. For GMs; only the owner invites co-GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "intendedRole",
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "intendedRole": {
+          "anyOf": [
+           {
+            "const": "player",
+            "type": "string"
+           },
+           {
+            "const": "co_gm",
+            "type": "string"
+           }
+          ]
+         },
+         "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       },
+       "example": {
+        "intendedRole": "player",
+        "expectedCampaignRevision": 1,
+        "idempotencyKey": "invite-1"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "invitationId",
+          "campaignId",
+          "intendedRole",
+          "status",
+          "expiresAt",
+          "invitationRevision",
+          "issuedBy"
+         ],
+         "properties": {
+          "invitationId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "intendedRole": {
+           "anyOf": [
+            {
+             "const": "player",
+             "type": "string"
+            },
+            {
+             "const": "co_gm",
+             "type": "string"
+            }
+           ]
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "pending",
+             "type": "string"
+            },
+            {
+             "const": "accepted",
+             "type": "string"
+            },
+            {
+             "const": "declined",
+             "type": "string"
+            },
+            {
+             "const": "revoked",
+             "type": "string"
+            }
+           ]
+          },
+          "expiresAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "invitationRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "issuedBy": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "token": {
+           "type": "string",
+           "description": "Told once, in the answer that made it."
+          },
+          "tokenUnavailable": {
+           "description": "A repeat of the request cannot tell the token again. Rotate the invitation to get a new one.",
+           "const": true,
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/invitations/{invitationId}/rotate": {
+   "post": {
+    "operationId": "rotateInvitation",
+    "description": "Give a pending invitation a new token. The old one stops working.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "invitationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedInvitationRevision",
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "expectedInvitationRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "invitationId",
+          "campaignId",
+          "intendedRole",
+          "status",
+          "expiresAt",
+          "invitationRevision",
+          "issuedBy"
+         ],
+         "properties": {
+          "invitationId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "intendedRole": {
+           "anyOf": [
+            {
+             "const": "player",
+             "type": "string"
+            },
+            {
+             "const": "co_gm",
+             "type": "string"
+            }
+           ]
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "pending",
+             "type": "string"
+            },
+            {
+             "const": "accepted",
+             "type": "string"
+            },
+            {
+             "const": "declined",
+             "type": "string"
+            },
+            {
+             "const": "revoked",
+             "type": "string"
+            }
+           ]
+          },
+          "expiresAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "invitationRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "issuedBy": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "token": {
+           "type": "string",
+           "description": "Told once, in the answer that made it."
+          },
+          "tokenUnavailable": {
+           "description": "A repeat of the request cannot tell the token again. Rotate the invitation to get a new one.",
+           "const": true,
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/invitations/{invitationId}/revoke": {
+   "post": {
+    "operationId": "revokeInvitation",
+    "description": "Take back a pending invitation.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "invitationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedInvitationRevision",
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "expectedInvitationRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "invitationId",
+          "campaignId",
+          "intendedRole",
+          "status",
+          "expiresAt",
+          "invitationRevision",
+          "issuedBy"
+         ],
+         "properties": {
+          "invitationId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "intendedRole": {
+           "anyOf": [
+            {
+             "const": "player",
+             "type": "string"
+            },
+            {
+             "const": "co_gm",
+             "type": "string"
+            }
+           ]
+          },
+          "status": {
+           "anyOf": [
+            {
+             "const": "pending",
+             "type": "string"
+            },
+            {
+             "const": "accepted",
+             "type": "string"
+            },
+            {
+             "const": "declined",
+             "type": "string"
+            },
+            {
+             "const": "revoked",
+             "type": "string"
+            }
+           ]
+          },
+          "expiresAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "invitationRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "issuedBy": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "token": {
+           "type": "string",
+           "description": "Told once, in the answer that made it."
+          },
+          "tokenUnavailable": {
+           "description": "A repeat of the request cannot tell the token again. Rotate the invitation to get a new one.",
+           "const": true,
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/invitations/review": {
+   "post": {
+    "operationId": "reviewInvitation",
+    "description": "Read which campaign and role an invitation offers, before accepting or declining it.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "token"
+        ],
+        "properties": {
+         "token": {
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "The token of an invitation. Send it only in a request body; it is never logged.",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "invitationId",
+          "campaignId",
+          "campaignTitle",
+          "systemVersionId",
+          "inviterDisplayName",
+          "intendedRole",
+          "expiresAt",
+          "invitationRevision",
+          "accessRevision"
+         ],
+         "properties": {
+          "invitationId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "campaignTitle": {
+           "type": "string"
+          },
+          "systemVersionId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "inviterDisplayName": {
+           "type": "string"
+          },
+          "intendedRole": {
+           "anyOf": [
+            {
+             "const": "player",
+             "type": "string"
+            },
+            {
+             "const": "co_gm",
+             "type": "string"
+            }
+           ]
+          },
+          "expiresAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "invitationRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          },
+          "accessRevision": {
+           "minimum": 1,
+           "maximum": 2147483647,
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/invitations/accept": {
+   "post": {
+    "operationId": "acceptInvitation",
+    "description": "Join the campaign, with the token and the revisions that the review showed.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "campaignId",
+         "token",
+         "expectedInvitationRevision",
+         "reviewedAccessRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "campaignId": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "token": {
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "The token of an invitation. Send it only in a request body; it is never logged.",
+          "type": "string"
+         },
+         "expectedInvitationRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "reviewedAccessRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "invitationId",
+          "campaignId",
+          "membership",
+          "membershipGeneration"
+         ],
+         "properties": {
+          "invitationId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "membership": {
+           "additionalProperties": false,
+           "type": "object",
+           "required": [
+            "campaignId",
+            "userId",
+            "role",
+            "status",
+            "generation",
+            "createdAt",
+            "updatedAt"
+           ],
+           "properties": {
+            "campaignId": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "userId": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "role": {
+             "anyOf": [
+              {
+               "const": "owner",
+               "type": "string"
+              },
+              {
+               "const": "co_gm",
+               "type": "string"
+              },
+              {
+               "const": "player",
+               "type": "string"
+              }
+             ]
+            },
+            "status": {
+             "anyOf": [
+              {
+               "const": "active",
+               "type": "string"
+              },
+              {
+               "const": "removed",
+               "type": "string"
+              }
+             ]
+            },
+            "generation": {
+             "minimum": 0,
+             "description": "Rises when the person leaves, so that a later membership is not the same one.",
+             "type": "integer"
+            },
+            "displayName": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "createdAt": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "updatedAt": {
+             "format": "date-time",
+             "type": "string"
+            }
+           }
+          },
+          "membershipGeneration": {
+           "minimum": 0,
+           "description": "Rises when the person leaves, so that a later membership is not the same one.",
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/invitations/decline": {
+   "post": {
+    "operationId": "declineInvitation",
+    "description": "Decline the invitation, with the token and the revisions that the review showed.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "campaignId",
+         "token",
+         "expectedInvitationRevision",
+         "reviewedAccessRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "campaignId": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "token": {
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "The token of an invitation. Send it only in a request body; it is never logged.",
+          "type": "string"
+         },
+         "expectedInvitationRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "reviewedAccessRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "invitationId",
+          "campaignId",
+          "status"
+         ],
+         "properties": {
+          "invitationId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "campaignId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "status": {
+           "const": "declined",
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/characters": {
+   "get": {
+    "operationId": "listCampaignCharacters",
+    "description": "List the characters in the campaign: every one for GMs, the ones you control for players.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minLength": 1,
+       "maxLength": 2048,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "characters",
+          "nextCursor"
+         ],
+         "properties": {
+          "characters": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "characterId",
+             "campaignId",
+             "name",
+             "entityDefinitionId",
+             "systemVersionId",
+             "revision",
+             "lifecycle",
+             "placementGeneration",
+             "controllers",
+             "updatedAt"
+            ],
+            "properties": {
+             "characterId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "campaignId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "entityDefinitionId": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+             },
+             "systemVersionId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "revision": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+             },
+             "lifecycle": {
+              "anyOf": [
+               {
+                "const": "active",
+                "type": "string"
+               },
+               {
+                "const": "archived",
+                "type": "string"
+               }
+              ]
+             },
+             "placementGeneration": {
+              "minimum": 0,
+              "type": "integer"
+             },
+             "controllers": {
+              "type": "array",
+              "items": {
+               "format": "uuid",
+               "type": "string"
+              }
+             },
+             "updatedAt": {
+              "format": "date-time",
+              "type": "string"
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "anyOf": [
+            {
+             "minLength": 1,
+             "maxLength": 2048,
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   },
+   "post": {
+    "operationId": "createCampaignCharacter",
+    "description": "Create a character that belongs to the campaign, on its rules. A player controls what they make; a GM names who controls it, or nobody.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write",
+     "characters:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "name",
+         "entityDefinitionId",
+         "expectedCampaignRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "name": {
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "entityDefinitionId": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "type": "string"
+         },
+         "initialValues": {
+          "maxProperties": 512,
+          "additionalProperties": false,
+          "type": "object",
+          "patternProperties": {
+           "^[a-z][a-z0-9_]{0,63}$": {
+            "anyOf": [
+             {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "number"
+               },
+               {
+                "type": "boolean"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             },
+             {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "current",
+               "max"
+              ],
+              "properties": {
+               "current": {
+                "type": "number"
+               },
+               "max": {
+                "type": "number"
+               }
+              }
+             }
+            ]
+           }
+          }
+         },
+         "presetId": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "type": "string"
+         },
+         "controllerUserIds": {
+          "maxItems": 100,
+          "uniqueItems": true,
+          "type": "array",
+          "items": {
+           "format": "uuid",
+           "type": "string"
+          }
+         },
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       },
+       "example": {
+        "name": "Silt",
+        "entityDefinitionId": "character",
+        "expectedCampaignRevision": 4,
+        "idempotencyKey": "npc-1"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CharacterSheet"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/claimable-characters": {
+   "get": {
+    "operationId": "listClaimableCharacters",
+    "description": "List the characters that a GM offers you.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minLength": 1,
+       "maxLength": 2048,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "characters",
+          "nextCursor"
+         ],
+         "properties": {
+          "characters": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "characterId",
+             "name",
+             "revision",
+             "lifecycle"
+            ],
+            "properties": {
+             "characterId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "revision": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+             },
+             "lifecycle": {
+              "anyOf": [
+               {
+                "const": "active",
+                "type": "string"
+               },
+               {
+                "const": "archived",
+                "type": "string"
+               }
+              ]
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "anyOf": [
+            {
+             "minLength": 1,
+             "maxLength": 2048,
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/characters/{characterId}/assign": {
+   "post": {
+    "operationId": "assignCampaignCharacter",
+    "description": "Set who controls a character, and offer it to other members. Whoever brought it keeps control. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write",
+     "characters:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "characterId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "controllerUserIds",
+         "expectedCampaignRevision",
+         "expectedCharacterRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "controllerUserIds": {
+          "maxItems": 100,
+          "uniqueItems": true,
+          "type": "array",
+          "items": {
+           "format": "uuid",
+           "type": "string"
+          }
+         },
+         "designateClaimants": {
+          "maxItems": 100,
+          "uniqueItems": true,
+          "type": "array",
+          "items": {
+           "format": "uuid",
+           "type": "string"
+          }
+         },
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "expectedCharacterRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CharacterSheet"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/characters/{characterId}/claim": {
+   "post": {
+    "operationId": "claimCampaignCharacter",
+    "description": "Take control of a character that a GM offers you.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write",
+     "characters:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "characterId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedCampaignRevision",
+         "expectedCharacterRevision",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "expectedCharacterRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CharacterSheet"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/characters/{characterId}/adopt": {
+   "post": {
+    "operationId": "adoptCampaignCharacter",
+    "description": "Bring your own character on the campaign's exact version into the campaign. It goes home when you leave.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write",
+     "characters:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "characterId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "expectedCampaignRevision",
+         "expectedCharacterRevision",
+         "idempotencyKey",
+         "acknowledgedDisclosure"
+        ],
+        "properties": {
+         "expectedCampaignRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "expectedCharacterRevision": {
+          "minimum": 1,
+          "maximum": 2147483647,
+          "type": "integer"
+         },
+         "idempotencyKey": {
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "acknowledgedDisclosure": {
+          "description": "You know that GMs can read and change the sheet, and that it comes back to you with what they changed.",
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CharacterSheet"
         }
        }
       }

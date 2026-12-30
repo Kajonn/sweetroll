@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { insertCampaign } from "../testing/campaigns.ts";
 import { createTestDatabase, hasTestDatabase, insertUser, type TestDatabase } from "../testing/database.ts";
+import { compiledPackage, insertSystem, insertVersion } from "../testing/systems.ts";
 import { type Feature, findReplay, type Kernel, runCommand } from "./command.ts";
 import { type Principal, sessionPrincipal, tokenPrincipal } from "./principal.ts";
 import { pruneReceipts, RECEIPT_TTL_MS } from "./receipts.ts";
@@ -37,8 +39,7 @@ function renameNote(options: { activityKind?: string } = {}): Feature<Rename, No
         activity: [
           {
             kind: options.activityKind ?? "note.renamed",
-            characterId: note.id,
-            audience: { kind: "owner" },
+            campaignId: note.id,
             payload: { body: next.body },
           },
         ],
@@ -58,6 +59,7 @@ function renameNote(options: { activityKind?: string } = {}): Feature<Rename, No
 describe.skipIf(!hasTestDatabase)("runCommand", () => {
   let db: TestDatabase;
   let kernel: Kernel & { pool: pg.Pool };
+  let versionId: string;
 
   beforeAll(async () => {
     db = await createTestDatabase();
@@ -67,6 +69,8 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
        )`,
     );
     kernel = { pool: db.pool, now: () => NOW };
+    const systemId = await insertSystem(db.pool, { ownerId: await insertUser(db.pool) });
+    versionId = await insertVersion(db.pool, systemId, compiledPackage(systemId));
   });
 
   afterAll(async () => {
@@ -80,6 +84,8 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
   async function newNote(owner: Principal, body = "first"): Promise<string> {
     const id = randomUUID();
     await db.pool.query("INSERT INTO test_notes VALUES ($1, $2, $3, 1)", [id, owner.userId, body]);
+    // The note's activity needs something real to belong to.
+    await insertCampaign(db.pool, { campaignId: id, ownerId: owner.userId, versionId });
     return id;
   }
 
@@ -144,15 +150,13 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
       },
     ]);
     const activity = await db.pool.query(
-      "SELECT actor_id, kind, audience, audience_user_ids, payload FROM activity WHERE character_id = $1",
+      "SELECT actor_id, kind, payload FROM activity WHERE campaign_id = $1",
       [id],
     );
     expect(activity.rows).toEqual([
       {
         actor_id: owner.userId,
         kind: "note.renamed",
-        audience: "owner",
-        audience_user_ids: [],
         payload: { body: "second" },
       },
     ]);
@@ -177,7 +181,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
     expect(retry).toEqual({ ok: true, replayed: true, result: first.ok && first.result });
     expect(await note(id)).toEqual({ body: "second", revision: 2 });
     expect(await countRows("audit_log", "scope_id", id)).toBe(1);
-    expect(await countRows("activity", "character_id", id)).toBe(1);
+    expect(await countRows("activity", "campaign_id", id)).toBe(1);
   });
 
   it("refuses a reused key with different input", async () => {
@@ -330,7 +334,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
 
     expect(await note(id)).toEqual({ body: "first", revision: 1 });
     expect(await countRows("audit_log", "scope_id", id)).toBe(0);
-    expect(await countRows("activity", "character_id", id)).toBe(0);
+    expect(await countRows("activity", "campaign_id", id)).toBe(0);
     expect(await countRows("command_receipts", "idempotency_key", key)).toBe(0);
   });
 

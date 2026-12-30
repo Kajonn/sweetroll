@@ -186,13 +186,78 @@ CREATE TABLE system_drafts (
 );
 CREATE INDEX system_drafts_base_idx ON system_drafts (base_version_id) WHERE base_version_id IS NOT NULL;
 
+-- Campaigns. A campaign is played with one set of rules, which all of its
+-- characters share; the set before the last change is kept, so that the change
+-- can be taken back. `access_revision` rises with every change of who may do
+-- what, `revision` with every change.
+CREATE TABLE campaigns (
+  id                   uuid PRIMARY KEY,
+  title                text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 200),
+  description          text NOT NULL CHECK (char_length(description) <= 10000),
+  system_version_id    uuid NOT NULL REFERENCES system_versions(id) ON DELETE RESTRICT,
+  extensions           jsonb NOT NULL CHECK (jsonb_typeof(extensions) = 'array'),
+  previous_composition jsonb CHECK (jsonb_typeof(previous_composition) = 'object'),
+  status               text NOT NULL CHECK (status IN ('active', 'archived')),
+  revision             integer NOT NULL CHECK (revision >= 1),
+  access_revision      integer NOT NULL CHECK (access_revision BETWEEN 1 AND revision),
+  archived_at          timestamptz,
+  created_at           timestamptz NOT NULL,
+  updated_at           timestamptz NOT NULL,
+  CHECK ((status = 'archived') = (archived_at IS NOT NULL))
+);
+
+-- Every version that a campaign's rules name, now or before the last change.
+-- The rows keep those versions, and with them their systems, from deletion.
+CREATE TABLE campaign_versions (
+  campaign_id uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  version_id  uuid NOT NULL REFERENCES system_versions(id) ON DELETE RESTRICT,
+  PRIMARY KEY (campaign_id, version_id)
+);
+CREATE INDEX campaign_versions_version_idx ON campaign_versions (version_id);
+
+-- Who is and was in a campaign. The generation rises when a person leaves, so
+-- that what belonged to one membership does not come back with the next.
+CREATE TABLE campaign_members (
+  campaign_id uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  user_id     uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  role        text NOT NULL CHECK (role IN ('owner', 'co_gm', 'player')),
+  status      text NOT NULL CHECK (status IN ('active', 'removed')),
+  generation  integer NOT NULL CHECK (generation >= 1),
+  created_at  timestamptz NOT NULL,
+  updated_at  timestamptz NOT NULL,
+  PRIMARY KEY (campaign_id, user_id),
+  CHECK (role <> 'owner' OR status = 'active')
+);
+CREATE UNIQUE INDEX campaign_members_owner_idx ON campaign_members (campaign_id) WHERE role = 'owner';
+CREATE INDEX campaign_members_user_idx ON campaign_members (user_id) WHERE status = 'active';
+
+-- Invitations. Only a hash of the token is stored.
+CREATE TABLE campaign_invitations (
+  id            uuid PRIMARY KEY,
+  campaign_id   uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  intended_role text NOT NULL CHECK (intended_role IN ('player', 'co_gm')),
+  token_hash    text NOT NULL UNIQUE CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+  status        text NOT NULL CHECK (status IN ('pending', 'accepted', 'declined', 'revoked')),
+  revision      integer NOT NULL CHECK (revision >= 1),
+  issued_by     uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  expires_at    timestamptz NOT NULL,
+  created_at    timestamptz NOT NULL
+);
+CREATE INDEX campaign_invitations_page_idx ON campaign_invitations (campaign_id, created_at DESC, id DESC);
+
 -- Characters. `state` is the stored character document of the rules package.
 -- The rules are a system version with extension versions; the ones before the
 -- last change are kept, so that the change can be taken back. `art` names the
 -- portrait and the pictures that entries have instead of their template's.
+-- A character belongs to a person or to a campaign. One that a person brought
+-- into a campaign goes back to them when they leave.
 CREATE TABLE characters (
   id                   uuid PRIMARY KEY,
-  owner_id             uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  owner_id             uuid REFERENCES users(id) ON DELETE RESTRICT,
+  campaign_id          uuid REFERENCES campaigns(id) ON DELETE RESTRICT,
+  return_owner_id      uuid REFERENCES users(id) ON DELETE RESTRICT,
+  -- Rises every time the character goes into a campaign or out of one.
+  placement_generation integer NOT NULL CHECK (placement_generation >= 0),
   name                 text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
   system_version_id    uuid NOT NULL REFERENCES system_versions(id) ON DELETE RESTRICT,
   extensions           jsonb NOT NULL CHECK (jsonb_typeof(extensions) = 'array'),
@@ -203,9 +268,14 @@ CREATE TABLE characters (
   revision             integer NOT NULL CHECK (revision >= 1),
   lifecycle            text NOT NULL CHECK (lifecycle IN ('active', 'archived')),
   created_at           timestamptz NOT NULL,
-  updated_at           timestamptz NOT NULL
+  updated_at           timestamptz NOT NULL,
+  CHECK ((owner_id IS NULL) <> (campaign_id IS NULL)),
+  CHECK (return_owner_id IS NULL OR campaign_id IS NOT NULL)
 );
-CREATE INDEX characters_owner_page_idx ON characters (owner_id, updated_at DESC, id DESC);
+CREATE INDEX characters_owner_page_idx ON characters (owner_id, updated_at DESC, id DESC)
+  WHERE owner_id IS NOT NULL;
+CREATE INDEX characters_campaign_idx ON characters (campaign_id, updated_at DESC, id DESC)
+  WHERE campaign_id IS NOT NULL;
 
 -- Every version that a character's rules name, now or before the last change.
 -- The rows keep those versions, and with them their systems, from deletion.
@@ -216,57 +286,178 @@ CREATE TABLE character_versions (
 );
 CREATE INDEX character_versions_version_idx ON character_versions (version_id);
 
--- Rolls: the result of an action, a push or a card draw. A roll never changes.
--- A pushed roll is the parent of the next one, once.
-CREATE TABLE rolls (
-  id           uuid PRIMARY KEY,
+-- The members who play a character of a campaign, and those it is offered to.
+-- Both go with the membership and when the character leaves.
+CREATE TABLE character_controllers (
   character_id uuid NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
-  actor_id     uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-  audience     text NOT NULL CHECK (audience IN ('owner_only', 'gm_only', 'campaign')),
-  parent_id    uuid UNIQUE REFERENCES rolls(id) ON DELETE CASCADE,
-  total        double precision NOT NULL,
-  result       jsonb NOT NULL CHECK (jsonb_typeof(result) = 'object'),
+  user_id      uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  PRIMARY KEY (character_id, user_id)
+);
+CREATE INDEX character_controllers_user_idx ON character_controllers (user_id);
+
+CREATE TABLE character_designations (
+  character_id  uuid NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  user_id       uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  designated_by uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  PRIMARY KEY (character_id, user_id)
+);
+CREATE INDEX character_designations_user_idx ON character_designations (user_id);
+
+-- Notes of a campaign. A selected reader is named in `campaign_note_readers`,
+-- and no longer once they leave.
+CREATE TABLE campaign_notes (
+  id              uuid PRIMARY KEY,
+  campaign_id     uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  creator_id      uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  audience        text NOT NULL CHECK (audience IN ('gm_only', 'all_players', 'selected_players', 'owner_only')),
+  title           text NOT NULL CHECK (char_length(title) <= 200),
+  body            text NOT NULL CHECK (char_length(body) <= 100000),
+  tags            text[] NOT NULL CHECK (cardinality(tags) <= 20),
+  revision        integer NOT NULL CHECK (revision >= 1),
+  access_revision integer NOT NULL CHECK (access_revision BETWEEN 1 AND revision),
+  deleted_at      timestamptz,
+  created_at      timestamptz NOT NULL,
+  updated_at      timestamptz NOT NULL
+);
+CREATE INDEX campaign_notes_page_idx ON campaign_notes (campaign_id, created_at DESC, id DESC);
+
+CREATE TABLE campaign_note_readers (
+  note_id uuid NOT NULL REFERENCES campaign_notes(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  PRIMARY KEY (note_id, user_id)
+);
+CREATE INDEX campaign_note_readers_user_idx ON campaign_note_readers (user_id);
+
+-- Templates that GMs add to a campaign. Only the content as it is now is kept;
+-- a placed copy carries its own.
+CREATE TABLE campaign_templates (
+  id               uuid PRIMARY KEY,
+  campaign_id      uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  creator_id       uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  kind             text NOT NULL CHECK (kind IN ('item', 'spell', 'talent', 'effect')),
+  audience         text NOT NULL CHECK (audience IN ('all_players', 'gm_only', 'selected_players')),
+  content          jsonb NOT NULL CHECK (jsonb_typeof(content) = 'object'),
+  image            jsonb CHECK (jsonb_typeof(image) = 'object'),
+  status           text NOT NULL CHECK (status IN ('active', 'archived')),
+  revision         integer NOT NULL CHECK (revision >= 1),
+  content_revision integer NOT NULL CHECK (content_revision BETWEEN 1 AND revision),
+  created_at       timestamptz NOT NULL,
+  updated_at       timestamptz NOT NULL
+);
+CREATE INDEX campaign_templates_page_idx ON campaign_templates (campaign_id, id);
+
+CREATE TABLE campaign_template_readers (
+  template_id uuid NOT NULL REFERENCES campaign_templates(id) ON DELETE CASCADE,
+  user_id     uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  PRIMARY KEY (template_id, user_id)
+);
+CREATE INDEX campaign_template_readers_user_idx ON campaign_template_readers (user_id);
+
+-- What players suggest as a template. It belongs to the membership it was made in.
+CREATE TABLE campaign_proposals (
+  id                    uuid PRIMARY KEY,
+  campaign_id           uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  submitter_id          uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  membership_generation integer NOT NULL CHECK (membership_generation >= 1),
+  kind                  text NOT NULL CHECK (kind IN ('item', 'spell', 'talent', 'effect')),
+  content               jsonb NOT NULL CHECK (jsonb_typeof(content) = 'object'),
+  image                 jsonb CHECK (jsonb_typeof(image) = 'object'),
+  image_revision        integer NOT NULL CHECK (image_revision >= 0),
+  status                text NOT NULL CHECK (status IN ('pending', 'approved', 'rejected')),
+  revision              integer NOT NULL CHECK (revision >= 1),
+  decided_by            uuid REFERENCES users(id) ON DELETE RESTRICT,
+  decided_at            timestamptz,
+  reason                text CHECK (char_length(reason) <= 2000),
+  approved_template_id  uuid REFERENCES campaign_templates(id) ON DELETE RESTRICT,
+  created_at            timestamptz NOT NULL,
+  updated_at            timestamptz NOT NULL,
+  CHECK ((status = 'pending') = (decided_by IS NULL)),
+  CHECK ((decided_by IS NULL) = (decided_at IS NULL)),
+  CHECK ((status = 'approved') = (approved_template_id IS NOT NULL))
+);
+CREATE INDEX campaign_proposals_page_idx ON campaign_proposals (campaign_id, created_at DESC, id DESC);
+
+-- The pictures of a campaign's scenes. The file is the asset that `asset_refs`
+-- names for this row.
+CREATE TABLE campaign_images (
+  id          uuid PRIMARY KEY,
+  campaign_id uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  name        text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 256),
+  asset_id    uuid NOT NULL REFERENCES assets(id) ON DELETE RESTRICT,
+  revision    integer NOT NULL CHECK (revision >= 1),
+  created_at  timestamptz NOT NULL
+);
+CREATE INDEX campaign_images_page_idx ON campaign_images (campaign_id, id);
+CREATE INDEX campaign_images_asset_idx ON campaign_images (asset_id);
+
+-- Rolls: the result of an action, a push or a card draw. A roll never changes.
+-- A pushed roll is the parent of the next one, once, and a person responds to
+-- a roll once.
+CREATE TABLE rolls (
+  id                  uuid PRIMARY KEY,
+  character_id        uuid NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  -- The campaign it was made in; null when the character was at home.
+  campaign_id         uuid REFERENCES campaigns(id) ON DELETE CASCADE,
+  actor_id            uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  audience            text NOT NULL CHECK (audience IN ('owner_only', 'gm_only', 'campaign')),
+  -- Who sees it whatever its audience: who made it, or made the roll that it pushes.
+  private_to          uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  parent_id           uuid UNIQUE REFERENCES rolls(id) ON DELETE CASCADE,
+  target_character_id uuid REFERENCES characters(id) ON DELETE CASCADE,
+  responds_to         uuid REFERENCES rolls(id) ON DELETE CASCADE,
+  total               double precision NOT NULL,
+  result              jsonb NOT NULL CHECK (jsonb_typeof(result) = 'object'),
   -- What a push needs of the rules the roll was made with; null when its action allows none.
-  push_context jsonb CHECK (jsonb_typeof(push_context) = 'object'),
-  created_at   timestamptz NOT NULL
+  push_context        jsonb CHECK (jsonb_typeof(push_context) = 'object'),
+  created_at          timestamptz NOT NULL,
+  CHECK (campaign_id IS NOT NULL
+         OR (audience = 'owner_only' AND target_character_id IS NULL AND responds_to IS NULL))
 );
 CREATE INDEX rolls_character_idx ON rolls (character_id, created_at DESC, id DESC);
+CREATE INDEX rolls_campaign_idx ON rolls (campaign_id, created_at DESC, id DESC) WHERE campaign_id IS NOT NULL;
+CREATE UNIQUE INDEX rolls_response_idx ON rolls (responds_to, actor_id)
+  WHERE responds_to IS NOT NULL AND parent_id IS NULL;
 
--- The cards left in a character's decks, in the order they are drawn. A deck
+-- The cards left in a deck, in the order they are drawn. The characters of a
+-- campaign share its decks; at home each character has its own. A deck
 -- without a row is full and not yet shuffled.
 CREATE TABLE deck_states (
-  character_id uuid NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  character_id uuid REFERENCES characters(id) ON DELETE CASCADE,
+  campaign_id  uuid REFERENCES campaigns(id) ON DELETE CASCADE,
   deck_id      text NOT NULL,
   shuffle_id   uuid NOT NULL,
   remaining    jsonb NOT NULL CHECK (jsonb_typeof(remaining) = 'array'),
-  PRIMARY KEY (character_id, deck_id)
+  UNIQUE NULLS NOT DISTINCT (campaign_id, character_id, deck_id),
+  CHECK ((character_id IS NULL) <> (campaign_id IS NULL))
 );
 
--- Activity: what people at the table see happen. A row belongs to a
--- campaign, a character, or both, and states its audience. The time is taken
--- when the row is written, which is under the lock of what changed.
+-- Activity: what people at the table see happen. A row belongs to a campaign,
+-- a character, or both. Who may see it follows from its roll or its note, and
+-- is asked when it is read. The time is taken when the row is written, which
+-- is under the lock of what changed.
 CREATE TABLE activity (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   occurred_at        timestamptz NOT NULL DEFAULT clock_timestamp(),
   actor_id           uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-  campaign_id        uuid,
-  character_id       uuid,
+  campaign_id        uuid REFERENCES campaigns(id) ON DELETE CASCADE,
+  character_id       uuid REFERENCES characters(id) ON DELETE CASCADE,
   character_revision integer CHECK (character_revision >= 1),
   roll_id            uuid REFERENCES rolls(id) ON DELETE CASCADE,
+  note_id            uuid REFERENCES campaign_notes(id) ON DELETE CASCADE,
   kind               text NOT NULL CHECK (kind ~ '^[a-z_.]{1,80}$'),
-  audience           text NOT NULL CHECK (audience IN ('gm', 'players', 'selected', 'owner')),
-  audience_user_ids  uuid[] NOT NULL DEFAULT '{}',
   payload            jsonb NOT NULL DEFAULT '{}',
   request_id         text NOT NULL,
   CHECK (campaign_id IS NOT NULL OR character_id IS NOT NULL),
-  CHECK (character_id IS NOT NULL OR (character_revision IS NULL AND roll_id IS NULL)),
-  CHECK ((audience = 'selected') = (cardinality(audience_user_ids) > 0))
+  CHECK ((character_id IS NULL) = (character_revision IS NULL)),
+  CHECK (character_id IS NOT NULL OR roll_id IS NULL),
+  CHECK (note_id IS NULL OR (campaign_id IS NOT NULL AND character_id IS NULL))
 );
 CREATE INDEX activity_campaign_page_idx ON activity (campaign_id, occurred_at DESC, id DESC)
-  WHERE campaign_id IS NOT NULL;
+  WHERE campaign_id IS NOT NULL AND (character_id IS NULL OR roll_id IS NOT NULL);
 CREATE INDEX activity_character_page_idx ON activity (character_id, occurred_at DESC, id DESC)
   WHERE character_id IS NOT NULL;
 CREATE INDEX activity_roll_idx ON activity (roll_id) WHERE roll_id IS NOT NULL;
+CREATE INDEX activity_note_idx ON activity (note_id) WHERE note_id IS NOT NULL;
 
 -- Write budgets per user and minute, shared by every server process. Reads
 -- are limited in each process instead and never write here.

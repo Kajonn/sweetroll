@@ -9,8 +9,8 @@ import {
   runCommand,
 } from "../../kernel/command.ts";
 import type { Principal } from "../../kernel/principal.ts";
-import type { ActivityEntry, AuditEntry } from "../../kernel/records.ts";
 import { holdVersions, usableComposition } from "../systems/composition.ts";
+import { characterEvent } from "./events.ts";
 import { type CharacterRecord, insertCharacter, NO_ART } from "./records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
 
@@ -30,19 +30,6 @@ type NewCharacter = {
   readonly state: CharacterStateV1;
 };
 
-/** What a new character leaves in its activity and the audit log. */
-export function born(
-  { characterId, revision }: CharacterRecord,
-  kind: string,
-  payload: Record<string, unknown>,
-  details = payload,
-): { activity: ActivityEntry[]; audit: AuditEntry[] } {
-  return {
-    activity: [{ kind, characterId, characterRevision: revision, audience: { kind: "owner" }, payload }],
-    audit: [{ scopeType: "character", scopeId: characterId, kind, details }],
-  };
-}
-
 const createFeature: Feature<NewCharacter, true, CharacterRecord, CharacterMutation> = {
   kind: "character.create",
   scope: "characters:write",
@@ -58,6 +45,8 @@ const createFeature: Feature<NewCharacter, true, CharacterRecord, CharacterMutat
     const character: CharacterRecord = {
       characterId,
       ownerId: principal.userId,
+      placement: null,
+      placementGeneration: 0,
       name: request.name.trim(),
       entityDefinitionId: request.entityDefinitionId,
       composition,
@@ -73,7 +62,7 @@ const createFeature: Feature<NewCharacter, true, CharacterRecord, CharacterMutat
       ok: true,
       change: character,
       result: { characterId, revision: character.revision },
-      ...born(character, "character_created", { entityDefinitionId: character.entityDefinitionId }),
+      ...characterEvent(character, "character_created", { entityDefinitionId: character.entityDefinitionId }),
     };
   },
   save: (tx, _versions, character) => insertCharacter(tx, character),

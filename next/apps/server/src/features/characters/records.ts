@@ -1,7 +1,10 @@
-import type { Composition, ImageState, Lifecycle } from "@sweetroll/contracts";
+import type { Composition, ImageState, Lifecycle, MemberRole } from "@sweetroll/contracts";
 import type { CharacterStateV1 } from "@sweetroll/rules/documents";
 import { type AssetHolder, replaceHolderRefs } from "../../kernel/assets.ts";
 import type { Queryable } from "../../platform/database.ts";
+import { type After, pageOf } from "../../platform/pages.ts";
+import type { CharacterSeat } from "../../policy/characters.ts";
+import { writeVersionUses } from "../systems/version-uses.ts";
 
 // Rows of the character tables as plain JSON values.
 
@@ -14,9 +17,23 @@ export type CharacterArt = {
   readonly entries: Readonly<Record<string, ImageState>>;
 };
 
+/** Where a character is that belongs to a campaign. */
+export type Placement = {
+  readonly campaignId: string;
+  /** Who brought it, and gets it back when they leave; null when it was made in the campaign. */
+  readonly returnOwnerId: string | null;
+  /** The members who play it. */
+  readonly controllers: readonly string[];
+};
+
 export type CharacterRecord = {
   readonly characterId: string;
-  readonly ownerId: string;
+  /** Null in a campaign. */
+  readonly ownerId: string | null;
+  /** Null at home. */
+  readonly placement: Placement | null;
+  /** Rises every time the character goes into a campaign or out of one. */
+  readonly placementGeneration: number;
   readonly name: string;
   readonly entityDefinitionId: string;
   /** The rules the character is built on, with the extensions in a fixed order. */
@@ -31,11 +48,17 @@ export type CharacterRecord = {
   readonly updatedAt: string;
 };
 
+/** A character as one person finds it, with what they are in its campaign. */
+export type FoundCharacter = CharacterRecord & { readonly seat: CharacterSeat | null };
+
 export const NO_ART: CharacterArt = { portrait: { revision: 0, image: null }, entries: {} };
 
 type CharacterRow = {
   id: string;
-  owner_id: string;
+  owner_id: string | null;
+  campaign_id: string | null;
+  return_owner_id: string | null;
+  placement_generation: number;
   name: string;
   entity_id: string;
   system_version_id: string;
@@ -49,9 +72,20 @@ type CharacterRow = {
   updated_at: Date;
 };
 
-const toCharacter = (row: CharacterRow): CharacterRecord => ({
+type FoundRow = CharacterRow & {
+  controllers: string[];
+  campaign_status: Lifecycle | null;
+  role: MemberRole | null;
+};
+
+const toCharacter = (row: CharacterRow & { controllers: string[] }): CharacterRecord => ({
   characterId: row.id,
   ownerId: row.owner_id,
+  placement:
+    row.campaign_id === null
+      ? null
+      : { campaignId: row.campaign_id, returnOwnerId: row.return_owner_id, controllers: row.controllers },
+  placementGeneration: row.placement_generation,
   name: row.name,
   entityDefinitionId: row.entity_id,
   composition: { systemVersionId: row.system_version_id, extensions: row.extensions },
@@ -64,17 +98,85 @@ const toCharacter = (row: CharacterRow): CharacterRecord => ({
   updatedAt: row.updated_at.toISOString(),
 });
 
-/** `lock` holds the row until the transaction ends; every change to a character takes it. */
+/** Selects who plays the character `ch`. */
+const CONTROLLERS =
+  "ARRAY(SELECT k.user_id FROM character_controllers k WHERE k.character_id = ch.id ORDER BY k.user_id)";
+
+/**
+ * The character as this person finds it. `lock` holds it until the transaction
+ * ends, and its campaign from any change of who may do what. Every change to a
+ * character takes these locks, in this order.
+ */
 export async function findCharacter(
   tx: Queryable,
+  userId: string,
   characterId: string,
   options: { lock?: boolean } = {},
+): Promise<FoundCharacter | undefined> {
+  const lock = options.lock === true;
+  const read = async () => {
+    const { rows } = await tx.query<FoundRow>(
+      `SELECT ch.*, ${CONTROLLERS} AS controllers, c.status AS campaign_status, m.role
+       FROM characters ch
+         LEFT JOIN campaigns c ON c.id = ch.campaign_id
+         LEFT JOIN campaign_members m
+           ON m.campaign_id = ch.campaign_id AND m.user_id = $2 AND m.status = 'active'
+       WHERE ch.id = $1${lock ? " FOR UPDATE OF ch" : ""}`,
+      [characterId, userId],
+    );
+    return rows[0];
+  };
+  const held = lock ? await holdCampaignOf(tx, characterId) : undefined;
+  let row = await read();
+  // It went in or out of a campaign while this waited for it, so what was read
+  // about the campaign is about the wrong one. It has a new revision as well,
+  // which nobody who asked before can name.
+  if (lock && row !== undefined && row.campaign_id !== held) row = await read();
+  if (row === undefined) return undefined;
+  const { campaign_status: campaign, role, controllers } = row;
+  return {
+    ...toCharacter(row),
+    seat: campaign && { campaign, role, controls: controllers.includes(userId) },
+  };
+}
+
+/**
+ * Characters of a campaign, held until the transaction ends. Whoever takes
+ * them has the campaign alone.
+ */
+export async function holdCampaignCharacters(
+  tx: Queryable,
+  campaignId: string,
+  filter: { readonly broughtBy?: string } = {},
+): Promise<CharacterRecord[]> {
+  const { rows } = await tx.query<CharacterRow & { controllers: string[] }>(
+    `SELECT ch.*, ${CONTROLLERS} AS controllers FROM characters ch
+     WHERE ch.campaign_id = $1 AND ($2::uuid IS NULL OR ch.return_owner_id = $2)
+     ORDER BY ch.id FOR UPDATE OF ch`,
+    [campaignId, filter.broughtBy ?? null],
+  );
+  return rows.map(toCharacter);
+}
+
+/** One character by its ID alone, held until the transaction ends. Its campaign is not. */
+export async function holdCharacter(
+  tx: Queryable,
+  characterId: string,
 ): Promise<CharacterRecord | undefined> {
-  const { rows } = await tx.query<CharacterRow>(
-    `SELECT * FROM characters WHERE id = $1${options.lock === true ? " FOR UPDATE" : ""}`,
+  const { rows } = await tx.query<CharacterRow & { controllers: string[] }>(
+    `SELECT ch.*, ${CONTROLLERS} AS controllers FROM characters ch WHERE ch.id = $1 FOR UPDATE OF ch`,
     [characterId],
   );
   return rows[0] && toCharacter(rows[0]);
+}
+
+/** Holds the campaign that a character is in, and says which it is. */
+async function holdCampaignOf(tx: Queryable, characterId: string): Promise<string | null> {
+  const { rows } = await tx.query<{ id: string }>(
+    "SELECT id FROM campaigns WHERE id = (SELECT campaign_id FROM characters WHERE id = $1) FOR SHARE",
+    [characterId],
+  );
+  return rows[0]?.id ?? null;
 }
 
 const columns = (character: CharacterRecord) => [
@@ -91,16 +193,21 @@ const columns = (character: CharacterRecord) => [
   character.lifecycle,
   character.createdAt,
   character.updatedAt,
+  character.placement?.campaignId ?? null,
+  character.placement?.returnOwnerId ?? null,
+  character.placementGeneration,
 ];
 
 export async function insertCharacter(tx: Queryable, character: CharacterRecord): Promise<void> {
   await tx.query(
     `INSERT INTO characters (id, owner_id, name, system_version_id, extensions, previous_composition,
-                             entity_id, state, art, revision, lifecycle, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+                             entity_id, state, art, revision, lifecycle, created_at, updated_at,
+                             campaign_id, return_owner_id, placement_generation)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
     columns(character),
   );
   await writeVersions(tx, character);
+  if (character.placement !== null) await writeControllers(tx, character);
   if (character.art !== NO_ART) await attachArt(tx, character);
 }
 
@@ -108,29 +215,30 @@ async function updateCharacter(tx: Queryable, character: CharacterRecord): Promi
   await tx.query(
     `UPDATE characters SET owner_id = $2, name = $3, system_version_id = $4, extensions = $5,
        previous_composition = $6, entity_id = $7, state = $8, art = $9, revision = $10, lifecycle = $11,
-       created_at = $12, updated_at = $13
+       created_at = $12, updated_at = $13, campaign_id = $14, return_owner_id = $15,
+       placement_generation = $16
      WHERE id = $1`,
     columns(character),
   );
 }
 
-/**
- * Records every version that the character's rules name, now or before the last
- * change, so that none of them can be deleted.
- */
-async function writeVersions(tx: Queryable, character: CharacterRecord): Promise<void> {
-  const { composition, previousComposition } = character;
-  const versions = [composition, ...(previousComposition ? [previousComposition] : [])].flatMap(
-    ({ systemVersionId, extensions }) => [systemVersionId, ...extensions.map(({ versionId }) => versionId)],
-  );
-  await tx.query("DELETE FROM character_versions WHERE character_id = $1 AND version_id <> ALL($2)", [
-    character.characterId,
-    versions,
+const writeVersions = (tx: Queryable, character: CharacterRecord): Promise<void> =>
+  writeVersionUses(tx, "character", character.characterId, [
+    character.composition,
+    character.previousComposition,
+  ]);
+
+/** Makes the controllers in the record the only ones. */
+async function writeControllers(tx: Queryable, { characterId, placement }: CharacterRecord): Promise<void> {
+  const controllers = placement?.controllers ?? [];
+  await tx.query("DELETE FROM character_controllers WHERE character_id = $1 AND user_id <> ALL($2)", [
+    characterId,
+    controllers,
   ]);
   await tx.query(
-    `INSERT INTO character_versions (character_id, version_id) SELECT DISTINCT $1::uuid, unnest($2::uuid[])
+    `INSERT INTO character_controllers (character_id, user_id) SELECT $1, unnest($2::uuid[])
      ON CONFLICT DO NOTHING`,
-    [character.characterId, versions],
+    [characterId, controllers],
   );
 }
 
@@ -163,6 +271,7 @@ export async function saveCharacter(
   if (after.composition !== before.composition || after.previousComposition !== before.previousComposition) {
     await writeVersions(tx, after);
   }
+  if (after.placement?.controllers !== before.placement?.controllers) await writeControllers(tx, after);
   return after.art === before.art ? [] : attachArt(tx, after);
 }
 
@@ -172,25 +281,14 @@ export type CharacterListing = Pick<
   "characterId" | "name" | "entityDefinitionId" | "revision" | "lifecycle" | "updatedAt"
 > & { readonly systemVersionId: string };
 
-export type After = { readonly limit: number; readonly after?: readonly string[] | undefined };
-
-/** The rows of one page, and the sort values of its last one when another page follows. */
-export function pageOf<Row, Item>(
-  rows: readonly Row[],
-  limit: number,
-  toItem: (row: Row) => Item,
-  position: (row: Row) => string[],
-): { items: Item[]; last: string[] | null } {
-  const shown = rows.slice(0, limit);
-  const end = shown.at(-1);
-  return { items: shown.map(toItem), last: rows.length > limit && end !== undefined ? position(end) : null };
-}
-
-/** The person's characters, the last changed first. */
+/** The person's own characters, the last changed first. Those in a campaign are not among them. */
 export async function listOwnCharacters(tx: Queryable, ownerId: string, { limit, after }: After) {
-  type Row = Omit<CharacterRow, "extensions" | "previous_composition" | "state" | "art">;
+  type Row = Pick<
+    CharacterRow,
+    "id" | "name" | "system_version_id" | "entity_id" | "revision" | "lifecycle" | "updated_at"
+  >;
   const { rows } = await tx.query<Row>(
-    `SELECT id, owner_id, name, system_version_id, entity_id, revision, lifecycle, created_at, updated_at
+    `SELECT id, name, system_version_id, entity_id, revision, lifecycle, updated_at
      FROM characters
      WHERE owner_id = $1 AND ($2::timestamptz IS NULL OR (updated_at, id) < ($2, $3::uuid))
      ORDER BY updated_at DESC, id DESC LIMIT $4`,

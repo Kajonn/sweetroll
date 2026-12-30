@@ -3,7 +3,8 @@ import { campaignRollRequirements, unqualifiedId } from "@sweetroll/rules";
 import type { SystemPackageV1 } from "@sweetroll/rules/package";
 import type { CommandResult } from "../../kernel/command.ts";
 import type { Queryable } from "../../platform/database.ts";
-import type { CharacterRecord } from "./records.ts";
+import type { CharacterRecord, FoundCharacter } from "./records.ts";
+import { deckOwner, rollsSeen } from "./roll-records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
 
 // What a character's rules offer: items for its slots, card decks and tables.
@@ -41,13 +42,14 @@ export const entryTemplates = (rules: SystemPackageV1): EntryTemplates["template
 export async function readDecks(
   tx: Queryable,
   rules: SystemPackageV1,
-  characterId: string,
+  character: CharacterRecord,
 ): Promise<CharacterDecks["decks"]> {
   const decks = rules.decks ?? [];
   if (decks.length === 0) return [];
+  const { column, id: owner } = deckOwner(character);
   const { rows } = await tx.query<{ deck_id: string; remaining: string[] }>(
-    "SELECT deck_id, remaining FROM deck_states WHERE character_id = $1",
-    [characterId],
+    `SELECT deck_id, remaining FROM deck_states WHERE ${column} = $1`,
+    [owner],
   );
   const stored = new Map(rows.map((row) => [row.deck_id, row.remaining]));
   return decks.map(({ id, label, datasetId }) => {
@@ -58,12 +60,17 @@ export async function readDecks(
   });
 }
 
-/** The latest rolls whose total can be put on a resource. */
-export async function applicableRolls(tx: Queryable, characterId: string): Promise<ApplicableRolls["rolls"]> {
+/** The latest rolls whose total can be put on a resource. In a campaign they are everyone's. */
+export async function applicableRolls(
+  tx: Queryable,
+  character: FoundCharacter,
+  userId: string,
+): Promise<ApplicableRolls["rolls"]> {
+  const { sql, params } = rollsSeen(character, userId);
   const { rows } = await tx.query<{ id: string; output: string; total: number }>(
-    `SELECT id, result->>'output' AS output, total FROM rolls
-     WHERE character_id = $1 AND total > 0 ORDER BY created_at DESC, id DESC LIMIT 20`,
-    [characterId],
+    `SELECT r.id, r.result->>'output' AS output, r.total FROM rolls r
+     WHERE ${sql} AND r.total > 0 ORDER BY r.created_at DESC, r.id DESC LIMIT 20`,
+    [...params],
   );
   return rows.map(({ id, output, total }) => ({ rollId: id, output, total }));
 }

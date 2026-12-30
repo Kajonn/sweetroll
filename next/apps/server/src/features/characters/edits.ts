@@ -70,7 +70,7 @@ export function applyRoll(input: ApplyRoll): Step<StoredRoll, CharacterMutation>
   return {
     kind: "character.apply_roll",
     input,
-    load: (tx, { characterId }) => findRoll(tx, characterId, rollId),
+    load: (tx, character, { userId }) => findRoll(tx, character, userId, rollId),
     intent: (roll) =>
       roll.result.total > 0 ? { kind: "adjust", resourceId, delta: deltaOf(roll) } : NOTHING_TO_APPLY,
     activity: (roll, { resolution: { changedDefinitionIds } }) => ({

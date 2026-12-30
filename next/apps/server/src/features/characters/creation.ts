@@ -2,9 +2,9 @@ import type { CreationOptions } from "@sweetroll/contracts";
 import type { CommandResult } from "../../kernel/command.ts";
 import type { Principal } from "../../kernel/principal.ts";
 import type { Queryable } from "../../platform/database.ts";
+import { type After, pageOf } from "../../platform/pages.ts";
 import { offeredExtensions, usableSystemVersion } from "../systems/composition.ts";
 import { notFound } from "../systems/services.ts";
-import { type After, pageOf } from "./records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
 
 // Choosing the rules of a character: the versions a person may use, what a

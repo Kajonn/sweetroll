@@ -8,6 +8,7 @@ import type { Identity } from "../identity/identity.ts";
 import type { Kernel } from "../kernel/command.ts";
 import type { AuthSettings } from "../platform/config.ts";
 import { isStorable } from "../platform/storable-text.ts";
+import { registerCampaignRoutes } from "./campaign-routes.ts";
 import { registerCharacterImageRoutes } from "./character-image-routes.ts";
 import { registerCharacterPlayRoutes } from "./character-play-routes.ts";
 import { registerCharacterRoutes } from "./character-routes.ts";
@@ -61,5 +62,6 @@ export function registerApi(deps: ApiDependencies) {
     registerCharacterRoutes(mount, deps.characters);
     registerCharacterPlayRoutes(mount, deps.characters);
     registerCharacterImageRoutes(mount, deps.characters);
+    registerCampaignRoutes(mount, deps.characters);
   };
 }

@@ -17,10 +17,11 @@ export const SCOPES = [
 export type Scope = (typeof SCOPES)[number];
 
 /**
- * Who may call a route: a token scope, `session` for account management that
- * needs a browser session, `signed_in` for any principal, or `anyone`.
+ * Who may call a route: a token scope, or several that are all needed;
+ * `session` for account management that needs a browser session, `signed_in`
+ * for any principal, or `anyone`.
  */
-export type RouteAccess = Scope | "session" | "signed_in" | "anyone";
+export type RouteAccess = Scope | readonly Scope[] | "session" | "signed_in" | "anyone";
 
 export type RateBucket = "validate" | "publish" | "upload";
 

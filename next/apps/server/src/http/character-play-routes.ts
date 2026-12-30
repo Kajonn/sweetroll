@@ -13,13 +13,12 @@ import { rollJson } from "../features/characters/roll-records.ts";
 import { pushRoll, readPushOptions, readRoll, runAction } from "../features/characters/rolls.ts";
 import type { CharacterServices } from "../features/characters/services.ts";
 import { openCharacter } from "../features/characters/sheet.ts";
+import { readRollOptions } from "../features/characters/table-rolls.ts";
 import { type CommandMeta, runCommand } from "../kernel/command.ts";
 import type { Principal } from "../kernel/principal.ts";
 import { commandResult, found, splitCommand } from "./commands.ts";
-import { decodeCursor, encodeCursor } from "./cursors.ts";
+import { encodeCursor, timePage } from "./cursors.ts";
 import type { Mount } from "./router.ts";
-
-const DEFAULT_PAGE = 25;
 
 type Call = {
   principal: Principal;
@@ -96,14 +95,20 @@ function registerRollRoutes(mount: Mount, services: CharacterServices, run: Run)
     rollJson(found(await readRoll(services, principal, params.characterId, params.rollId))),
   );
 
+  mount(characterRollRoutes.listCharacterRollOptions, async ({ principal, params, query, reply }) =>
+    commandResult(
+      reply,
+      await readRollOptions(services, principal, params.characterId, { actionId: params.actionId, ...query }),
+    ),
+  );
+
   mount(characterRollRoutes.readRollPushOptions, async ({ principal, params, reply }) =>
     commandResult(reply, await readPushOptions(services, principal, params.characterId, params.rollId)),
   );
 
   mount(characterRollRoutes.listCharacterActivity, async ({ principal, params, query }) => {
-    const page = { limit: query.limit ?? DEFAULT_PAGE, after: decodeCursor(query.cursor, ["time", "uuid"]) };
-    const { characterId } = found(await openCharacter(services.pool, principal, params.characterId));
-    const { items, last } = await listActivity(services.pool, characterId, page);
+    const character = found(await openCharacter(services.pool, principal, params.characterId));
+    const { items, last } = await listActivity(services.pool, character, principal.userId, timePage(query));
     return { events: items, nextCursor: encodeCursor(last) };
   });
 }

@@ -82,5 +82,8 @@ These pass over HTTP against both apps in CI: the five new scenario files,
 | Task | State |
 |---|---|
 | P4.1 | Done 2026-12-30: 12 scenarios in five files pass against the current app in-process and over HTTP. Every campaign operation outside scenes and displays has a scenario |
-| P4.2 | In progress |
-| P4.3 to P4.10 | Not started |
+| P4.2 | Done 2026-12-30: every campaign route outside scenes and displays has a contract. The comparison names only the differences of Section 2 and [W27](../../../next/spec/decisions/W27-keep-v1-campaign-shapes.md) |
+| P4.3 | Tables and policy done 2026-12-30; the character features work on campaign custody, audiences and shared decks. The authorization matrix over HTTP follows with P4.7 and P4.8 |
+| P4.4 | Done 2026-12-30 |
+| P4.5 | Done 2026-12-30, except that the scenario for bringing a character home needs the export of P4.10 |
+| P4.6 to P4.10 | In progress |

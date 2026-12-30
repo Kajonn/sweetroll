@@ -16,7 +16,7 @@ Section numbers (§) refer to `design_v2.md`.
 
 | Part | Rows | Proved today |
 | --- | --- | --- |
-| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 144 called by an existing scenario; 76 served by the rewrite |
+| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 144 called by an existing scenario; 99 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 27 (47 scenario definitions) | each runs against the current app or the rewrite |
 | Browser test files | 83 | each runs against the current app |
@@ -42,9 +42,9 @@ scenario to write.
 | `item-proposals` | to write | §5.4 | 5 | 5 | 0 |
 | `campaign-templates` | exists | §5.4, §6.6 | 9 | 9 | 0 |
 | `campaign-content` | exists | §7.3, §7.6 | 8 | 8 | 0 |
-| `campaign-membership` | exists | §3, §7.1, §9 | 16 | 16 | 0 |
-| `campaigns` | exists | §7.1, §12.3 | 8 | 8 | 0 |
-| `dice-pool` | exists | §6.4, §7.5 | 7 | 7 | 6 |
+| `campaign-membership` | runs on the rewrite | §3, §7.1, §9 | 16 | 16 | 16 |
+| `campaigns` | exists | §7.1, §12.3 | 8 | 8 | 6 |
+| `dice-pool` | exists | §6.4, §7.5 | 7 | 7 | 7 |
 | `rules-data` | runs on the rewrite | §6.1, §6.6 | 6 | 6 | 6 |
 | `resources` | runs on the rewrite | §6.3 | 6 | 5 | 5 |
 | `characters` | runs on the rewrite | §7.4, §12.3 | 10 | 10 | 10 |
@@ -240,22 +240,22 @@ Design §3, §7.1, §9. Planned proof: scenario `campaign-membership`.
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/campaigns/{campaignId}/characters` | yes | documented | — | `campaign-membership`, `knave` |
-| POST | `/campaigns/{campaignId}/characters` | yes | documented | — | `campaign-membership`, `campaign-templates`, `campaigns`, `custom-dice`, `dynamic-pools`, `ember-trail`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/characters/{characterId}/adopt` | yes | documented | — | `campaign-membership`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/characters/{characterId}/assign` | yes | documented | — | `campaign-membership` |
-| POST | `/campaigns/{campaignId}/characters/{characterId}/claim` | yes | documented | — | `campaign-membership` |
-| GET | `/campaigns/{campaignId}/claimable-characters` | yes | documented | — | `campaign-membership` |
-| GET | `/campaigns/{campaignId}/invitations` | yes | documented | — | `campaign-membership` |
-| POST | `/campaigns/{campaignId}/invitations` | yes | documented | — | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/invitations/{invitationId}/revoke` | yes | documented | — | `campaign-membership` |
-| POST | `/campaigns/{campaignId}/invitations/{invitationId}/rotate` | yes | documented | — | `campaign-membership` |
-| GET | `/campaigns/{campaignId}/members` | yes | documented | — | `campaign-membership`, `campaign-templates`, `knave` |
-| DELETE | `/campaigns/{campaignId}/members/{userId}` | yes | documented | — | `campaign-content`, `campaign-membership`, `campaign-templates`, `opposed-rolls` |
-| PATCH | `/campaigns/{campaignId}/members/{userId}` | yes | documented | — | `campaign-membership` |
-| POST | `/invitations/accept` | yes | documented | — | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
-| POST | `/invitations/decline` | yes | documented | — | `campaign-membership` |
-| POST | `/invitations/review` | yes | documented | — | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| GET | `/campaigns/{campaignId}/characters` | yes | documented | yes | `campaign-membership`, `knave` |
+| POST | `/campaigns/{campaignId}/characters` | yes | documented | yes | `campaign-membership`, `campaign-templates`, `campaigns`, `custom-dice`, `dynamic-pools`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/characters/{characterId}/adopt` | yes | documented | yes | `campaign-membership`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/characters/{characterId}/assign` | yes | documented | yes | `campaign-membership` |
+| POST | `/campaigns/{campaignId}/characters/{characterId}/claim` | yes | documented | yes | `campaign-membership` |
+| GET | `/campaigns/{campaignId}/claimable-characters` | yes | documented | yes | `campaign-membership` |
+| GET | `/campaigns/{campaignId}/invitations` | yes | documented | yes | `campaign-membership` |
+| POST | `/campaigns/{campaignId}/invitations` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/invitations/{invitationId}/revoke` | yes | documented | yes | `campaign-membership` |
+| POST | `/campaigns/{campaignId}/invitations/{invitationId}/rotate` | yes | documented | yes | `campaign-membership` |
+| GET | `/campaigns/{campaignId}/members` | yes | documented | yes | `campaign-membership`, `campaign-templates`, `knave` |
+| DELETE | `/campaigns/{campaignId}/members/{userId}` | yes | documented | yes | `campaign-content`, `campaign-membership`, `campaign-templates`, `opposed-rolls` |
+| PATCH | `/campaigns/{campaignId}/members/{userId}` | yes | documented | yes | `campaign-membership` |
+| POST | `/invitations/accept` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/invitations/decline` | yes | documented | yes | `campaign-membership` |
+| POST | `/invitations/review` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
 
 ### Campaigns
 
@@ -263,14 +263,14 @@ Design §7.1, §12.3. Planned proof: scenario `campaigns`.
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/campaigns` | yes | documented | — | `campaign-isolation`, `campaign-membership`, `campaigns` |
-| POST | `/campaigns` | yes | documented | — | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
-| GET | `/campaigns/{campaignId}` | yes | documented | — | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
-| PATCH | `/campaigns/{campaignId}` | yes | documented | — | `campaigns` |
+| GET | `/campaigns` | yes | documented | yes | `campaign-isolation`, `campaign-membership`, `campaigns` |
+| POST | `/campaigns` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
+| GET | `/campaigns/{campaignId}` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
+| PATCH | `/campaigns/{campaignId}` | yes | documented | yes | `campaigns` |
 | GET | `/campaigns/{campaignId}/activity` | yes | documented | — | `campaign-content`, `campaigns`, `dice-pool`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/archive` | yes | documented | — | `campaign-membership`, `campaigns`, `knave` |
+| POST | `/campaigns/{campaignId}/archive` | yes | documented | yes | `campaign-membership`, `campaigns`, `knave` |
 | POST | `/campaigns/{campaignId}/exports` | yes | documented | — | `campaign-membership`, `campaigns`, `card-decks`, `custom-dice`, `dynamic-pools`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/recover` | yes | documented | — | `campaigns` |
+| POST | `/campaigns/{campaignId}/recover` | yes | documented | yes | `campaigns` |
 
 ### Character rolls, pushes and decks
 
@@ -279,7 +279,7 @@ Design §6.4, §7.5. Planned proof: scenario `dice-pool`.
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
 | POST | `/characters/{characterId}/actions/{actionId}` | yes | documented | yes | `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `character-composition`, `character-play`, `characters`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes` |
-| GET | `/characters/{characterId}/actions/{actionId}/roll-options` | yes | documented | — | `opposed-rolls` |
+| GET | `/characters/{characterId}/actions/{actionId}/roll-options` | yes | documented | yes | `opposed-rolls` |
 | GET | `/characters/{characterId}/applicable-rolls` | yes | documented | yes | `character-play`, `characters`, `ember-trail` |
 | GET | `/characters/{characterId}/decks` | yes | documented | yes | `card-decks`, `character-play`, `characters` |
 | GET | `/characters/{characterId}/rolls/{rollId}` | yes | documented | yes | `character-play`, `characters`, `dice-pool` |
@@ -387,7 +387,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `campaign-content` | 2 | old | §7.3 |
 | `campaign-images` | 1 | old | §7.7, §7.8 |
 | `campaign-isolation` | 1 | old | §7.1, §9 |
-| `campaign-membership` | 4 | old | §7.1, §7.4, §12.3 |
+| `campaign-membership` | 4 | old, next | §7.1, §7.4, §12.3 |
 | `campaign-templates` | 3 | old | §5.4, §7.8 |
 | `campaigns` | 2 | old | §7.1, §7.5, §12.3 |
 | `card-decks` | 1 | old | §6.4 |

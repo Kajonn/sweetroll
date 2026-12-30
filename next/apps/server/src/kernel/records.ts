@@ -12,13 +12,10 @@ export type AuditEntry = {
   readonly details?: Readonly<Record<string, unknown>>;
 };
 
-/** Who may see an activity row; the reader query applies it. */
-export type Audience =
-  | { readonly kind: "gm" }
-  | { readonly kind: "players" }
-  | { readonly kind: "owner" }
-  | { readonly kind: "selected"; readonly userIds: readonly string[] };
-
+/**
+ * What happened, for the people it happened to. An entry says what it is
+ * about, and whoever may see that sees the entry.
+ */
 export type ActivityEntry = {
   readonly kind: string;
   readonly campaignId?: string;
@@ -26,7 +23,7 @@ export type ActivityEntry = {
   /** The character's revision after what happened. */
   readonly characterRevision?: number;
   readonly rollId?: string;
-  readonly audience: Audience;
+  readonly noteId?: string;
   readonly payload?: Readonly<Record<string, unknown>>;
 };
 
@@ -67,19 +64,16 @@ export async function appendActivity(
     character_id: entry.characterId ?? null,
     character_revision: entry.characterRevision ?? null,
     roll_id: entry.rollId ?? null,
-    audience: entry.audience.kind,
-    audience_user_ids: entry.audience.kind === "selected" ? entry.audience.userIds : [],
+    note_id: entry.noteId ?? null,
     payload: entry.payload ?? {},
   }));
   await tx.query(
     `INSERT INTO activity
-       (actor_id, request_id, kind, campaign_id, character_id, character_revision, roll_id,
-        audience, audience_user_ids, payload)
-     SELECT $1, $2, r.kind, r.campaign_id, r.character_id, r.character_revision, r.roll_id,
-            r.audience, ARRAY(SELECT jsonb_array_elements_text(r.audience_user_ids))::uuid[], r.payload
+       (actor_id, request_id, kind, campaign_id, character_id, character_revision, roll_id, note_id, payload)
+     SELECT $1, $2, r.kind, r.campaign_id, r.character_id, r.character_revision, r.roll_id, r.note_id, r.payload
      FROM jsonb_to_recordset($3::jsonb)
        AS r(kind text, campaign_id uuid, character_id uuid, character_revision integer, roll_id uuid,
-            audience text, audience_user_ids jsonb, payload jsonb)`,
+            note_id uuid, payload jsonb)`,
     [principal.userId, requestId, JSON.stringify(rows)],
   );
 }

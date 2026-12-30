@@ -18,7 +18,7 @@ import * as compositions from "./compositions.ts";
 import * as extensions from "./extensions.ts";
 import * as identity from "./identity.ts";
 import { apiRoutes, DEFAULT_BODY_LIMIT } from "./routes.ts";
-import { publishedShape, type RouteAccess, type RouteContract, SCOPES } from "./route.ts";
+import { publishedShape, type RouteAccess, type RouteContract } from "./route.ts";
 import * as systems from "./systems.ts";
 
 /** Schemas that get a name in the document; every other schema is written where it is used. */
@@ -127,7 +127,7 @@ function schemaWriter() {
 function security(access: RouteAccess) {
   if (access === "anyone") return { security: [] };
   if (access === "session") return { security: [{ sessionCookie: [] }] };
-  const scopes = (SCOPES as readonly string[]).includes(access) ? { "x-required-scopes": [access] } : {};
+  const scopes = access === "signed_in" ? {} : { "x-required-scopes": [access].flat() };
   return { security: [{ bearerAuth: [] }, { sessionCookie: [] }], ...scopes };
 }
 

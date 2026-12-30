@@ -7,6 +7,7 @@ import type {
 } from "@sweetroll/contracts";
 import type { VersionChangeReport } from "@sweetroll/rules";
 import {
+  type CommandFailure,
   type CommandMeta,
   type CommandResult,
   type Feature,
@@ -20,7 +21,9 @@ import type { Principal } from "../../kernel/principal.ts";
 import { characterRights } from "../../policy/characters.ts";
 import { holdVersions, mayTakeStep, readCompositionOptions, stepTo } from "../systems/composition.ts";
 import { notFound } from "../systems/services.ts";
-import { type CharacterRecord, findCharacter, saveCharacter } from "./records.ts";
+import { characterEvent } from "./events.ts";
+import { refuseNotOwned } from "./manage.ts";
+import { type CharacterRecord, type FoundCharacter, findCharacter, saveCharacter } from "./records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
 import { openCharacter } from "./sheet.ts";
 
@@ -31,13 +34,21 @@ export async function readOptions(
   services: CharacterServices,
   principal: Principal,
   characterId: string,
-): Promise<CompositionOptions | undefined> {
+): Promise<CommandResult<CompositionOptions>> {
   const character = await openCharacter(services.pool, principal, characterId);
-  return (
-    character &&
-    readCompositionOptions(services.pool, principal, character.composition, character.previousComposition)
-  );
+  if (character === undefined) return notFound;
+  const refused = refuseInCampaign(character);
+  if (refused !== undefined) return refused;
+  const { composition, previousComposition } = character;
+  const options = await readCompositionOptions(services.pool, principal, composition, previousComposition);
+  return { ok: true, replayed: false, result: options };
 }
+
+/** The characters of a campaign change their rules together, through the campaign. */
+const refuseInCampaign = ({ placement }: CharacterRecord): CommandFailure | undefined =>
+  placement === null
+    ? undefined
+    : failure("forbidden", "The rules of a campaign's character change with the campaign.");
 
 type Plan = {
   readonly target: Composition;
@@ -85,6 +96,8 @@ export async function checkMove(
 ): Promise<CommandResult<CharacterCompositionCheck>> {
   const character = await openCharacter(services.pool, principal, characterId);
   if (character === undefined) return notFound;
+  const refused = refuseInCampaign(character);
+  if (refused !== undefined) return refused;
   const planned = await planMove(services, principal, character, target, "not_found");
   if (!planned.ok) return planned.refusal;
   const { direction, change, report } = planned.plan;
@@ -105,7 +118,7 @@ const ACTIVITY: Record<CompositionChange["kind"], string> = {
 };
 
 type Move = { readonly characterId: string; readonly target: Composition; readonly plan?: Plan };
-type OpenMove = { readonly character: CharacterRecord; readonly allowed: boolean };
+type OpenMove = { readonly character: FoundCharacter; readonly allowed: boolean };
 
 function blocked({ blockers }: VersionChangeReport): Rejection {
   const [first] = blockers;
@@ -122,7 +135,7 @@ const moveFeature: Feature<Move, OpenMove, CharacterRecord, CharacterMutation> =
   scope: "characters:write",
   receiptInput: ({ plan: _plan, ...request }) => request,
   async load(tx, { characterId, plan }, principal) {
-    const character = await findCharacter(tx, characterId, { lock: true });
+    const character = await findCharacter(tx, principal.userId, characterId, { lock: true });
     if (character === undefined || plan === undefined) return undefined;
     // Someone may have closed or deleted the rules since the plan was made.
     await holdVersions(tx, plan.target);
@@ -130,13 +143,14 @@ const moveFeature: Feature<Move, OpenMove, CharacterRecord, CharacterMutation> =
   },
   canAccess: (principal, { character }) => characterRights(principal, character).change,
   revision: ({ character }) => character.revision,
-  decide({ character, allowed }, { plan }, { now }) {
+  decide({ character: { seat, ...character }, allowed }, { plan }, { principal, now }) {
     if (plan === undefined) throw new Error("A move has to be planned first.");
+    const refused = refuseNotOwned(principal, { seat, ...character });
+    if (refused !== undefined) return refused;
     if (!allowed) return { ok: false, code: "conflict", message: UNAVAILABLE };
     const { target, change, direction, report } = plan;
     if (!report.ok || report.nextState === null) return blocked(report);
-    const { characterId, composition: from } = character;
-    const revision = character.revision + 1;
+    const { composition: from } = character;
     const kind = ACTIVITY[change.kind];
     const payload = {
       fromVersionId: from.systemVersionId,
@@ -149,20 +163,19 @@ const moveFeature: Feature<Move, OpenMove, CharacterRecord, CharacterMutation> =
       addedFields: report.addedFields,
       droppedFields: report.droppedFields,
     };
+    const next: CharacterRecord = {
+      ...character,
+      composition: target,
+      previousComposition: direction === "upgrade" ? from : null,
+      state: report.nextState,
+      revision: character.revision + 1,
+      updatedAt: now.toISOString(),
+    };
     return {
       ok: true,
-      change: {
-        ...character,
-        composition: target,
-        previousComposition: direction === "upgrade" ? from : null,
-        state: report.nextState,
-        revision,
-        updatedAt: now.toISOString(),
-      },
-      result: { characterId, revision },
-      activity: [{ kind, characterId, characterRevision: revision, audience: { kind: "owner" }, payload }],
-      audit: [{ scopeType: "character", scopeId: characterId, kind, details: payload }],
-      topics: [`character:${characterId}`],
+      change: next,
+      result: { characterId: next.characterId, revision: next.revision },
+      ...characterEvent(next, kind, payload),
     };
   },
   async save(tx, { character }, next) {
@@ -180,6 +193,8 @@ export async function moveCharacter(
   if (replayed !== undefined) return replayed;
   const character = await openCharacter(services.pool, principal, request.characterId, "change");
   if (character === undefined) return notFound;
+  const refused = refuseInCampaign(character);
+  if (refused !== undefined) return refused;
   // The plan holds for the state it was made from, so that has to be the one that is replaced.
   if (character.revision !== meta.expectedRevision) return staleRevision(character.revision);
   const planned = await planMove(services, principal, character, request.target, "conflict");

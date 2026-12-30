@@ -5,19 +5,28 @@ import {
   type RuntimeResolution,
   sameComposition,
 } from "@sweetroll/rules";
+import type { RollAudienceV1 } from "@sweetroll/rules/documents";
 import type { PoolClient } from "pg";
 import {
   type CommandMeta,
   type CommandResult,
   type Feature,
   type Rejection,
+  reject,
   runCommand,
   staleRevision,
 } from "../../kernel/command.ts";
 import type { Principal } from "../../kernel/principal.ts";
 import { characterRights, playable } from "../../policy/characters.ts";
 import { notFound } from "../systems/services.ts";
-import { type CharacterArt, type CharacterRecord, findCharacter, saveCharacter } from "./records.ts";
+import { characterEvent } from "./events.ts";
+import {
+  type CharacterArt,
+  type CharacterRecord,
+  type FoundCharacter,
+  findCharacter,
+  saveCharacter,
+} from "./records.ts";
 import { insertRoll, type RollRecord, writeDeck } from "./roll-records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
 import { openCharacter } from "./sheet.ts";
@@ -34,21 +43,25 @@ export type Resolved = {
   readonly roll: RollRecord | null;
 };
 
+/** Who sees the roll of a step, and which roll it pushes. */
+export type RollTies = {
+  readonly audience: RollAudienceV1;
+  readonly pushes?: { readonly parentId: string; readonly privateTo: string };
+};
+
 /** One thing a person can do on a sheet. */
 export type Step<Extra, Result> = {
   /** The kind of command, kept with its receipt. */
   readonly kind: string;
   /** What the client asked for; a retry has to send the same. */
   readonly input: Readonly<Record<string, unknown>>;
-  /** The ID of whatever this step rolls or shuffles. */
-  readonly executionId?: string;
-  /** The roll that this step pushes. */
-  readonly parentId?: string;
+  /** The ID of whatever this step rolls or shuffles, and what a roll is tied to. */
+  readonly roll?: { readonly id: string; readonly ties: (extra: Extra) => RollTies };
   /** Reads what else the step needs, while the character is locked. Without it the answer is `not_found`. */
   readonly load: (
     tx: PoolClient,
-    character: CharacterRecord,
-    rules: PreparedResolution,
+    character: FoundCharacter,
+    context: { readonly rules: PreparedResolution; readonly userId: string },
   ) => Promise<Extra | undefined>;
   readonly intent: (extra: Extra) => RuntimeIntent | Rejection;
   readonly activity: (extra: Extra, resolved: Resolved) => { kind: string; payload: Record<string, unknown> };
@@ -58,7 +71,7 @@ export type Step<Extra, Result> = {
 export const nothingMore = async (): Promise<true> => true;
 
 type Prepared = { readonly rules: PreparedResolution; readonly character: CharacterRecord };
-type Aggregate<Extra> = { readonly character: CharacterRecord; readonly extra: Extra };
+type Aggregate<Extra> = { readonly character: FoundCharacter; readonly extra: Extra };
 type Change = Resolved & {
   readonly deck: DeckState | undefined;
   readonly actorId: string;
@@ -73,13 +86,18 @@ function artOf(art: CharacterArt, entries: Readonly<Record<string, unknown>>): C
     : { ...art, entries: Object.fromEntries(kept) };
 }
 
-const ARCHIVED: Rejection = {
-  ok: false,
-  code: "conflict",
-  message: "This character is archived. Recover it first.",
-};
-export const refuseArchived = (character: CharacterRecord): Rejection | undefined =>
-  playable(character) ? undefined : ARCHIVED;
+/** Why nothing can be done to a character while its campaign is archived, if it is. */
+export const refuseArchivedCampaign = ({ seat }: FoundCharacter): Rejection | undefined =>
+  seat?.campaign === "archived"
+    ? reject("conflict", "The campaign is archived. Recover it first.")
+    : undefined;
+
+/** Why a character cannot be played now, if it cannot. */
+export const refuseArchived = (character: FoundCharacter): Rejection | undefined =>
+  playable(character)
+    ? undefined
+    : (refuseArchivedCampaign(character) ??
+      reject("conflict", "This character is archived. Recover it first."));
 
 function playFeature<Extra, Result>(
   step: Step<Extra, Result>,
@@ -91,9 +109,10 @@ function playFeature<Extra, Result>(
     scope: "characters:write",
     receiptInput: (characterId) => ({ characterId, ...step.input }),
     async load(tx, characterId, principal) {
-      const character = await findCharacter(tx, characterId, { lock: true });
+      const { userId } = principal;
+      const character = await findCharacter(tx, userId, characterId, { lock: true });
       if (character === undefined || !characterRights(principal, character).change) return undefined;
-      const extra = await step.load(tx, character, prepared.rules);
+      const extra = await step.load(tx, character, { rules: prepared.rules, userId });
       return extra === undefined ? undefined : { character, extra };
     },
     canAccess: (principal, { character }) => characterRights(principal, character).change,
@@ -110,7 +129,6 @@ function playFeature<Extra, Result>(
       const outcome = prepared.rules({ state: before.state, intent });
       if (!outcome.ok) return refusal(rulesFailure(outcome.error));
       const resolution = outcome.value;
-      const { characterId } = before;
       const after: CharacterRecord =
         resolution.changedDefinitionIds.length === 0
           ? before
@@ -121,38 +139,45 @@ function playFeature<Extra, Result>(
               revision: before.revision + 1,
               updatedAt: now.toISOString(),
             };
-      const roll: RollRecord | null = resolution.roll && {
-        rollId: step.executionId as string,
-        characterId,
-        result: resolution.roll,
-        pushContext: resolution.pushContext ?? null,
-        parentId: step.parentId ?? null,
-      };
+      const roll = rollOf(step, extra, resolution, before, principal.userId);
       const resolved: Resolved = { before, after, resolution, roll };
       const { kind, payload } = step.activity(extra, resolved);
       return {
         ok: true,
         change: { ...resolved, deck: resolution.deck, actorId: principal.userId, at: now },
         result: step.result(resolved),
-        activity: [
-          {
-            kind,
-            characterId,
-            characterRevision: after.revision,
-            ...(roll && { rollId: roll.rollId }),
-            audience: { kind: "owner" },
-            payload,
-          },
-        ],
-        audit: [{ scopeType: "character", scopeId: characterId, kind, details: payload }],
-        topics: [`character:${characterId}`],
+        ...characterEvent(after, kind, payload, roll === null ? {} : { rollId: roll.rollId }),
       };
     },
     async save(tx, _aggregate, { before, after, roll, deck, actorId, at }) {
       if (after !== before) dropped.push(...(await saveCharacter(tx, before, after)));
-      if (roll !== null) await insertRoll(tx, roll, { actorId, at });
-      if (deck !== undefined) await writeDeck(tx, before.characterId, deck);
+      if (roll !== null && !(await insertRoll(tx, roll, { actorId, at }))) {
+        return reject("conflict", "You already responded to this roll.");
+      }
+      if (deck !== undefined) await writeDeck(tx, before, deck);
     },
+  };
+}
+
+/** The roll that the rules made, as it is saved. */
+function rollOf<Extra, Result>(
+  { roll }: Step<Extra, Result>,
+  extra: Extra,
+  resolution: RuntimeResolution,
+  { characterId, placement }: CharacterRecord,
+  actorId: string,
+): RollRecord | null {
+  if (resolution.roll === null) return null;
+  if (roll === undefined) throw new Error("A step that rolls has to say who sees the roll.");
+  const { audience, pushes } = roll.ties(extra);
+  return {
+    rollId: roll.id,
+    characterId,
+    campaignId: placement?.campaignId ?? null,
+    result: { ...resolution.roll, audience },
+    privateTo: pushes?.privateTo ?? actorId,
+    pushContext: resolution.pushContext ?? null,
+    parentId: pushes?.parentId ?? null,
   };
 }
 

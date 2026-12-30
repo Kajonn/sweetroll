@@ -7,7 +7,13 @@ import type { AssetVariant } from "../../platform/asset-files.ts";
 import { characterRights } from "../../policy/characters.ts";
 import { notFound } from "../systems/services.ts";
 import { refuseArchived } from "./play.ts";
-import { type CharacterArt, type CharacterRecord, findCharacter, saveCharacter } from "./records.ts";
+import {
+  type CharacterArt,
+  type CharacterRecord,
+  type FoundCharacter,
+  findCharacter,
+  saveCharacter,
+} from "./records.ts";
 import type { CharacterServices } from "./services.ts";
 import { entryImage, openCharacter } from "./sheet.ts";
 
@@ -36,14 +42,14 @@ export async function readPicture(
 }
 
 type SetPicture = PictureOf & { readonly expectedImageRevision: number } & ImageChange;
-type OpenPicture = { readonly character: CharacterRecord; readonly picture: ImageState };
+type OpenPicture = { readonly character: FoundCharacter; readonly picture: ImageState };
 
 const setPicture = (dropped: string[]): Feature<SetPicture, OpenPicture, CharacterRecord, ImageState> => ({
   kind: "character.picture",
   scope: "characters:write",
   receiptInput: ({ image: _image, ...request }) => request,
-  async load(tx, { characterId, entryId }) {
-    const character = await findCharacter(tx, characterId, { lock: true });
+  async load(tx, { characterId, entryId }, principal) {
+    const character = await findCharacter(tx, principal.userId, characterId, { lock: true });
     const picture = character && pictureOf(character, entryId);
     return character && picture && { character, picture };
   },

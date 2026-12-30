@@ -50,7 +50,9 @@ function checkAccess(access: RouteAccess, request: FastifyRequest): void {
     return;
   }
   const principal = requirePrincipal(request);
-  if (access !== "signed_in" && !allows(principal, access)) throw insufficientScope(access);
+  if (access === "signed_in") return;
+  const missing = [access].flat().find((scope) => !allows(principal, scope));
+  if (missing !== undefined) throw insufficientScope(missing);
 }
 
 export const insufficientScope = (scope: Scope) =>

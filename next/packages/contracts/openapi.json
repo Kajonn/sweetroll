@@ -1605,6 +1605,123 @@
       "$ref": "#/components/responses/503"
      }
     }
+   },
+   "get": {
+    "operationId": "readSystemVersion",
+    "description": "Read a published version of one of your systems as the document it was made from, for extensions that build on it. An export carries its images too.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "systems:read"
+    ],
+    "parameters": [
+     {
+      "name": "versionId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "systemId",
+          "versionId",
+          "semanticVersion",
+          "checksum",
+          "releaseNotes",
+          "createdAt",
+          "lifecycle",
+          "document"
+         ],
+         "properties": {
+          "systemId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "versionId": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "semanticVersion": {
+           "type": "string"
+          },
+          "checksum": {
+           "type": "string"
+          },
+          "releaseNotes": {
+           "type": "string"
+          },
+          "createdAt": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "lifecycle": {
+           "anyOf": [
+            {
+             "const": "published",
+             "type": "string"
+            },
+            {
+             "const": "deprecated",
+             "type": "string"
+            }
+           ]
+          },
+          "document": {
+           "$ref": "#/components/schemas/SystemDocument"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
    }
   },
   "/system-versions/{versionId}/export": {

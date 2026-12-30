@@ -1,7 +1,17 @@
 import { createContext, useContext } from "react";
 import type { NewPicture } from "../../pictures/PictureForm.tsx";
-import type { SystemDocument, Template } from "../document/types.ts";
+import type { SystemDocument } from "../document/types.ts";
 import type { Finding } from "./places.ts";
+
+/** What an extension adds to. */
+export type ExtensionOf = {
+  /** The system as its version has it, with formulas that no item of the extension can change. */
+  readonly base: SystemDocument;
+  readonly versionId: string;
+  /** The versions that it can be made for. */
+  readonly versions: readonly { readonly versionId: string; readonly semanticVersion: string }[];
+  makeFor(versionId: string): void;
+};
 
 /** What every part of the builder needs to show the draft and to change it. */
 export type Builder = {
@@ -14,9 +24,7 @@ export type Builder = {
    * is what its system has, so that its formulas can speak of it.
    */
   readonly document: SystemDocument;
-  readonly isExtension: boolean;
-  /** For an extension: the items of its system. */
-  readonly base?: readonly Template[] | undefined;
+  readonly extension?: ExtensionOf | undefined;
   /** What is wrong with the draft as it was last saved. */
   readonly findings: readonly Finding[];
   /** Changes the draft. `about` names what someone types, so that undo takes back the whole word. */

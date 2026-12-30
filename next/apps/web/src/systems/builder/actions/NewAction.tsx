@@ -2,9 +2,10 @@ import { useState } from "react";
 import { SelectField } from "../../../design/Field.tsx";
 import { texts } from "../../../i18n/texts.ts";
 import { addAction, firstRoll, resourcesFor } from "../../document/actions.ts";
-import { addSameRoll, addText, rollsOfOthers } from "../../document/items.ts";
+import { withItemsOf } from "../../document/extension.ts";
+import { addLikeRoll, addSameRoll, addText, rollsOfOthers } from "../../document/items.ts";
 import type { Owner, SystemDocument } from "../../document/types.ts";
-import { wordsOf } from "../../document/words.ts";
+import { wordsFor, wordsOf } from "../../document/words.ts";
 import { useBuilder } from "../BuilderContext.ts";
 import { NewForm } from "../NewForm.tsx";
 
@@ -25,6 +26,7 @@ const t = texts("newAction", {
   three: "Three",
   like: "Like",
   likeHint: "Both use the same formulas. A change to them reaches both.",
+  copyHint: "It gets formulas like those of the other one. Each changes alone.",
   ofItem: "{item}: {name}",
   resource: "Resource",
   deck: "Deck",
@@ -47,8 +49,9 @@ export function NewAction({
   templateId?: string;
   onDone: (make: MakeAction) => void;
 }) {
-  const { document } = useBuilder();
+  const { document, extension } = useBuilder();
   const { entities, decks = [] } = document;
+  const base = extension?.base;
   const [kind, setKind] = useState<Kind>("roll");
   const [entityId, setEntityId] = useState(entities[0]?.id ?? "");
   const [dice, setDice] = useState<string>(DICE[0]);
@@ -57,13 +60,19 @@ export function NewAction({
   const isItem = templateId !== undefined;
   const owner: Owner = isItem ? { kind: "template", id: templateId } : { kind: "entity", id: entityId };
   const resources = resourcesFor(document, isItem ? { templateId } : { entityId });
-  const numbers = wordsOf(document, owner).filter(({ type }) => type === "number");
+  // The roll of an item reads its attributes and those of whoever has it.
+  const words = isItem
+    ? wordsFor(document, { kind: "roll", templateId, actionId: "" })
+    : wordsOf(document, owner);
+  const numbers = words.filter(({ type }) => type === "number");
   const others = isItem
-    ? rollsOfOthers(document, templateId).map(({ place, item, label: name }) => ({
-        id: `${place.templateId} ${place.actionId}`,
-        label: t("ofItem", { item, name }),
-        place,
-      }))
+    ? rollsOfOthers(base ? withItemsOf(document, base) : document, templateId).map(
+        ({ place, item, label: name }) => ({
+          id: `${place.templateId} ${place.actionId}`,
+          label: t("ofItem", { item, name }),
+          place,
+        }),
+      )
     : [];
   const canDo: Record<Kind, boolean> = {
     roll: true,
@@ -94,10 +103,13 @@ export function NewAction({
     if (kind === "resourceBump" || kind === "resourceBatch")
       return (document) => addAction(document, { name, kind, resourceId: picked }, place);
     const other = others.find(({ id }) => id === picked);
-    return (document) =>
-      kind === "same" && other
-        ? addSameRoll(document, templateId ?? "", { name, from: other.place })
-        : addText(document, templateId ?? "", name);
+    return (document) => {
+      if (kind !== "same" || other === undefined) return addText(document, templateId ?? "", name);
+      const same = { name, from: other.place };
+      return base
+        ? addLikeRoll(document, base, templateId ?? "", same)
+        : addSameRoll(document, templateId ?? "", same);
+    };
   };
   return (
     <NewForm onDone={(name) => onDone(making(name))}>
@@ -150,7 +162,7 @@ export function NewAction({
       {kind !== "roll" && kind !== "text" && (
         <SelectField
           label={t(isCards ? "deck" : kind === "same" ? "like" : "resource")}
-          hint={kind === "same" ? t("likeHint") : undefined}
+          hint={kind === "same" ? t(base ? "copyHint" : "likeHint") : undefined}
           value={picked}
           onChange={(event) => setChosen(event.target.value)}
         >

@@ -26,6 +26,8 @@ export const BUDGETS: Readonly<Record<string, number>> = {
   "src/systems/builder/Builder.tsx": 120,
   "src/systems/Versions.tsx": 110,
   "src/systems/Extensions.tsx": 110,
+  "src/systems/ExtensionVersions.tsx": 110,
+  "src/systems/builder/ExtensionBuilder.tsx": 120,
 };
 
 /** Every script that a chunk needs before it runs. */

@@ -22,13 +22,13 @@ export type Rules = {
   /** The draft that is tried. */
   readonly id: string;
   readonly document: SystemDocument;
-  /** For an extension: the item templates of the system that it adds to. */
-  readonly base?: readonly Template[] | undefined;
+  /** For an extension: the system that it adds to. */
+  readonly base?: SystemDocument | undefined;
 };
 
 /** Dresses the answer of the server as a character, for the parts that draw every sheet. */
 export function characterOf(
-  { id, document }: Rules,
+  { id, document, base }: Rules,
   played: PlayedSample,
   { rolls }: PlayerState,
 ): CharacterPlay {
@@ -38,7 +38,9 @@ export function characterOf(
     slotId: entry.slotId,
     templateId: entry.templateId,
     values: entry.values,
+    ...(entry.extensionId !== undefined && { extensionId: entry.extensionId }),
   }));
+  const { name } = document.metadata;
   return {
     character: {
       characterId: EXAMPLE,
@@ -54,7 +56,7 @@ export function characterOf(
       campaign: meetsOthers(document)
         ? { campaignId: NOBODY, controllers: [], placementGeneration: 0, returnOwnerId: null }
         : null,
-      extensions: [],
+      extensions: base ? [{ extensionId: id, versionId: EXAMPLE }] : [],
       values: {},
       entries,
       derivedValues: {},
@@ -63,7 +65,11 @@ export function characterOf(
     view,
     playable: true,
     rights: { manage: false, own: false },
-    rules: { systemName: document.metadata.name, semanticVersion: "0.0.0", extensions: [] },
+    rules: {
+      systemName: base?.metadata.name ?? name,
+      semanticVersion: "0.0.0",
+      extensions: base ? [{ name, semanticVersion: "0.0.0" }] : [],
+    },
     campaignName: meetsOthers(document) ? t("campaign") : null,
     portrait: { revision: 0, portrait: null } as CharacterPlay["portrait"],
     entryImages: [],
@@ -84,7 +90,7 @@ export function sampleCall({ id, document, base }: Rules, player: SamplePlayer):
   const answers: { readonly [Route in RouteKey]?: () => unknown } = {
     "GET /characters/{characterId}/templates": (): EntryTemplates => ({
       templates: [
-        ...(base ?? []).map((template) => offerOf(template)),
+        ...(base?.templates ?? []).map((template) => offerOf(template)),
         ...document.templates.map((template) => offerOf(template, base === undefined ? undefined : id)),
       ],
     }),

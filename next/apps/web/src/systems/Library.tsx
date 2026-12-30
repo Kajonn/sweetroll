@@ -13,7 +13,7 @@ import { Problem } from "../shell/Problem.tsx";
 import { Loading, Screen } from "../shell/Screen.tsx";
 import { useSystemActions } from "./actions.tsx";
 import { useSystems } from "./data.ts";
-import { accessName } from "./Sharing.tsx";
+import { accessName } from "./access.ts";
 
 const t = texts("systems", {
   title: "Systems",

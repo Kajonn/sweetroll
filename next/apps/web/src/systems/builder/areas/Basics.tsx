@@ -12,6 +12,9 @@ const t = texts("basics", {
   descriptionHint: "Read by whoever chooses it for a character.",
   language: "Language of its texts",
   languageHint: "A short code, such as en or sv.",
+  madeFor: "Made for version",
+  madeForHint:
+    "Its formulas can use what this version has. It also works with later versions that still have it.",
   dice: "Usual die",
   look: "Look of the sheets",
   colors: "Colors",
@@ -29,7 +32,7 @@ type Presentation = NonNullable<Metadata["presentation"]>;
 const DICE = ["d4", "d6", "d8", "d10", "d12", "d20", "d100"];
 
 export default function Basics() {
-  const { document, isExtension, edit } = useBuilder();
+  const { document, extension, edit } = useBuilder();
   const { metadata } = document;
   const { colorPreset = "default", componentStyle = "default" } = metadata.presentation ?? {};
   const set = (change: Partial<Metadata>, about?: string) =>
@@ -38,7 +41,7 @@ export default function Basics() {
     set({ presentation: { colorPreset, componentStyle, ...change } });
   return (
     <>
-      <Section title={t(isExtension ? "aboutExtension" : "about")}>
+      <Section title={t(extension ? "aboutExtension" : "about")}>
         <NameField value={metadata.name} onChange={(name) => set({ name }, "name")} />
         <LongTextField
           label={t("description")}
@@ -55,7 +58,21 @@ export default function Basics() {
           autoCapitalize="none"
           onChange={(event) => set({ language: event.target.value }, "language")}
         />
-        {!isExtension && (
+        {extension && (
+          <SelectField
+            label={t("madeFor")}
+            hint={t("madeForHint")}
+            value={extension.versionId}
+            onChange={(event) => extension.makeFor(event.target.value)}
+          >
+            {extension.versions.map(({ versionId, semanticVersion }) => (
+              <option key={versionId} value={versionId}>
+                {semanticVersion}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        {!extension && (
           <SelectField
             label={t("dice")}
             value={metadata.defaultDice}
@@ -67,7 +84,7 @@ export default function Basics() {
           </SelectField>
         )}
       </Section>
-      {!isExtension && (
+      {!extension && (
         <Section title={t("look")}>
           <SelectField
             label={t("colors")}

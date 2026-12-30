@@ -36,6 +36,7 @@ const t = texts("builder", {
   first: "Draft, nothing is published yet",
   after: "Draft after {version}",
   areas: "Parts of the system",
+  areasOfExtension: "Parts of the extension",
   undo: "Undo",
   redo: "Do it again",
   problems: { one: "{count} problem", other: "{count} problems" },
@@ -76,6 +77,8 @@ type Shown = {
   /** The parts that can be edited here. */
   readonly areas?: readonly Area[];
   readonly latest: string | undefined;
+  /** Where it belongs, for what is not in the list of systems. */
+  readonly before?: ReactNode;
   readonly menu: readonly MenuItem[];
   /** What stands above the editor, such as what came of a choice in the menu. */
   readonly notices?: ReactNode;
@@ -96,6 +99,7 @@ export function Shell({
   draft,
   areas = AREAS,
   latest,
+  before,
   menu,
   notices,
   active,
@@ -115,6 +119,7 @@ export function Shell({
   const [asked, setAsked] = useState<"problems" | "publish">();
   const { home, document, findings } = builder;
   const { name } = document.metadata;
+  const areasLabel = t(builder.extension ? "areasOfExtension" : "areas");
   const refused = state.refusal ? findingsOf(document, refusedParts(state)) : [];
   const problems = state.status === "correction" ? refused : findings;
 
@@ -129,6 +134,7 @@ export function Shell({
     <BuilderProvider value={builder}>
       <Screen
         title={name}
+        before={before}
         detail={
           <>
             <span>{latest === undefined ? t("first") : t("after", { version: latest })}</span>
@@ -173,7 +179,7 @@ export function Shell({
         {notices}
         <div className={styles.narrow}>
           <Views
-            label={t("areas")}
+            label={areasLabel}
             items={areas.map((name) => ({
               name: areaNames(name),
               current: name === area,
@@ -182,7 +188,7 @@ export function Shell({
           />
         </div>
         <div className={styles.builder}>
-          <nav className={styles.areas} aria-label={t("areas")}>
+          <nav className={styles.areas} aria-label={areasLabel}>
             <ul>
               {areas.map((name) => {
                 const { icon: Icon } = PAGES[name];

@@ -1,4 +1,5 @@
-import type { SystemPackageV1 } from "@sweetroll/rules/package";
+import { documentFromPackage } from "@sweetroll/rules/authoring";
+import type { SystemDocumentV1, SystemPackageV1 } from "@sweetroll/rules/package";
 import type { Principal } from "../../kernel/principal.ts";
 import { mayUseVersion, systemRights } from "../../policy/systems.ts";
 import { findSystem, findVersion, listVersions, type VersionRecord } from "./records.ts";
@@ -15,6 +16,18 @@ export async function readVersions(
   const system = await findSystem(services.pool, systemId);
   if (system?.kind !== "system" || !systemRights(principal, system).read) return undefined;
   return listVersions(services.pool, systemId);
+}
+
+/** A version of one of the person's own systems, also one that takes no new use, and what it was made from. */
+export async function readVersion(
+  services: SystemServices,
+  principal: Principal,
+  versionId: string,
+): Promise<{ version: VersionRecord; document: SystemDocumentV1 } | undefined> {
+  const found = await findVersion(services.pool, versionId);
+  if (found?.system.kind !== "system" || !systemRights(principal, found.system).read) return undefined;
+  const pkg = await services.packages.loadSystem(versionId);
+  return pkg === null ? undefined : { version: found.version, document: documentFromPackage(pkg) };
 }
 
 type Dataset = SystemPackageV1["referenceData"][number];

@@ -28,7 +28,7 @@ export function builderOf(page: Page) {
     },
     /** Goes to a part of the system, on a phone through the row of views. */
     async go(area: string) {
-      const parts = page.getByRole("navigation", { name: "Parts of the system" });
+      const parts = page.getByRole("navigation", { name: /^Parts of the (system|extension)$/ });
       await parts.getByRole("link", { name: area, exact: true }).filter({ visible: true }).click();
     },
     async saved() {
@@ -71,3 +71,9 @@ export async function draftOf(
 /** The draft as the server has it. */
 export const savedDraft = async (page: Page, systemId: string): Promise<SystemDocumentV1> =>
   (await api<Workspace>(page, "GET", `/systems/${systemId}`)).draft.document;
+
+/** The system that someone made last. */
+export async function newestSystem(page: Page): Promise<string> {
+  const { systems } = await api<{ systems: { systemId: string }[] }>(page, "GET", "/systems");
+  return systems[0]?.systemId ?? "";
+}

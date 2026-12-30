@@ -235,12 +235,12 @@ function ResourceSettings({
   field: FieldOf<"resource">;
   set: SetField;
 }) {
-  const { edit, isExtension } = useBuilder();
+  const { edit, extension } = useBuilder();
   const { maxExpressionId, default: value, min, max } = field;
   const calculated = maxExpressionId !== undefined;
   return (
     <>
-      {!isExtension && (
+      {!extension && (
         <SelectField
           label={t("highestIs")}
           value={calculated ? "formula" : "number"}
@@ -321,13 +321,13 @@ function ChoiceSettings({
   field: FieldOf<"singleChoice"> | FieldOf<"multiChoice">;
   set: SetField;
 }) {
-  const { document, edit, isExtension } = useBuilder();
+  const { document, edit } = useBuilder();
   const { options, optionsFrom } = field;
   const choices = optionsOf(document, field);
   const chosen = Array.isArray(field.default) ? field.default : [];
   return (
     <>
-      {!isExtension && document.referenceData.length > 0 && (
+      {document.referenceData.length > 0 && (
         <SelectField
           label={t("from")}
           value={optionsFrom ?? ""}

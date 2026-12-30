@@ -52,7 +52,7 @@ const MOST = { fields: 64, actions: 16 } as const;
 
 /** Everything about one item. Its actions have a page of their own, its attributes open here. */
 export function ItemEditor({ item, onGone }: { item: Template; onGone: () => void }) {
-  const { document, edit, findings, home, isExtension } = useBuilder();
+  const { document, edit, findings, home, extension } = useBuilder();
   const [search, setSearch] = useSearchParams();
   const [, go] = useLocation();
   const [asked, setAsked] = useState<"attribute" | "action">();
@@ -75,7 +75,7 @@ export function ItemEditor({ item, onGone }: { item: Template; onGone: () => voi
   return (
     <div className={styles.editor}>
       {findings
-        .filter(({ to }) => to === at.item(id))
+        .filter(({ to, minor }) => to === at.item(id) && !minor)
         .map(({ message }) => (
           <Notice key={message} tone="danger" title={message} />
         ))}
@@ -84,7 +84,7 @@ export function ItemEditor({ item, onGone }: { item: Template; onGone: () => voi
           tone="warn"
           title={t("homeless")}
           action={
-            !isExtension && (
+            !extension && (
               <Button
                 onClick={() =>
                   edit(
@@ -97,7 +97,7 @@ export function ItemEditor({ item, onGone }: { item: Template; onGone: () => voi
             )
           }
         >
-          {t(isExtension ? "homelessExtension" : "homelessText")}
+          {t(extension ? "homelessExtension" : "homelessText")}
         </Notice>
       )}
       <NameField value={label} onChange={(label) => set({ label }, `${id} label`)} />

@@ -38,7 +38,7 @@ export function ItemPicture({ item }: { item: Template }) {
   };
   return (
     <div className={styles.picture}>
-      <Portrait name={label} src={src} size="l" />
+      <Portrait name={label} src={src} description={image?.description} size="l" />
       <Button icon={ImagePlus} onClick={() => setOpen(true)}>
         {t(image ? "change" : "add")}
       </Button>

@@ -56,6 +56,7 @@ be consulted on such questions; the owner can change it.
 | [W45](W45-screens-that-differ.md) | Where the screens differ from the current app | Settled 2026-12-30 |
 | [W46](W46-preview-of-a-draft.md) | How the builder shows a draft in play | Settled 2026-12-30 |
 | [W47](W47-every-wrong-formula.md) | A draft shows all its wrong formulas, not only the first | Settled 2026-12-30 |
+| [W48](W48-reading-a-version.md) | A version of one's own system can be read as a document | Settled 2026-12-30 |
 
 ## Earlier owner decisions
 

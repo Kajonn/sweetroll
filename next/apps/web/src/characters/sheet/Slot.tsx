@@ -57,7 +57,7 @@ function EntryRow({
   actions: readonly ActionElement[];
   onOpen: () => void;
 }) {
-  const src = useEntryPicture(entry.entryId);
+  const { src } = useEntryPicture(entry.entryId);
   return (
     <Row
       title={entry.label}

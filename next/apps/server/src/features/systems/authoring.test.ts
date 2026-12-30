@@ -130,6 +130,18 @@ describe.skipIf(!hasTestDatabase)("authoring a system", () => {
       expect((await clone(bob, randomUUID())).status).toBe(404);
     });
 
+    it("reads what a version was made from, for its owner only", async () => {
+      const systemId = await drafted();
+      const { versionId } = (await publish(systemId, 2, "1.0.0")).body;
+      const read = () => ada.call("GET", `/system-versions/${versionId}`);
+      expect((await read()).body).toMatchObject({ systemId, versionId, document: d20Document });
+      await ada.call("PATCH", `/system-versions/${versionId}`, { lifecycle: "deprecated" });
+      expect((await read()).body).toMatchObject({ lifecycle: "deprecated", document: d20Document });
+      await ada.call("PUT", `/systems/${systemId}/sharing`, { access: "public" });
+      expect((await bob.call("GET", `/system-versions/${versionId}`)).status).toBe(404);
+      expect((await ada.call("GET", `/system-versions/${randomUUID()}`)).status).toBe(404);
+    });
+
     it("imports an export, and trusts nothing in it", async () => {
       const systemId = await drafted();
       const { versionId } = (await publish(systemId, 2, "1.0.0")).body;

@@ -108,7 +108,7 @@ export function EntryDialog({
       )}
       {entry && asked === undefined && (
         <>
-          {picture && <Portrait name={entry.label} src={picture} size="l" />}
+          {picture.src && <Portrait name={entry.label} {...picture} size="l" />}
           <Facts entry={entry} definition={definition} withValues={!editable} />
           {editable && !known && <p className={styles.nothing}>{t("unknown")}</p>}
           {editable && canSave && (

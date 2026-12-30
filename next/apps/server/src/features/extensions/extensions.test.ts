@@ -174,6 +174,7 @@ describe.skipIf(!hasTestDatabase)("extensions", () => {
     expect((await ada.call("GET", `/systems/${id}`)).status).toBe(404);
     expect((await ada.call("PUT", `/systems/${id}/draft`, document)).status).toBe(404);
     expect((await ada.call("GET", `/systems/${id}/versions`)).status).toBe(404);
+    expect((await ada.call("GET", `/system-versions/${versionId}`)).status).toBe(404);
     expect((await ada.call("GET", `/system-versions/${versionId}/export`)).status).toBe(404);
     expect((await ada.call("GET", `/system-versions/${versionId}/reference-data`)).status).toBe(404);
     const clone = { source: { kind: "clone", versionId }, ...key() };

@@ -102,6 +102,7 @@ export async function publishNext(
     expectedRevision: saved.draft.revision,
     semanticVersion: version,
     releaseNotes: notes,
+    acknowledgeBreaking: !version.startsWith("1."),
     ...key(),
   });
   return { systemId, versionId };

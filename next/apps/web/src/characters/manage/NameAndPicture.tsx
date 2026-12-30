@@ -39,7 +39,7 @@ export function NameAndPicture() {
   return (
     <Section title={t("title")}>
       <div className={styles.identity}>
-        <Portrait name={name} src={src} size="l" />
+        <Portrait name={name} src={src} description={portrait.portrait?.description} size="l" />
         <Group>
           {playable && (
             <Button icon={ImagePlus} disabled={!ready} onClick={() => setOpen("picture")}>

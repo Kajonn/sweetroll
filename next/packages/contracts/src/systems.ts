@@ -49,7 +49,7 @@ export const SystemPage = object({ systems: Type.Array(System), nextCursor: null
 export const Assessment = object({ valid: Type.Boolean(), diagnostics: Type.Array(Diagnostic) });
 export type Assessment = Static<typeof Assessment>;
 
-export const Publication = object({
+const publicationProperties = {
   systemId: Uuid,
   versionId: Uuid,
   semanticVersion: Text,
@@ -57,8 +57,13 @@ export const Publication = object({
   releaseNotes: Text,
   createdAt: DateTime,
   lifecycle: literals("published", "deprecated"),
-});
+};
+export const Publication = object(publicationProperties);
 export type Publication = Static<typeof Publication>;
+
+/** What a version was published from, to be read by whoever builds on it. */
+export const VersionDocument = object({ ...publicationProperties, document: SystemDocumentV1Schema });
+export type VersionDocument = Static<typeof VersionDocument>;
 
 export const Workspace = object({
   system: System,
@@ -273,6 +278,16 @@ export const systemRoutes = {
     params: versionParams,
     body: object({ lifecycle: Type.Literal("deprecated") }),
     success: { status: 200, schema: Publication },
+  }),
+  readSystemVersion: route({
+    id: "readSystemVersion",
+    method: "GET",
+    path: "/system-versions/{versionId}",
+    description:
+      "Read a published version of one of your systems as the document it was made from, for extensions that build on it. An export carries its images too.",
+    access: "systems:read",
+    params: versionParams,
+    success: { status: 200, schema: VersionDocument },
   }),
   exportSystemVersion: route({
     id: "exportSystemVersion",

@@ -63,12 +63,17 @@ export function findingsOf(document: SystemDocument, diagnostics: readonly Parti
 
 type Place = Pick<Finding, "to" | "about" | "expressionId">;
 
+/** The number of one in a list. Findings about extensions name some by their ID. */
+const numberIn = (list: readonly { readonly id: string }[], one: string | undefined): number =>
+  /^\d+$/.test(one ?? "") ? Number(one) : list.findIndex(({ id }) => id === one);
+
 function placeOf(document: SystemDocument, path: string, uses: ReadonlyMap<string, readonly Use[]>): Place {
+  if (path !== "" && !path.startsWith("/")) return placeOf(document, `/expressions/${path}`, uses);
   const [part = "", first, inside, second] = path.split("/").slice(1);
   const index = Number(first);
   const area = (name: Area, about?: string): Place => ({ to: name, about: about ?? areaNames(name) });
   const ofFields = (owner: Owner, label: string, fields: SystemDocument["entities"][number]["fields"]) => {
-    const field = inside === "fields" ? fields[Number(second)] : undefined;
+    const field = inside === "fields" ? fields[numberIn(fields, second)] : undefined;
     return field && { to: at.attribute(owner, field.id), about: `${label}: ${field.label}` };
   };
   switch (part) {
@@ -81,10 +86,12 @@ function placeOf(document: SystemDocument, path: string, uses: ReadonlyMap<strin
       return ofFields(owner, entity.label, entity.fields) ?? area("attributes", entity.label);
     }
     case "templates": {
-      const template = document.templates[index];
+      const template = document.templates[numberIn(document.templates, first)];
       if (template === undefined) return area("items");
       const { id, label } = template;
-      const action = inside === "grantedActions" ? template.grantedActions[Number(second)] : undefined;
+      const { grantedActions } = template;
+      const action =
+        inside === "grantedActions" ? grantedActions[numberIn(grantedActions, second)] : undefined;
       if (action)
         return { to: at.action({ templateId: id, actionId: action.id }), about: `${label}: ${action.label}` };
       return ofFields({ kind: "template", id }, label, template.fields) ?? { to: at.item(id), about: label };
@@ -118,7 +125,7 @@ function placeOf(document: SystemDocument, path: string, uses: ReadonlyMap<strin
       return { to: at.table(table.id), about };
     }
     case "expressions": {
-      const expression = document.expressions[index];
+      const expression = document.expressions[numberIn(document.expressions, first)];
       const [use] = uses.get(expression?.id ?? "") ?? [];
       return { ...(use ? placeOfUse(document, use) : area("advanced")), expressionId: expression?.id };
     }

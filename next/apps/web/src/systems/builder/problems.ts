@@ -17,6 +17,7 @@ const t = texts("problems", {
   rollNumber: "A roll has to give a number.",
   diceElsewhere: "Only rolls can have dice.",
   missing: "It uses something that is not in the system any more.",
+  homeless: "No sheet of the system has a place for this kind of item, so nobody can add it.",
   cycle: "These calculated attributes read each other in a circle.",
 });
 
@@ -37,6 +38,7 @@ const SAID: readonly [RegExp, (...parts: string[]) => string][] = [
   ],
   [/^a roll expression must produce a number$/, () => t("rollNumber")],
   [/^dice expressions are only valid in roll contexts$/, () => t("diceElsewhere")],
+  [/^No sheet slot in system version/, () => t("homeless")],
   [/dependency cycle/, () => t("cycle")],
 ];
 

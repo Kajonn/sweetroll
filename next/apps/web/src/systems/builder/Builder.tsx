@@ -102,7 +102,6 @@ function Opened({
       id: systemId,
       home: `/systems/${systemId}`,
       document,
-      isExtension: false,
       findings,
       edit: (change, about) => draft.edit(change, about),
       setPicture,

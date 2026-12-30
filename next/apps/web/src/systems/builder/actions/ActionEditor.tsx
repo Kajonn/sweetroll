@@ -185,12 +185,14 @@ const nameOf = (document: SystemDocument, place: ActionPlace): string => {
 
 /** A roll: what is thrown and what it comes to first, and the rest for those who look for it. */
 function Roll({ place, action }: { place: ActionPlace; action: RollAction }) {
+  const { extension } = useBuilder();
   const { target, respondsTo, pushPolicy, details = [] } = action;
   const key = `${place.templateId} ${place.actionId}`;
   return (
     <>
       <RollFormula key={`${key} formula`} place={place} action={action} />
-      <Bands key={`${key} outcomes`} list="outcomes" place={place} action={action} />
+      {/* The items of extensions have no outcomes and no more results. */}
+      {!extension && <Bands key={`${key} outcomes`} list="outcomes" place={place} action={action} />}
       <Inputs key={`${key} inputs`} place={place} action={action} />
       <div>
         <More label={t("text")}>
@@ -202,9 +204,11 @@ function Roll({ place, action }: { place: ActionPlace; action: RollAction }) {
         <More label={t("against")} open={target !== undefined || respondsTo === true}>
           <Against place={place} action={action} />
         </More>
-        <More label={t("details")} open={details.length > 0}>
-          <Bands key={`${key} details`} list="details" place={place} action={action} />
-        </More>
+        {!extension && (
+          <More label={t("details")} open={details.length > 0}>
+            <Bands key={`${key} details`} list="details" place={place} action={action} />
+          </More>
+        )}
       </div>
     </>
   );

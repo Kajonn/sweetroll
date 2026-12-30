@@ -45,7 +45,7 @@ export function AttributeEditor({
   field: Field;
   onGone: () => void;
 }) {
-  const { document, edit, findings, isExtension } = useBuilder();
+  const { document, edit, findings, extension } = useBuilder();
   const [asked, setAsked] = useState(false);
   const readers = readersOfField(document, owner, field.id, formulaUses(document));
   const names = readers.join(", ");
@@ -83,7 +83,7 @@ export function AttributeEditor({
       <Settings owner={owner} field={field} set={set} />
       <More label={t("more")}>
         <MoreSettings field={field} set={set} />
-        {owner.kind === "template" && !isExtension && <Counts owner={owner} field={field} />}
+        {owner.kind === "template" && !extension && <Counts owner={owner} field={field} />}
         <IdentifierField
           value={field.id}
           taken={idsOf(fieldsOf(document, owner))}

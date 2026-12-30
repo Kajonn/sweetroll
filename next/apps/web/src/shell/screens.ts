@@ -16,7 +16,14 @@ export const SCREENS: readonly { path: string; page: Page }[] = [
   { path: "/systems/new", page: page(() => import("../systems/New.tsx")) },
   { path: "/systems/:systemId/versions", page: page(() => import("../systems/Versions.tsx")) },
   { path: "/systems/:systemId/extensions", page: page(() => import("../systems/Extensions.tsx")) },
-  { path: "/systems/:systemId/extensions/:extensionId/:area?/:item?/:part?", page: Later },
+  {
+    path: "/systems/:systemId/extensions/:extensionId/versions",
+    page: page(() => import("../systems/ExtensionVersions.tsx")),
+  },
+  {
+    path: "/systems/:systemId/extensions/:extensionId/:area?/:item?/:part?",
+    page: page(() => import("../systems/builder/ExtensionBuilder.tsx")),
+  },
   {
     path: "/systems/:systemId/:area?/:item?/:part?",
     page: page(() => import("../systems/builder/Builder.tsx")),

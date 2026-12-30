@@ -3,7 +3,13 @@ import { assessSystem } from "../features/systems/assess.ts";
 import { createSystem } from "../features/systems/create.ts";
 import { exportVersion } from "../features/systems/export.ts";
 import { type ArtSource, downloadArt, readArt, setArt } from "../features/systems/images.ts";
-import { datasetJson, datasetSummary, readReferenceData, readVersions } from "../features/systems/library.ts";
+import {
+  datasetJson,
+  datasetSummary,
+  readReferenceData,
+  readVersion,
+  readVersions,
+} from "../features/systems/library.ts";
 import { publishSystem } from "../features/systems/publish.ts";
 import { listOwnSystems } from "../features/systems/records.ts";
 import type { SystemServices } from "../features/systems/services.ts";
@@ -115,6 +121,11 @@ function registerLibraryRoutes(mount: Mount, services: SystemServices): void {
   mount(systemRoutes.listSystemVersions, async ({ principal, params }) => ({
     versions: found(await readVersions(services, principal, params.systemId)).map(publicationJson),
   }));
+
+  mount(systemRoutes.readSystemVersion, async ({ principal, params }) => {
+    const { version, document } = found(await readVersion(services, principal, params.versionId));
+    return { ...publicationJson(version), document };
+  });
 
   mount(systemRoutes.exportSystemVersion, async ({ principal, params, reply }) =>
     commandResult(reply, await exportVersion(services, principal, params.versionId)),

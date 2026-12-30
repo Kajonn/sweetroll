@@ -1,6 +1,8 @@
 import { children, type ExpressionAstV1, parse } from "@sweetroll/rules/formula";
+import { withOwnFormulas } from "./actions.ts";
 import { showOnSheet, withSheet } from "./add.ts";
 import { actionAt, actionsOf, changed, withAction, withActions, withFields } from "./edit.ts";
+import { withItemsOf, withoutItemsOf } from "./extension.ts";
 import { documentIds, idFor, idsOf } from "./ids.ts";
 import { addSection, isShown } from "./sheets.ts";
 import type {
@@ -115,6 +117,27 @@ export function addSameRoll(
   for (const field of other.fields)
     if (read.has(field.id) && !has.has(field.id)) next = withCopy(next, templateId, field);
   return { document: next, actionId };
+}
+
+/**
+ * Gives an item of an extension an action that rolls as another one does now.
+ * The formulas are copied, since each belongs to one item there. Outcomes stay
+ * behind; the items of extensions have none.
+ */
+export function addLikeRoll(
+  document: SystemDocument,
+  base: SystemDocument,
+  templateId: string,
+  { name, from }: { name: string; from: ActionPlace },
+): { document: SystemDocument; actionId: string } {
+  const { document: made, actionId } = addSameRoll(withItemsOf(document, base), templateId, { name, from });
+  const place = { templateId, actionId };
+  const plain = withAction(made, place, (action) => {
+    if (action.kind !== "roll") return action;
+    const { outcomes: _, details: __, ...rest } = action;
+    return rest;
+  });
+  return { document: withoutItemsOf(withOwnFormulas(plain, place)), actionId };
 }
 
 /** A calculated attribute gets a formula of its own, since it belongs to one item. */

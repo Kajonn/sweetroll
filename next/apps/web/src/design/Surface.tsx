@@ -118,10 +118,13 @@ export function Placeholder({ label, lines = 3 }: { label: string; lines?: numbe
 export function Portrait({
   name,
   src,
+  description,
   size = "m",
 }: {
   name: string;
   src?: string | undefined;
+  /** What the picture shows, to be read out. In a list the name beside it is enough. */
+  description?: string | undefined;
   size?: "s" | "m" | "l";
 }) {
   const letters = name
@@ -130,9 +133,10 @@ export function Portrait({
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const alt = src === undefined ? "" : (description ?? "");
   return (
-    <span className={classes(styles.portrait, styles[`portrait-${size}`])} aria-hidden>
-      {src === undefined ? letters : <img src={src} alt="" />}
+    <span className={classes(styles.portrait, styles[`portrait-${size}`])} aria-hidden={alt === ""}>
+      {src === undefined ? letters : <img src={src} alt={alt} />}
     </span>
   );
 }

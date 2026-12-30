@@ -109,7 +109,7 @@ function Shown({
       <div className={styles.character} data-color={colorPreset} data-look={componentStyle}>
         <Screen
           title={character.name}
-          before={<Portrait name={character.name} src={src} />}
+          before={<Portrait name={character.name} src={src} description={portrait.portrait?.description} />}
           detail={
             <>
               <span>{[view.entityLabel, campaignName ?? rules.systemName].join(" · ")}</span>

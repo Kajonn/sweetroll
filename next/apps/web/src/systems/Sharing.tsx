@@ -10,14 +10,12 @@ import { Stack } from "../design/Frame.tsx";
 import { Dialog } from "../design/Overlay.tsx";
 import { texts } from "../i18n/texts.ts";
 import { Problem } from "../shell/Problem.tsx";
+import { ACCESS, accessName } from "./access.ts";
 import { RULES_TO_CHOOSE, SYSTEMS, systemKey } from "./data.ts";
 
 const t = texts("sharing", {
   title: "Who can use {name}?",
   who: "Who can use it",
-  private: "Only you",
-  link: "Anyone with the link",
-  public: "Everyone",
   privateText: "Characters that others made on it already keep working.",
   linkText: "Whoever has the link can make characters on the published versions. It is in no list.",
   publicText: "Everyone who is signed in finds it and can make characters on the published versions.",
@@ -30,13 +28,10 @@ const t = texts("sharing", {
   cancel: "Cancel",
 });
 
-const ACCESS: readonly Access[] = ["private", "link", "public"];
-export const accessName = (access: Access): string => t(access);
-
-type Shared = { readonly systemId: string; readonly name: string; readonly access: Access };
+export type Shared = { readonly systemId: string; readonly name: string; readonly access: Access };
 
 /** Says who may use the published versions of a system or an extension. */
-export function Sharing({
+export default function Sharing({
   shared,
   isExtension = false,
   onClose,
@@ -76,7 +71,7 @@ function Form({
       >
         {ACCESS.map((one) => (
           <option key={one} value={one}>
-            {t(one)}
+            {accessName(one)}
           </option>
         ))}
       </SelectField>

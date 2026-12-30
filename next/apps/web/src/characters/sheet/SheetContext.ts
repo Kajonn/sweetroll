@@ -36,8 +36,15 @@ export function useSheet(): Sheet {
 export const atTable = ({ play }: Sheet): boolean => play.character.campaign !== null;
 
 /** The small picture of an item, its own or the one of its template. */
-export function useEntryPicture(entryId: string | undefined): string | undefined {
+export function useEntryPicture(entryId: string | undefined): {
+  src: string | undefined;
+  description: string | undefined;
+} {
   const { characterId, play } = useSheet();
   const picture = play.entryImages.find((image) => image.entryId === entryId)?.image;
-  return useThumbnail(characterId, { fileId: picture?.fileId, ...(entryId !== undefined && { entryId }) });
+  const src = useThumbnail(characterId, {
+    fileId: picture?.fileId,
+    ...(entryId !== undefined && { entryId }),
+  });
+  return { src, description: picture?.description };
 }

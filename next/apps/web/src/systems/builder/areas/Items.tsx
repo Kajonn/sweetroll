@@ -52,13 +52,13 @@ const MOST = { items: 128, places: 64 } as const;
 const MANY = 8;
 
 export default function Items() {
-  const { document, home, isExtension } = useBuilder();
+  const { document, home, extension } = useBuilder();
   const { item: id, part } = useParams<{ item?: string; part?: string }>();
   const [, go] = useLocation();
   const list = `${home}/items`;
   const leave = () => go(list, { replace: true });
   const item = document.templates.find((one) => one.id === id);
-  const place = isExtension ? undefined : document.slots.find((one) => one.id === id);
+  const place = extension ? undefined : document.slots.find((one) => one.id === id);
   const back = <IconLink to={list} icon={ArrowLeft} label={t("back")} />;
   if (item) {
     const action =
@@ -105,7 +105,7 @@ const detailOfPlace = ({ accepts, maxEntries }: Slot): string => {
 };
 
 function Overview() {
-  const { document, edit, findings, home, isExtension, base } = useBuilder();
+  const { document, edit, findings, home, extension } = useBuilder();
   const [asked, setAsked] = useState<"item" | "place">();
   const [text, setText] = useState("");
   const [, go] = useLocation();
@@ -123,7 +123,7 @@ function Overview() {
   };
   const wanted = text.trim().toLocaleLowerCase();
   const found = templates.filter(({ label }) => label.toLocaleLowerCase().includes(wanted));
-  const add = templates.length + (base?.length ?? 0) < MOST.items && (
+  const add = templates.length + (extension?.base.templates.length ?? 0) < MOST.items && (
     <Button icon={Plus} look={templates.length === 0 ? "primary" : "plain"} onClick={() => setAsked("item")}>
       {t("item")}
     </Button>
@@ -166,7 +166,7 @@ function Overview() {
           )}
         </Section>
       )}
-      {!isExtension && (
+      {!extension && (
         <Section
           title={t("places")}
           aside={
@@ -203,7 +203,11 @@ function Overview() {
         <NewItem
           onDone={({ name, kind, place }) =>
             make((document) => {
-              const { document: next, templateId: id } = addTemplate(document, { name, kind, base });
+              const { document: next, templateId: id } = addTemplate(document, {
+                name,
+                kind,
+                base: extension?.base.templates,
+              });
               if (!place) return { document: next, id };
               return { document: addSlot(next, { name: itemKindsName(kind), accepts: [kind] }).document, id };
             })
@@ -225,10 +229,10 @@ function Overview() {
 }
 
 function NewItem({ onDone }: { onDone: (wanted: { name: string; kind: ItemKind; place: boolean }) => void }) {
-  const { document, isExtension } = useBuilder();
+  const { document, extension } = useBuilder();
   const [kind, setKind] = useState<ItemKind>("item");
   const [place, setPlace] = useState(true);
-  const needsPlace = !isExtension && !hasPlace(document, kind);
+  const needsPlace = !extension && !hasPlace(document, kind);
   return (
     <NewForm onDone={(name) => onDone({ name, kind, place: place && needsPlace })}>
       <KindField label={t("kind")} name={itemKindName} value={kind} onChange={setKind} />

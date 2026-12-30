@@ -75,22 +75,30 @@ const RollChoices = Type.Array(object({ rollId: Uuid, output: Text, total: Type.
 export const ApplicableRolls = object({ rolls: RollChoices });
 export type ApplicableRolls = Static<typeof ApplicableRolls>;
 
+const CharacterEvent = object({
+  eventId: Uuid,
+  kind: Text,
+  characterRevision: Revision,
+  rollId: nullable(Uuid),
+  roll: Type.Optional(Roll),
+  payload: Type.Object({}, { additionalProperties: true }),
+  requestId: Text,
+  occurredAt: DateTime,
+});
 export const CharacterActivity = object({
-  events: Type.Array(
-    object({
-      eventId: Uuid,
-      kind: Text,
-      characterRevision: Revision,
-      rollId: nullable(Uuid),
-      roll: Type.Optional(Roll),
-      payload: Type.Object({}, { additionalProperties: true }),
-      requestId: Text,
-      occurredAt: DateTime,
-    }),
-  ),
+  events: Type.Array(CharacterEvent),
   nextCursor: nullable(Cursor),
 });
 export type CharacterActivity = Static<typeof CharacterActivity>;
+
+/** What happened to all characters that a person plays. */
+export const PlayedActivity = object({
+  events: Type.Array(
+    object({ ...CharacterEvent.properties, character: object({ characterId: Uuid, name: Text }) }),
+  ),
+  nextCursor: nullable(Cursor),
+});
+export type PlayedActivity = Static<typeof PlayedActivity>;
 
 /** What a person calls the rules that a character is built on. */
 const RulesNames = object({
@@ -210,6 +218,16 @@ export const characterRollRoutes = {
     ...read,
     params: characterParams,
     success: { status: 200, schema: CharacterDecks },
+  }),
+  listPlayedActivity: route({
+    id: "listPlayedActivity",
+    method: "GET",
+    path: "/characters/activity",
+    description:
+      "Read what happened to the characters you play, newest first, each where it is now, with the rolls you may see.",
+    ...read,
+    query: pageQuery(Cursor),
+    success: { status: 200, schema: PlayedActivity },
   }),
   listCharacterActivity: route({
     id: "listCharacterActivity",

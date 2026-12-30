@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "wouter";
-import { buttonLook, type Look } from "../design/Button.tsx";
+import { buttonLook, iconButtonLook, type Look } from "../design/Button.tsx";
 
 /** Draws a link to an address of the app, for the components that ask for one. */
 export const linkTo =
@@ -14,6 +14,15 @@ export const linkTo =
       {content}
     </Link>
   );
+
+/** Leads to another screen with a picture alone, where there is no room for words. */
+export function IconLink({ to, label, icon: Icon }: { to: string; label: string; icon: LucideIcon }) {
+  return (
+    <Link href={to} className={iconButtonLook("quiet")} aria-label={label} title={label}>
+      <Icon size={20} aria-hidden />
+    </Link>
+  );
+}
 
 /** Leads to another screen, and is as easy to hit as a button. */
 export function LinkButton({

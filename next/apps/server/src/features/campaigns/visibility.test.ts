@@ -9,6 +9,7 @@ import type {
   Content,
   ContentPage,
   ContentPreview,
+  PlayedActivity,
   Roll,
 } from "@sweetroll/contracts";
 import type { FastifyInstance } from "fastify";
@@ -183,6 +184,12 @@ describe.skipIf(!hasTestDatabase)("what each member sees", () => {
       return body.events?.some(({ roll }) => roll?.rollId === rollId) ?? false;
     });
     expect(inHistory).toEqual(onSheet);
+    // The list of everything that one plays has it for whoever plays the character.
+    const inPlayed = await whoSees(async (client) => {
+      const { body } = await client.call<PlayedActivity>("GET", "/characters/activity?limit=100");
+      return body.events.some(({ roll }) => roll?.rollId === rollId);
+    });
+    expect(inPlayed).toEqual(["mara"]);
   });
 
   it.each(Object.keys(TEMPLATES))("a template for %s", async (audience) => {
@@ -235,5 +242,16 @@ describe.skipIf(!hasTestDatabase)("what each member sees", () => {
       false,
     );
     await table.remove(people.gone);
+  });
+
+  it("a roll that a GM keeps from the player of the character", async () => {
+    const theirs = testCharacter(people.gm, hero.characterId);
+    const { roll } = await made(
+      theirs.send<{ roll: Roll }>("POST", "/actions/check", { audience: "gm_only" }),
+    );
+    const { body } = await people.mara.call<PlayedActivity>("GET", "/characters/activity?limit=100");
+    expect(body.events.length).toBeGreaterThan(3);
+    expect(body.events.map(({ rollId }) => rollId)).not.toContain(roll.rollId);
+    expect(new Set(body.events.map(({ character }) => character.name))).toEqual(new Set(["Mara's"]));
   });
 });

@@ -5,6 +5,7 @@ import type {
   CharacterCommandResult,
   CharacterDecks,
   CharacterPage,
+  PlayedActivity,
   PushOptions,
   Roll,
 } from "@sweetroll/contracts";
@@ -162,7 +163,7 @@ describe.skipIf(!hasTestDatabase)("playing a character", () => {
       expect((await events())[0]).toMatchObject({
         kind: "character_roll_pushed",
         rollId: child.rollId,
-        payload: {},
+        payload: { entryId },
       });
       const options = await hero.get<PushOptions>(`/rolls/${root.rollId}/push-options`);
       expect(options).toMatchObject({ canPush: false, reason: "parent_consumed", eligibleDiceIds: [] });
@@ -287,18 +288,49 @@ describe.skipIf(!hasTestDatabase)("playing a character", () => {
       expect((await copy.get<ApplicableRolls>("/applicable-rolls")).rolls).toEqual([]);
     });
 
+    it("names the items that came, changed and went", async () => {
+      const entryId = await carry();
+      await hero.send("PATCH", `/entries/${entryId}`, { quantity: 2 });
+      const own = randomUUID();
+      const rope = { entryId: own, slotId: "inventory", templateId: null, values: { name: "Rope" } };
+      await hero.send("POST", "/entries", rope);
+      await hero.send("DELETE", `/entries/${own}`);
+      expect((await events()).map(({ kind, payload }) => ({ kind, ...payload })).slice(0, 4)).toEqual([
+        { kind: "entry_removed", entryId: own, name: "Rope" },
+        { kind: "entry_added", entryId: own, name: "Rope" },
+        { kind: "entry_updated", entryId, name: "Longsword" },
+        { kind: "entry_added", entryId, name: "Longsword" },
+      ]);
+      // The audit does not keep what a person wrote.
+      const { rows } = await db.pool.query("SELECT details FROM audit_log WHERE scope_id = $1", [
+        hero.characterId,
+      ]);
+      expect(JSON.stringify(rows)).not.toContain("Rope");
+    });
+
     it("pages through its activity without losing or repeating anything", async () => {
-      for (let round = 0; round < 5; round++) await act("check");
+      const other = await createTestCharacter(ada, versionId, { name: "Bramble" });
+      for (let round = 0; round < 4; round++) await act("check");
+      await other.send("POST", "/actions/check");
+      await act("check");
       const all = (await events()).map(({ eventId }) => eventId);
-      const seen: string[] = [];
-      let path: string | null = "/activity?limit=2";
-      while (path !== null) {
-        const page: CharacterActivity = await hero.get<CharacterActivity>(path);
-        seen.push(...page.events.map(({ eventId }) => eventId));
-        path = page.nextCursor === null ? null : `/activity?limit=2&cursor=${page.nextCursor}`;
-      }
-      expect(seen).toEqual(all);
+      const pages = async (path: string) => {
+        const seen: PlayedActivity["events"] = [];
+        let cursor = "";
+        for (;;) {
+          const { body } = await ada.call<PlayedActivity>("GET", `${path}?limit=2${cursor}`);
+          seen.push(...body.events);
+          if (body.nextCursor === null) return seen;
+          cursor = `&cursor=${body.nextCursor}`;
+        }
+      };
+      expect((await pages(`${hero.path}/activity`)).map(({ eventId }) => eventId)).toEqual(all);
       expect(all).toHaveLength(6);
+      const played = await pages("/characters/activity");
+      expect(played.map(({ character }) => character.name).join(" ")).toBe(
+        "Aria Bramble Aria Aria Aria Aria Bramble Aria",
+      );
+      expect((await bob.call<PlayedActivity>("GET", "/characters/activity")).body.events).toEqual([]);
     });
   });
 });

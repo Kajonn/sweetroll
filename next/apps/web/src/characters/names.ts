@@ -7,7 +7,7 @@ import { definitionOf, type Template } from "./sheet/entries.ts";
 
 const t = texts("names", { ofItem: "{item}: {action}" });
 
-type View = CharacterPlay["view"];
+export type View = CharacterPlay["view"];
 
 /** What the sheet calls everything that a roll can read. */
 export function namesOf(view: View, action?: ActionElement, templates?: readonly Template[]): Names {

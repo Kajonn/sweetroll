@@ -4,9 +4,10 @@ import { Button } from "../../design/Button.tsx";
 import { Group } from "../../design/Frame.tsx";
 import { RollButton } from "../../design/Roll.tsx";
 import { texts } from "../../i18n/texts.ts";
+import { Part } from "../../shell/pages.ts";
 import type { ActionElement } from "../../sync/subject.ts";
-import { ActionOptions } from "./ActionOptions.tsx";
 import { actOn, canChoose, isSame, mustChoose, needsTable } from "./actions.ts";
+import { OPTIONS } from "./dialogs.ts";
 import { atTable, useSheet } from "./SheetContext.ts";
 import { Validations } from "./Validations.tsx";
 
@@ -28,7 +29,8 @@ export function Actions({ actions }: { actions: readonly ActionElement[] }) {
         ))}
       </Group>
       <Validations of={actions.flatMap(({ validations }) => validations)} />
-      <ActionOptions
+      <Part
+        page={OPTIONS}
         action={actions.find(({ id }) => id === choosing)}
         onClose={() => setChoosing(undefined)}
       />

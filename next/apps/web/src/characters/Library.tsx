@@ -1,5 +1,14 @@
 import type { CharacterMutation, LibraryCharacter } from "@sweetroll/contracts";
-import { Archive, ArchiveRestore, Copy, EllipsisVertical, Plus, Undo2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  Copy,
+  EllipsisVertical,
+  History,
+  Plus,
+  Undo2,
+} from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "wouter";
 import { useChange } from "../api/change.ts";
@@ -11,7 +20,7 @@ import { Menu, type MenuItem } from "../design/Overlay.tsx";
 import { Badge, Empty, Notice, Portrait, Section } from "../design/Surface.tsx";
 import { texts } from "../i18n/texts.ts";
 import { useThumbnail } from "../pictures/pictures.ts";
-import { LinkButton, linkTo } from "../shell/links.tsx";
+import { IconLink, LinkButton, linkTo } from "../shell/links.tsx";
 import { Problem } from "../shell/Problem.tsx";
 import { Loading, Screen } from "../shell/Screen.tsx";
 import { LIBRARY, useLibrary, useUnsent } from "./library.ts";
@@ -25,17 +34,18 @@ const t = texts("library", {
   alone: "Not in a campaign",
   showArchived: "Show archived characters",
   showActive: "Back to your characters",
+  activity: "Activity of your characters",
   none: "You have no characters yet",
   noneText: "Make one on a starter system, or on rules of your own.",
   noneArchived: "Nothing is archived",
   notFound: "No character has this name",
   more: "More for {name}",
-  copy: "Make a copy",
+  duplicate: "Duplicate",
   archive: "Archive",
   recover: "Recover",
   archived: "{name} is archived",
   recovered: "{name} is back with your characters",
-  copied: "{name} has a copy",
+  duplicated: "{name} has a copy",
   openCopy: "Open the copy",
   undo: "Undo",
   waiting: "Not sent yet",
@@ -70,9 +80,12 @@ function Shelf({ archived }: { archived: boolean }) {
       title={t(archived ? "archivedTitle" : "title")}
       actions={
         !archived && (
-          <LinkButton to="/characters/new" look="primary" icon={Plus}>
-            {t("new")}
-          </LinkButton>
+          <>
+            <IconLink to="/characters/activity" label={t("activity")} icon={History} />
+            <LinkButton to="/characters/new" look="primary" icon={Plus}>
+              {t("new")}
+            </LinkButton>
+          </>
         )
       }
     >
@@ -105,12 +118,14 @@ function Shelf({ archived }: { archived: boolean }) {
           </List>
         </Section>
       ))}
-      <p>{linkTo(archived ? "/characters" : ARCHIVED)(t(archived ? "showActive" : "showArchived"))}</p>
+      <LinkButton to={archived ? "/characters" : ARCHIVED} look="quiet" icon={archived ? ArrowLeft : Archive}>
+        {t(archived ? "showActive" : "showArchived")}
+      </LinkButton>
     </Screen>
   );
 }
 
-type What = "archive" | "recover" | "copy";
+type What = "archive" | "recover" | "duplicate";
 type Act = (what: What, character: LibraryCharacter) => void;
 
 function CharacterRow({
@@ -130,7 +145,7 @@ function CharacterRow({
     onSelect: () => onAct(what, character),
   });
   const items = [
-    ...(rights.own && lifecycle === "active" ? [item("copy", Copy)] : []),
+    ...(rights.own && lifecycle === "active" ? [item("duplicate", Copy)] : []),
     ...(rights.manage
       ? [lifecycle === "active" ? item("archive", Archive) : item("recover", ArchiveRestore)]
       : []),
@@ -168,11 +183,11 @@ function useActions() {
     const params = { characterId };
     setLast(undefined);
     const onSuccess = (answer: CharacterMutation) => setLast({ what, character, answer });
-    if (what === "copy") copy.mutate({ params }, { onSuccess });
+    if (what === "duplicate") copy.mutate({ params }, { onSuccess });
     else manage.mutate({ params, body: { command: what, expectedRevision } }, { onSuccess });
   };
   const back = last && { ...last.character, revision: last.answer.revision };
-  const said = { archive: "archived", recover: "recovered", copy: "copied" } as const;
+  const said = { archive: "archived", recover: "recovered", duplicate: "duplicated" } as const;
   return {
     act,
     failed: manage.error ?? copy.error,
@@ -181,7 +196,7 @@ function useActions() {
         tone="ok"
         title={t(said[last.what], { name: last.character.name })}
         action={
-          last.what === "copy" ? (
+          last.what === "duplicate" ? (
             <LinkButton to={`/characters/${last.answer.characterId}`}>{t("openCopy")}</LinkButton>
           ) : (
             <Button icon={Undo2} onClick={() => act(last.what === "archive" ? "recover" : "archive", back)}>

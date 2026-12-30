@@ -5,14 +5,16 @@ import { useCall } from "./client.ts";
 
 type Keyed<Key extends RouteKey> =
   CallInput<Key> extends { readonly body: { idempotencyKey: string } } ? Key : never;
+/** Of each of several bodies on its own. */
+type Unkeyed<Body> = Body extends unknown ? Omit<Body, "idempotencyKey"> : never;
 /** What a change asks for. Its key is made here. */
 export type Change<Key extends RouteKey> =
   CallInput<Key> extends infer Input
     ? Input extends { readonly body: infer Body }
       ? Omit<Input, "body"> &
-          ([keyof Omit<Body, "idempotencyKey">] extends [never]
+          ([keyof Unkeyed<Body>] extends [never]
             ? { readonly body?: undefined }
-            : { readonly body: Omit<Body, "idempotencyKey"> })
+            : { readonly body: Unkeyed<Body> })
       : never
     : never;
 
@@ -26,10 +28,15 @@ export function useChange<Key extends RouteKey>(
   {
     onDone,
     touches = [],
+    after,
+    timeoutMs,
   }: {
     onDone?: (answer: CallOutput<Key>, change: Change<Key>) => void;
     /** The queries that show something else afterwards, also after a refusal that says so. */
-    touches?: readonly QueryKey[];
+    touches?: readonly QueryKey[] | undefined;
+    /** Reads again what shows the change. Its button stays busy until then. */
+    after?: (() => Promise<void>) | undefined;
+    timeoutMs?: number | undefined;
   } = {},
 ) {
   const call = useCall();
@@ -42,11 +49,12 @@ export function useChange<Key extends RouteKey>(
       // The types hold for whoever calls this; inside, the route is not known.
       const given = change as { readonly body?: object };
       const input = { ...given, body: { ...given.body, idempotencyKey: asked.current.key } };
-      const answer = await call(route as RouteKey, input as never);
+      const answer = await call(route as RouteKey, input as never, { ...(timeoutMs && { timeoutMs }) });
       asked.current = undefined;
       return answer as CallOutput<Key>;
     },
     onSuccess: (answer, change) => onDone?.(answer, change),
-    onSettled: () => Promise.all(touches.map((queryKey) => client.invalidateQueries({ queryKey }))),
+    onSettled: () =>
+      Promise.all([after?.(), ...touches.map((queryKey) => client.invalidateQueries({ queryKey }))]),
   });
 }

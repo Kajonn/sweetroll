@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "../../design/Button.tsx";
 import { Stat, Stats } from "../../design/List.tsx";
@@ -6,6 +6,8 @@ import { Dialog } from "../../design/Overlay.tsx";
 import { Portrait } from "../../design/Surface.tsx";
 import { isEmpty, valueText } from "../../fields/values.ts";
 import { texts } from "../../i18n/texts.ts";
+import { page, Part } from "../../shell/pages.ts";
+import { Loading } from "../../shell/Screen.tsx";
 import type { Entry } from "../../sync/subject.ts";
 import { EntryForm, type Filled } from "./EntryForm.tsx";
 import { amountText, type Definition, isCounted, isPersonal } from "./entries.ts";
@@ -17,12 +19,16 @@ const t = texts("entryDialog", {
   remove: "Remove",
   worked: "Worked out by the rules",
   values: "Values",
+  picture: "Picture",
+  pictureOf: "Picture of {name}",
   sure: "Remove {name}?",
   sureText: "It is taken off this character. This cannot be undone.",
   keep: "Keep it",
   quantity: "Quantity",
   unknown: "This part of the rules is not on this device yet. Its values can be changed with a connection.",
 });
+
+const PICTURE = page<{ entry: Entry; onDone: () => void }>(() => import("../manage/EntryPicture.tsx"));
 
 /** Everything about one item, to read and to change. */
 export function EntryDialog({
@@ -34,12 +40,14 @@ export function EntryDialog({
   definition: Definition | undefined;
   onClose: () => void;
 }) {
-  const { editable, run } = useSheet();
+  const { editable, ready, run } = useSheet();
   const picture = useEntryPicture(entry?.entryId);
-  const [removing, setRemoving] = useState(false);
+  /** What the dialog asks for in place of the values. */
+  const [asked, setAsked] = useState<"removal" | "picture">();
+  const removing = asked === "removal";
   const form = useId();
   const close = () => {
-    setRemoving(false);
+    setAsked(undefined);
     onClose();
   };
   const known = entry !== undefined && (definition !== undefined || isPersonal(entry));
@@ -59,7 +67,7 @@ export function EntryDialog({
 
   const actions = removing ? (
     <>
-      <Button onClick={() => setRemoving(false)}>{t("keep")}</Button>
+      <Button onClick={() => setAsked(undefined)}>{t("keep")}</Button>
       <Button
         look="danger"
         onClick={() => {
@@ -72,8 +80,11 @@ export function EntryDialog({
     </>
   ) : (
     <>
-      <Button icon={Trash2} look="quiet" onClick={() => setRemoving(true)}>
+      <Button icon={Trash2} look="quiet" onClick={() => setAsked("removal")}>
         {t("remove")}
+      </Button>
+      <Button icon={ImagePlus} look="quiet" disabled={!ready} onClick={() => setAsked("picture")}>
+        {t("picture")}
       </Button>
       {canSave && (
         <Button look="primary" submit form={form}>
@@ -82,15 +93,20 @@ export function EntryDialog({
       )}
     </>
   );
+  const name = entry?.label ?? "";
+  const title = removing ? t("sure", { name }) : asked === "picture" ? t("pictureOf", { name }) : name;
   return (
     <Dialog
-      title={removing ? t("sure", { name: entry?.label ?? "" }) : (entry?.label ?? "")}
+      title={title}
       open={entry !== undefined}
       onClose={close}
-      actions={editable && actions}
+      actions={editable && asked !== "picture" && actions}
     >
       {removing && <p>{t("sureText")}</p>}
-      {entry && !removing && (
+      {entry && asked === "picture" && (
+        <Part page={PICTURE} meanwhile={<Loading />} entry={entry} onDone={() => setAsked(undefined)} />
+      )}
+      {entry && asked === undefined && (
         <>
           {picture && <Portrait name={entry.label} src={picture} size="l" />}
           <Facts entry={entry} definition={definition} withValues={!editable} />

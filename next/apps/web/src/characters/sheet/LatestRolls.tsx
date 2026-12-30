@@ -8,6 +8,7 @@ import { RollCard } from "../../rolls/RollCard.tsx";
 import { outcomeText } from "../../rolls/describe.ts";
 import { type ActivityEvent, useLatestActivity } from "../activity.ts";
 import { namesOf, rollTitle } from "../names.ts";
+import { Push } from "./LatestResult.tsx";
 import { useSheet } from "./SheetContext.ts";
 
 const t = texts("latestRolls", { title: "Latest rolls" });
@@ -44,9 +45,20 @@ export function LatestRolls() {
 export function RollDialog({ event, onClose }: { event: ActivityEvent | undefined; onClose: () => void }) {
   const { view } = useSheet().play;
   const title = event ? rollTitle(view, event) : "";
+  const roll = event?.roll;
+  const { entryId } = (event?.payload ?? {}) as { entryId?: string };
   return (
     <Dialog title={title} open={event !== undefined} onClose={onClose}>
-      {event?.roll && <RollCard roll={event.roll} title={title} names={namesOf(view)} />}
+      {roll && (
+        <RollCard
+          roll={roll}
+          title={title}
+          names={namesOf(view)}
+          actions={
+            roll.push && <Push result={{ actionId: roll.actionId, entryId }} roll={roll} onPush={onClose} />
+          }
+        />
+      )}
     </Dialog>
   );
 }

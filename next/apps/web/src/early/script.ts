@@ -48,7 +48,7 @@ declare const SCREENS: readonly (readonly [address: string, files: readonly stri
   };
   ask("/api/v1/session");
 
-  const id = /^\/characters\/([\da-f-]{36})$/.exec(path)?.[1];
+  const id = /^\/characters\/([\da-f-]{36})(\/|$)/.exec(path)?.[1];
   if (id === undefined) return;
   const character = `/api/v1/characters/${id}`;
   const source = new EventSource(`${character}/events`);

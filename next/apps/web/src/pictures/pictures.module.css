@@ -1,0 +1,19 @@
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.preview {
+  justify-self: center;
+  max-inline-size: 100%;
+  max-block-size: 240px;
+  border-radius: var(--radius-control);
+}
+
+.whole {
+  justify-self: center;
+  max-inline-size: 100%;
+  max-block-size: 70dvh;
+  border-radius: var(--radius-control);
+}

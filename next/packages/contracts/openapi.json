@@ -6551,6 +6551,802 @@
     }
    }
   },
+  "/characters/activity": {
+   "get": {
+    "operationId": "listPlayedActivity",
+    "description": "Read what happened to the characters you play, newest first, each where it is now, with the rolls you may see.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "characters:read"
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minLength": 1,
+       "maxLength": 2048,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "events",
+          "nextCursor"
+         ],
+         "properties": {
+          "events": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "eventId",
+             "kind",
+             "characterRevision",
+             "rollId",
+             "payload",
+             "requestId",
+             "occurredAt",
+             "character"
+            ],
+            "properties": {
+             "eventId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "characterRevision": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+             },
+             "rollId": {
+              "anyOf": [
+               {
+                "format": "uuid",
+                "type": "string"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             "roll": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "rollId",
+               "schemaVersion",
+               "breakdown",
+               "actionId",
+               "expression",
+               "dice",
+               "bindings",
+               "total",
+               "output",
+               "audience"
+              ],
+              "properties": {
+               "rollId": {
+                "format": "uuid",
+                "type": "string"
+               },
+               "schemaVersion": {
+                "const": "1.0",
+                "type": "string"
+               },
+               "targetCharacterId": {
+                "format": "uuid",
+                "type": "string"
+               },
+               "respondsTo": {
+                "format": "uuid",
+                "type": "string"
+               },
+               "push": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                 "version",
+                 "rollId",
+                 "rootRollId",
+                 "parentRollId",
+                 "attempt",
+                 "maxAttempts",
+                 "rerolledDiceIds",
+                 "faceOutcomes"
+                ],
+                "properties": {
+                 "version": {
+                  "const": "1.0",
+                  "type": "string"
+                 },
+                 "rollId": {
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                  "type": "string"
+                 },
+                 "rootRollId": {
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                  "type": "string"
+                 },
+                 "parentRollId": {
+                  "anyOf": [
+                   {
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                    "type": "string"
+                   },
+                   {
+                    "type": "null"
+                   }
+                  ]
+                 },
+                 "attempt": {
+                  "minimum": 0,
+                  "maximum": 10,
+                  "type": "integer"
+                 },
+                 "maxAttempts": {
+                  "minimum": 1,
+                  "maximum": 10,
+                  "type": "integer"
+                 },
+                 "rerolledDiceIds": {
+                  "maxItems": 100,
+                  "uniqueItems": true,
+                  "type": "array",
+                  "items": {
+                   "minLength": 1,
+                   "maxLength": 256,
+                   "type": "string"
+                  }
+                 },
+                 "faceOutcomes": {
+                  "maxItems": 32000,
+                  "type": "array",
+                  "items": {
+                   "additionalProperties": false,
+                   "type": "object",
+                   "required": [
+                    "groupId",
+                    "face",
+                    "combinedCount",
+                    "rerolledCount"
+                   ],
+                   "properties": {
+                    "groupId": {
+                     "minLength": 1,
+                     "maxLength": 256,
+                     "type": "string"
+                    },
+                    "face": {
+                     "minimum": 1,
+                     "maximum": 1000,
+                     "type": "integer"
+                    },
+                    "combinedCount": {
+                     "minimum": 0,
+                     "maximum": 100,
+                     "type": "integer"
+                    },
+                    "rerolledCount": {
+                     "minimum": 0,
+                     "maximum": 100,
+                     "type": "integer"
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               "breakdown": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                 "version",
+                 "rootId",
+                 "groups",
+                 "terms"
+                ],
+                "properties": {
+                 "version": {
+                  "const": "1.0",
+                  "type": "string"
+                 },
+                 "rootId": {
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "type": "string"
+                 },
+                 "cards": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                   "deckId",
+                   "deckLabel",
+                   "remaining",
+                   "drawn"
+                  ],
+                  "properties": {
+                   "deckId": {
+                    "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                    "type": "string"
+                   },
+                   "deckLabel": {
+                    "maxLength": 120,
+                    "type": "string"
+                   },
+                   "remaining": {
+                    "minimum": 0,
+                    "maximum": 200,
+                    "type": "integer"
+                   },
+                   "drawn": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                     "additionalProperties": false,
+                     "type": "object",
+                     "required": [
+                      "id",
+                      "label",
+                      "values"
+                     ],
+                     "properties": {
+                      "id": {
+                       "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                       "type": "string"
+                      },
+                      "label": {
+                       "maxLength": 120,
+                       "type": "string"
+                      },
+                      "values": {
+                       "additionalProperties": false,
+                       "maxProperties": 64,
+                       "type": "object",
+                       "patternProperties": {
+                        "^[a-z][a-z0-9_]{0,63}$": {
+                         "anyOf": [
+                          {
+                           "type": "string"
+                          },
+                          {
+                           "type": "number"
+                          },
+                          {
+                           "type": "boolean"
+                          },
+                          {
+                           "type": "null"
+                          }
+                         ]
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 },
+                 "groups": {
+                  "maxItems": 256,
+                  "type": "array",
+                  "items": {
+                   "additionalProperties": false,
+                   "type": "object",
+                   "required": [
+                    "id",
+                    "label",
+                    "count",
+                    "sides",
+                    "operation",
+                    "diceIds",
+                    "total"
+                   ],
+                   "properties": {
+                    "id": {
+                     "minLength": 1,
+                     "maxLength": 256,
+                     "type": "string"
+                    },
+                    "label": {
+                     "minLength": 1,
+                     "maxLength": 120,
+                     "type": "string"
+                    },
+                    "count": {
+                     "minimum": 0,
+                     "maximum": 100,
+                     "type": "integer"
+                    },
+                    "sides": {
+                     "minimum": 1,
+                     "maximum": 1000,
+                     "type": "integer"
+                    },
+                    "dieId": {
+                     "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                     "type": "string"
+                    },
+                    "symbol": {
+                     "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                     "type": "string"
+                    },
+                    "operation": {
+                     "anyOf": [
+                      {
+                       "const": "sum",
+                       "type": "string"
+                      },
+                      {
+                       "const": "countAtLeast",
+                       "type": "string"
+                      },
+                      {
+                       "const": "countAtMost",
+                       "type": "string"
+                      },
+                      {
+                       "const": "countEqual",
+                       "type": "string"
+                      },
+                      {
+                       "const": "countSymbol",
+                       "type": "string"
+                      },
+                      {
+                       "const": "keepHighest",
+                       "type": "string"
+                      },
+                      {
+                       "const": "keepLowest",
+                       "type": "string"
+                      }
+                     ]
+                    },
+                    "threshold": {
+                     "type": "integer"
+                    },
+                    "keepCount": {
+                     "minimum": 0,
+                     "maximum": 100,
+                     "type": "integer"
+                    },
+                    "modifiers": {
+                     "maxItems": 2,
+                     "uniqueItems": true,
+                     "type": "array",
+                     "items": {
+                      "anyOf": [
+                       {
+                        "const": "explode",
+                        "type": "string"
+                       },
+                       {
+                        "const": "rerollOnce",
+                        "type": "string"
+                       }
+                      ]
+                     }
+                    },
+                    "diceIds": {
+                     "maxItems": 100,
+                     "type": "array",
+                     "items": {
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "type": "string"
+                     }
+                    },
+                    "total": {
+                     "type": "number"
+                    }
+                   }
+                  }
+                 },
+                 "terms": {
+                  "maxItems": 256,
+                  "type": "array",
+                  "items": {
+                   "additionalProperties": false,
+                   "type": "object",
+                   "required": [
+                    "id",
+                    "operation",
+                    "operandIds",
+                    "value"
+                   ],
+                   "properties": {
+                    "id": {
+                     "minLength": 1,
+                     "maxLength": 256,
+                     "type": "string"
+                    },
+                    "operation": {
+                     "minLength": 1,
+                     "maxLength": 32,
+                     "type": "string"
+                    },
+                    "operandIds": {
+                     "maxItems": 8,
+                     "type": "array",
+                     "items": {
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "type": "string"
+                     }
+                    },
+                    "value": {
+                     "anyOf": [
+                      {
+                       "anyOf": [
+                        {
+                         "type": "string"
+                        },
+                        {
+                         "type": "number"
+                        },
+                        {
+                         "type": "boolean"
+                        },
+                        {
+                         "type": "null"
+                        }
+                       ]
+                      },
+                      {
+                       "uniqueItems": true,
+                       "type": "array",
+                       "items": {
+                        "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                        "type": "string"
+                       }
+                      }
+                     ]
+                    },
+                    "groupId": {
+                     "minLength": 1,
+                     "maxLength": 256,
+                     "type": "string"
+                    },
+                    "symbol": {
+                     "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                     "type": "string"
+                    },
+                    "reused": {
+                     "const": true,
+                     "type": "boolean"
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               "actionId": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+               },
+               "expression": {
+                "type": "string"
+               },
+               "dice": {
+                "type": "array",
+                "items": {
+                 "additionalProperties": false,
+                 "type": "object",
+                 "required": [
+                  "sides",
+                  "value",
+                  "kept"
+                 ],
+                 "properties": {
+                  "sides": {
+                   "minimum": 1,
+                   "maximum": 1000,
+                   "type": "integer"
+                  },
+                  "value": {
+                   "type": "number"
+                  },
+                  "faceLabel": {
+                   "minLength": 1,
+                   "maxLength": 120,
+                   "type": "string"
+                  },
+                  "symbols": {
+                   "maxProperties": 16,
+                   "additionalProperties": false,
+                   "type": "object",
+                   "patternProperties": {
+                    "^[a-z][a-z0-9_]{0,63}$": {
+                     "minimum": 1,
+                     "maximum": 100,
+                     "type": "integer"
+                    }
+                   }
+                  },
+                  "kept": {
+                   "type": "boolean"
+                  },
+                  "id": {
+                   "minLength": 1,
+                   "maxLength": 256,
+                   "type": "string"
+                  },
+                  "groupId": {
+                   "minLength": 1,
+                   "maxLength": 256,
+                   "type": "string"
+                  },
+                  "success": {
+                   "type": "boolean"
+                  },
+                  "rerolledFrom": {
+                   "minLength": 1,
+                   "maxLength": 256,
+                   "type": "string"
+                  },
+                  "explodedFrom": {
+                   "minLength": 1,
+                   "maxLength": 256,
+                   "type": "string"
+                  }
+                 }
+                }
+               },
+               "bindings": {
+                "type": "array",
+                "items": {
+                 "additionalProperties": false,
+                 "type": "object",
+                 "required": [
+                  "scope",
+                  "definitionId",
+                  "value"
+                 ],
+                 "properties": {
+                  "scope": {
+                   "anyOf": [
+                    {
+                     "const": "fields",
+                     "type": "string"
+                    },
+                    {
+                     "const": "inputs",
+                     "type": "string"
+                    },
+                    {
+                     "const": "item",
+                     "type": "string"
+                    },
+                    {
+                     "const": "aggregates",
+                     "type": "string"
+                    },
+                    {
+                     "const": "target",
+                     "type": "string"
+                    },
+                    {
+                     "const": "opposed",
+                     "type": "string"
+                    }
+                   ]
+                  },
+                  "definitionId": {
+                   "minLength": 1,
+                   "maxLength": 205,
+                   "type": "string"
+                  },
+                  "value": {
+                   "anyOf": [
+                    {
+                     "anyOf": [
+                      {
+                       "type": "string"
+                      },
+                      {
+                       "type": "number"
+                      },
+                      {
+                       "type": "boolean"
+                      },
+                      {
+                       "type": "null"
+                      }
+                     ]
+                    },
+                    {
+                     "uniqueItems": true,
+                     "type": "array",
+                     "items": {
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                      "type": "string"
+                     }
+                    }
+                   ]
+                  }
+                 }
+                }
+               },
+               "total": {
+                "type": "number"
+               },
+               "outcome": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                 "id",
+                 "label"
+                ],
+                "properties": {
+                 "id": {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                 },
+                 "label": {
+                  "type": "string"
+                 }
+                }
+               },
+               "details": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                 "additionalProperties": false,
+                 "type": "object",
+                 "required": [
+                  "id",
+                  "label",
+                  "value"
+                 ],
+                 "properties": {
+                  "id": {
+                   "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                   "type": "string"
+                  },
+                  "label": {
+                   "type": "string"
+                  },
+                  "value": {
+                   "type": "number"
+                  }
+                 }
+                }
+               },
+               "output": {
+                "type": "string"
+               },
+               "audience": {
+                "anyOf": [
+                 {
+                  "const": "owner_only",
+                  "type": "string"
+                 },
+                 {
+                  "const": "gm_only",
+                  "type": "string"
+                 },
+                 {
+                  "const": "campaign",
+                  "type": "string"
+                 }
+                ]
+               }
+              }
+             },
+             "payload": {
+              "additionalProperties": true,
+              "type": "object",
+              "properties": {}
+             },
+             "requestId": {
+              "type": "string"
+             },
+             "occurredAt": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "character": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "characterId",
+               "name"
+              ],
+              "properties": {
+               "characterId": {
+                "format": "uuid",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              }
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "anyOf": [
+            {
+             "minLength": 1,
+             "maxLength": 2048,
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
   "/characters/{characterId}/activity": {
    "get": {
     "operationId": "listCharacterActivity",

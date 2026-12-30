@@ -72,15 +72,20 @@ const keyOf = ({ validationId, targetDefinitionId }: ViewValidationV1): string =
 
 /** Values that the rules need and no sheet asks for, as long as one is missing. */
 function ToComplete() {
-  const { view } = useSheet().play;
-  const fields = view.completionFields ?? [];
-  if (!fields.some(({ value }) => isEmpty(value))) return null;
-  const blocks = blocksOf({ id: "completion", label: "", elements: fields });
+  const fields = useSheet().play.view.completionFields ?? [];
+  return fields.some(({ value }) => isEmpty(value)) ? (
+    <CompletionFields title={t("complete")} aside={<ListChecks size={20} aria-hidden />} />
+  ) : null;
+}
+
+export function CompletionFields({ title, aside }: { title: string; aside?: ReactNode }) {
+  const elements = useSheet().play.view.completionFields ?? [];
+  const blocks = blocksOf({ id: "completion", label: "", elements });
   return (
-    <Section title={t("complete")} aside={<ListChecks size={20} aria-hidden />}>
+    <Section title={title} aside={aside}>
       {blocks.map((block) =>
         block.kind === "tiles" ? (
-          <Tiles key={block.id} label={t("complete")} fields={block.fields} />
+          <Tiles key={block.id} label={title} fields={block.fields} />
         ) : (
           block.kind === "field" && <FieldBlock key={block.id} field={block.field} />
         ),

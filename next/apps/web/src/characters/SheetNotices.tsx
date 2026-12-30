@@ -2,14 +2,17 @@ import { Archive, CloudAlert, Eye, RefreshCw, WifiOff } from "lucide-react";
 import { Button } from "../design/Button.tsx";
 import { Notice } from "../design/Surface.tsx";
 import { texts } from "../i18n/texts.ts";
+import { LinkButton } from "../shell/links.tsx";
 import { Problem } from "../shell/Problem.tsx";
 import type { CharacterState, CharacterSync } from "../sync/character-sync.ts";
 
 const t = texts("sheetNotices", {
   offline: "You are offline",
   offlineText: "Rolls need a connection. Everything else is saved here and sent later.",
+  offlineManaged: "The name, the picture and the rules can be changed again with a connection.",
   archived: "This character is archived",
   archivedText: "It can be read. Recover it to play it again.",
+  manage: "Go to Manage",
   archivedCampaign: "The campaign of this character is archived",
   archivedCampaignText: "The character can be read, but not played.",
   elsewhere: "This character is open in another tab",
@@ -26,10 +29,13 @@ export function SheetNotices({
   state: { play, readOnly, problem },
   sync,
   connected,
+  managed = false,
 }: {
   state: CharacterState;
   sync: CharacterSync;
   connected: boolean;
+  /** The screen is Manage, and not the sheet. */
+  managed?: boolean;
 }) {
   if (readOnly === "storage")
     return (
@@ -53,9 +59,15 @@ export function SheetNotices({
       </Notice>
     );
   if (play && !play.playable) {
-    const what = play.character.lifecycle === "archived" ? "archived" : "archivedCampaign";
+    const { lifecycle, characterId } = play.character;
+    const what = lifecycle === "archived" ? "archived" : "archivedCampaign";
+    const leads = what === "archived" && play.rights.manage && !managed;
     return (
-      <Notice icon={Archive} title={t(what)}>
+      <Notice
+        icon={Archive}
+        title={t(what)}
+        action={leads && <LinkButton to={`/characters/${characterId}/manage`}>{t("manage")}</LinkButton>}
+      >
         {t(`${what}Text`)}
       </Notice>
     );
@@ -63,7 +75,7 @@ export function SheetNotices({
   if (!connected)
     return (
       <Notice icon={WifiOff} title={t("offline")}>
-        {t("offlineText")}
+        {t(managed ? "offlineManaged" : "offlineText")}
       </Notice>
     );
   return problem ? <Problem error={problem} onRetry={() => void sync.refresh()} /> : null;

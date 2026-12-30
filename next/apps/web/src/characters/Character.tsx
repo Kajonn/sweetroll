@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "wouter";
 import { Empty, Portrait } from "../design/Surface.tsx";
 import { SyncStatus } from "../design/SyncStatus.tsx";
@@ -9,6 +9,7 @@ import { useThumbnail } from "../pictures/pictures.ts";
 import { outcomeText } from "../rolls/describe.ts";
 import { DebugOnly } from "../session/debug.tsx";
 import { linkTo } from "../shell/links.tsx";
+import { page, Show } from "../shell/pages.ts";
 import { Problem } from "../shell/Problem.tsx";
 import { Loading, Screen } from "../shell/Screen.tsx";
 import type { CharacterState, CharacterSync } from "../sync/character-sync.ts";
@@ -33,6 +34,10 @@ const t = texts("character", {
   result: "{title}: {total}",
   debug: "Character {id}, revision {revision}, rules {rules}",
 });
+
+const MANAGING = page(() => import("./manage/Managing.tsx"));
+/** Manage, and what opens from there. Every other address shows the sheet. */
+const MANAGED = ["manage", "activity", "rules", "texts"];
 
 export default function Character() {
   const { characterId = "" } = useParams<{ characterId: string }>();
@@ -75,6 +80,8 @@ function Shown({
   sync: CharacterSync;
 }) {
   const online = useOnline();
+  const { view: address = "" } = useParams<{ view?: string }>();
+  const managed = MANAGED.includes(address);
   const [search] = useSearchParams();
   const [result, setResult] = useResult(sync);
   const [asked, setAsked] = useReview(state);
@@ -89,9 +96,12 @@ function Shown({
     connected,
     waiting: state.waiting,
     delayed: state.sync === "pending" || state.sync === "confirming" || state.sync === "signIn",
+    ready: state.readOnly === undefined && connected && state.waiting.length === 0,
     run: (command) => void sync.run(command),
+    refresh: () => sync.refresh(),
   };
   const { sheets } = view;
+  const home = `/characters/${characterId}`;
   const at = sheets.find(({ id }) => id === search.get("sheet"))?.id ?? sheets[0]?.id;
   return (
     <SheetProvider value={sheet}>
@@ -106,21 +116,28 @@ function Shown({
             </>
           }
         >
-          {sheets.length > 1 && (
-            <Views
-              label={t("views")}
-              items={sheets.map(({ id, label }) => ({
-                name: label,
-                current: id === at,
-                link: linkTo(`/characters/${characterId}?sheet=${encodeURIComponent(id)}`),
-              }))}
+          <Views
+            label={t("views")}
+            items={[
+              ...sheets.map(({ id, label }, place) => ({
+                name: sheets.length > 1 ? label : t("play"),
+                current: !managed && id === at,
+                link: linkTo(place === 0 ? home : `${home}?sheet=${encodeURIComponent(id)}`),
+              })),
+              { name: t("manage"), current: managed, link: linkTo(`${home}/manage`) },
+            ]}
+          />
+          <SheetNotices state={state} sync={sync} connected={connected} managed={managed} />
+          {managed ? (
+            <Suspense fallback={<Loading />}>
+              <Show page={MANAGING} />
+            </Suspense>
+          ) : (
+            <Play
+              sheetId={at}
+              result={result && <LatestResult result={result} onClose={() => setResult(undefined)} />}
             />
           )}
-          <SheetNotices state={state} sync={sync} connected={connected} />
-          <Play
-            sheetId={at}
-            result={result && <LatestResult result={result} onClose={() => setResult(undefined)} />}
-          />
           <DebugOnly>
             <p className={styles.debug}>
               {t("debug", {

@@ -32,6 +32,7 @@ import type {
 } from "./runtime-types.ts";
 import { actionDeckId } from "../package/action-references.ts";
 import { copyTemplate } from "../package/templates.ts";
+import { entryName } from "./projection.ts";
 import { pushOptions } from "./push.ts";
 import { resolveCharacter } from "./resolve-character.ts";
 import { decodeRuntimeState } from "./state.ts";
@@ -137,6 +138,8 @@ export function createSystemRuntime(
               const action = findOwnedAction(packageValue, entity.id, actionId);
               return action === undefined ? null : actionDeckId(action);
             },
+            entryName: (entry: Parameters<PreparedResolution["entryName"]>[0]) =>
+              entryName(packageValue, entry),
             copyTemplate: (...[template, place]: Parameters<PreparedResolution["copyTemplate"]>) =>
               copyTemplate(packageValue, entity.id, template, place),
             pushOptions({ state, parent, context }: Parameters<PreparedResolution["pushOptions"]>[0]) {

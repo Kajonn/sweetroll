@@ -85,7 +85,7 @@ for (const width of WIDTHS) {
       await expect(page.getByText("Nothing is archived")).toBeVisible();
       await page.getByRole("link", { name: "Back to your characters" }).click();
 
-      await choose("Osric", "Make a copy");
+      await choose("Osric", "Duplicate");
       await expect(row("Osric")).toHaveCount(2);
       await page.getByRole("link", { name: "Open the copy" }).click();
       await expect(page.getByRole("heading", { name: "Osric" })).toBeVisible();

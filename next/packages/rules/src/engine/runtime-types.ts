@@ -209,6 +209,8 @@ export type PreparedResolution = ((
     parent: NormalizedRoll;
     context: PushContext;
   }): RuntimeResult<PushOptions>;
+  /** What the sheet calls an entry. */
+  entryName(entry: RuntimeStateV1["entries"][string]): string;
   /** The copy of a campaign's template for this character; undefined when it cannot use its base there. */
   copyTemplate(
     template: Parameters<typeof copyTemplate>[2],

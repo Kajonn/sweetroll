@@ -27,16 +27,16 @@ export function Dialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: with another title it asks for something else.
   useEffect(() => {
     const element = dialog.current;
     if (element === null) return;
-    if (open && !element.open) {
-      element.showModal();
-      // The title is read first, and no keyboard covers the rest of a phone.
-      element.querySelector<HTMLElement>("[data-first], h2")?.focus();
-    }
-    if (!open && element.open) element.close();
-  }, [open]);
+    if (!open) return element.close();
+    const opens = !element.open;
+    if (opens) element.showModal();
+    // What had the focus is gone when the dialog went on to its next question.
+    if (opens || !element.contains(document.activeElement)) firstOf(element)?.focus();
+  }, [open, title]);
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a dialog by itself.
@@ -64,6 +64,10 @@ export function Dialog({
     </dialog>
   );
 }
+
+/** The title is read first, and no keyboard covers the rest of a phone, unless typing is what it is for. */
+const firstOf = (dialog: HTMLElement): HTMLElement | null =>
+  dialog.querySelector<HTMLElement>("[data-first]") ?? dialog.querySelector("h2");
 
 export type MenuItem = {
   label: string;

@@ -53,7 +53,15 @@ export function LatestResult({ result, onClose }: { result: Result; onClose: () 
 }
 
 /** Rolls the same dice again, where the rules allow that. */
-function Push({ result: { actionId, entryId }, roll }: { result: Result; roll: Roll }) {
+export function Push({
+  result: { actionId, entryId },
+  roll,
+  onPush = () => {},
+}: {
+  result: Pick<Result, "actionId" | "entryId">;
+  roll: Roll;
+  onPush?: () => void;
+}) {
   const { characterId, editable, connected, waiting, run } = useSheet();
   const call = useCall();
   const { rollId } = roll;
@@ -74,7 +82,10 @@ function Push({ result: { actionId, entryId }, roll }: { result: Result; roll: R
       busy={busy}
       disabled={!editable || !connected}
       title={t("again", { count: data.eligibleDiceIds.length })}
-      onClick={() => run({ kind: "push", rollId, actionId, ...(entryId !== undefined && { entryId }) })}
+      onClick={() => {
+        run({ kind: "push", rollId, actionId, ...(entryId !== undefined && { entryId }) });
+        onPush();
+      }}
     >
       {t("push")}
     </Button>

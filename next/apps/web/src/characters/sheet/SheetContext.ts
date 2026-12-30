@@ -16,7 +16,11 @@ export type Sheet = {
   readonly waiting: readonly Queued[];
   /** They wait for longer than a moment, so it is worth saying. */
   readonly delayed: boolean;
+  /** This tab may ask the server for another change: nothing is on its way, and there is a connection. */
+  readonly ready: boolean;
   run(command: SheetCommand): void;
+  /** Reads the character again, and is done when the sheet shows it. */
+  refresh(): Promise<void>;
 };
 
 const SheetContext = createContext<Sheet | undefined>(undefined);

@@ -21,9 +21,19 @@ type Row = {
 };
 
 /**
- * The characters that a person plays, the last changed first: their own, and
- * those they control in campaigns. A GM finds the others in the campaign.
+ * The characters `ch` that the person $1 plays, with their campaign `c` and
+ * their membership `m` of it: their own, and those they control in campaigns.
+ * A GM finds the others in the campaign.
  */
+export const PLAYED = `(SELECT id FROM characters WHERE owner_id = $1
+     UNION SELECT character_id FROM character_controllers WHERE user_id = $1) mine
+   JOIN characters ch ON ch.id = mine.id
+   LEFT JOIN campaigns c ON c.id = ch.campaign_id
+   LEFT JOIN campaign_members m
+     ON m.campaign_id = ch.campaign_id AND m.user_id = $1 AND m.status = 'active'`;
+export const IS_PLAYED = "(ch.owner_id = $1 OR m.role IS NOT NULL)";
+
+/** The characters that a person plays, the last changed first. */
 export async function listPlayedCharacters(
   tx: Queryable,
   principal: Principal,
@@ -34,15 +44,10 @@ export async function listPlayedCharacters(
     `SELECT ch.id, ch.owner_id, ch.name, s.name AS system_name, ch.art->'portrait' AS portrait, ch.revision,
             ch.lifecycle, ch.updated_at, ch.campaign_id, c.title AS campaign_title,
             c.status AS campaign_status, m.role
-     FROM (SELECT id FROM characters WHERE owner_id = $1
-           UNION SELECT character_id FROM character_controllers WHERE user_id = $1) mine
-       JOIN characters ch ON ch.id = mine.id
+     FROM ${PLAYED}
        JOIN system_versions v ON v.id = ch.system_version_id
        JOIN systems s ON s.id = v.system_id
-       LEFT JOIN campaigns c ON c.id = ch.campaign_id
-       LEFT JOIN campaign_members m
-         ON m.campaign_id = ch.campaign_id AND m.user_id = $1 AND m.status = 'active'
-     WHERE (ch.owner_id = $1 OR m.role IS NOT NULL)
+     WHERE ${IS_PLAYED}
        AND ($2::text IS NULL OR ch.lifecycle = $2)
        AND ($3::timestamptz IS NULL OR (ch.updated_at, ch.id) < ($3, $4::uuid))
      ORDER BY ch.updated_at DESC, ch.id DESC LIMIT $5`,

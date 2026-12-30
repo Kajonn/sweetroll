@@ -76,6 +76,61 @@ export async function publish(page: Page, document: SystemDocumentV1): Promise<s
   return published(page, system.systemId, saved.draft.revision);
 }
 
+/** Publishes the next version of the system that a character is on. */
+export async function publishNext(
+  page: Page,
+  characterId: string,
+  document: SystemDocumentV1,
+  { version, notes }: { version: string; notes: string },
+): Promise<{ systemId: string; versionId: string }> {
+  const { systemVersionId } = await api<{ systemVersionId: string }>(
+    page,
+    "GET",
+    `/characters/${characterId}`,
+  );
+  const { systemId } = await api<{ systemId: string }>(
+    page,
+    "GET",
+    `/characters/creation-options?systemVersionId=${systemVersionId}`,
+  );
+  const { draft } = await api<Draft>(page, "GET", `/systems/${systemId}`);
+  const saved = await api<Draft>(page, "PUT", `/systems/${systemId}/draft`, {
+    document,
+    expectedRevision: draft.revision,
+  });
+  const { versionId } = await api<{ versionId: string }>(page, "POST", `/systems/${systemId}/publish`, {
+    expectedRevision: saved.draft.revision,
+    semanticVersion: version,
+    releaseNotes: notes,
+    ...key(),
+  });
+  return { systemId, versionId };
+}
+
+/** Publishes an extension with one item for a version of a system. */
+export async function extend(
+  page: Page,
+  { systemId, versionId, name, item }: { systemId: string; versionId: string; name: string; item: string },
+): Promise<void> {
+  type Workspace = { extension: { extensionId: string }; draft: { revision: number; document: object } };
+  const { extension, draft } = await api<Workspace>(page, "POST", `/systems/${systemId}/extensions`, {
+    baseVersionId: versionId,
+    name,
+    ...key(),
+  });
+  const path = `/extensions/${extension.extensionId}`;
+  const template = { kind: "item", id: item.toLowerCase(), label: item, fields: [], grantedActions: [] };
+  const saved = await api<Workspace>(page, "PUT", `${path}/draft`, {
+    document: { ...draft.document, templates: [template] },
+    expectedRevision: draft.revision,
+  });
+  await api(page, "POST", `${path}/publish`, {
+    expectedRevision: saved.draft.revision,
+    semanticVersion: "1.0.0",
+    ...key(),
+  });
+}
+
 /** Rowan on the Winter Trail, a system with one of everything. */
 export const trailCharacter = async (page: Page): Promise<string> =>
   characterOn(page, await publish(page, trailDocument));

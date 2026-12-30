@@ -11,6 +11,9 @@ export type Look = "primary" | "plain" | "quiet" | "danger";
 /** For a link that stands where a button would. */
 export const buttonLook = (look: Look): string => classes(styles.button, styles[look]);
 
+export const iconButtonLook = (look: "plain" | "quiet"): string =>
+  classes(styles.button, styles.icon, styles[look]);
+
 export type ButtonProps = Native & {
   children: ReactNode;
   look?: Look;
@@ -59,7 +62,7 @@ export function IconButton({ label, icon: Icon, look = "quiet", className, ...re
     <button
       {...rest}
       type="button"
-      className={classes(styles.button, styles.icon, styles[look], className)}
+      className={classes(iconButtonLook(look), className)}
       aria-label={label}
       title={label}
     >

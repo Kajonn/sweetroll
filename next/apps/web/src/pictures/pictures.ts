@@ -6,6 +6,16 @@ import { useStore } from "../sync/SyncContext.ts";
 
 type Thumbnail = { readonly fileId: string; readonly blob: Blob };
 
+type Of = { readonly characterId: string; readonly fileId: string; readonly entryId?: string | undefined };
+
+/** Where a picture of a character is, the whole of it or a small copy. */
+export function pictureAddress({ entryId, ...params }: Of, size: "whole" | "small"): string {
+  const end = size === "small" ? "/thumbnail" : "";
+  return entryId === undefined
+    ? address(`/characters/{characterId}/portrait/{fileId}${end}`, params)
+    : address(`/characters/{characterId}/entries/{entryId}/image/{fileId}${end}`, { ...params, entryId });
+}
+
 /**
  * A small picture of a character, from this device when it is there. The
  * server lets no browser keep pictures, since who may see one can change; they
@@ -19,7 +29,7 @@ export function useThumbnail(
   const openStore = useStore();
   const { data } = useQuery({
     queryKey: ["thumbnail", characterId, entryId ?? "portrait", fileId],
-    queryFn: storedRead(openStore, (signal) => read(characterId, entryId, fileId ?? "", signal), {
+    queryFn: storedRead(openStore, (signal) => read({ characterId, entryId, fileId: fileId ?? "" }, signal), {
       keptAs: ["thumbnail", characterId, entryId ?? "portrait"],
       enough: (kept) => kept.fileId === fileId,
     }),
@@ -29,26 +39,14 @@ export function useThumbnail(
   return useAddress(fileId === undefined ? undefined : data?.blob);
 }
 
-async function read(
-  characterId: string,
-  entryId: string | undefined,
-  fileId: string,
-  signal: AbortSignal,
-): Promise<Thumbnail> {
-  const url =
-    entryId === undefined
-      ? address("/characters/{characterId}/portrait/{fileId}/thumbnail", { characterId, fileId })
-      : address("/characters/{characterId}/entries/{entryId}/image/{fileId}/thumbnail", {
-          characterId,
-          entryId,
-          fileId,
-        });
+async function read(of: Of, signal: AbortSignal): Promise<Thumbnail> {
+  const url = pictureAddress(of, "small");
   const response = await fetch(url, { signal, credentials: "same-origin" }).catch((error) => {
     if (signal.aborted) throw error;
     throw new ApiError("unreachable", "The server did not answer.", 0);
   });
   if (!response.ok) throw new ApiError("not_found", "There is no such picture.", response.status);
-  return { fileId, blob: await response.blob() };
+  return { fileId: of.fileId, blob: await response.blob() };
 }
 
 /** An address for bytes that this page holds, until they are replaced. */

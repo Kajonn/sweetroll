@@ -8,8 +8,10 @@ export const SCREENS: readonly { path: string; page: Page }[] = [
   { path: "/account", page: page(() => import("../account/Account.tsx")) },
   { path: "/characters", page: page(() => import("../characters/Library.tsx")) },
   { path: "/characters/new", page: page(() => import("../characters/Create.tsx")) },
-  { path: "/characters/:characterId", page: page(() => import("../characters/Character.tsx")) },
+  { path: "/characters/activity", page: page(() => import("../characters/Activity.tsx")) },
+  { path: "/characters/:characterId/:view?", page: page(() => import("../characters/Character.tsx")) },
   { path: "/campaigns", page: Later },
+  { path: "/campaigns/:campaignId", page: Later },
   { path: "/systems", page: Later },
 ];
 
@@ -18,9 +20,10 @@ const PATIENCE_MS = 500;
 /** Loads the screen of an address, but does not keep anyone waiting for long. */
 export async function loadScreen(path: string): Promise<void> {
   const [address = ""] = (path === "/" ? startPath(lastPath.read()) : path).split("?");
-  const found = SCREENS.find((screen) =>
-    new RegExp(`^${screen.path.replaceAll(/:\w+/g, "[^/]+")}/?$`).test(address),
-  );
+  const found = SCREENS.find((screen) => {
+    const pattern = screen.path.replaceAll(/\/:\w+\?/g, "(/[^/]+)?").replaceAll(/:\w+/g, "[^/]+");
+    return new RegExp(`^${pattern}/?$`).test(address);
+  });
   if (found === undefined) return;
   const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE_MS));
   await Promise.race([found.page.load().catch(() => {}), patience]);

@@ -189,10 +189,7 @@ function projectSlot(
       templateId: entry.templateId,
       ...(entry.extensionId === undefined ? {} : { extensionId: entry.extensionId }),
       ...(entry.source === undefined ? {} : { source: structuredClone(entry.source) }),
-      label:
-        entry.snapshot && "base" in entry.snapshot
-          ? entry.snapshot.values.name
-          : (template?.label ?? customEntryLabel(entry.values)),
+      label: entryName(lookups.packageValue, entry),
       ...(entry.snapshot && "base" in entry.snapshot && template
         ? { definition: projectEntryDefinition(template), metadata: structuredClone(entry.snapshot.values) }
         : {}),
@@ -220,6 +217,12 @@ function projectSlot(
   }
   return elements;
 }
+
+/** What a sheet calls an entry: its template's name, or the one that a person gave it. */
+export const entryName = (packageValue: SystemPackageV1, entry: RuntimeStateV1["entries"][string]): string =>
+  entry.snapshot && "base" in entry.snapshot
+    ? entry.snapshot.values.name
+    : (effectiveEntryDefinition(packageValue, entry)?.label ?? customEntryLabel(entry.values));
 
 /** Computed template fields are read-only sheet values; one that fails to evaluate is left out. */
 function derivedEntryValues(

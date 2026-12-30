@@ -8,7 +8,7 @@ import { PLAY, roll, SheetHarness, testMight } from "../testing/sheet.tsx";
 import { Review } from "./Review.tsx";
 import { SheetNotices } from "./SheetNotices.tsx";
 import { ActionOptions } from "./sheet/ActionOptions.tsx";
-import { Picker } from "./sheet/AddEntry.tsx";
+import { Picker } from "./sheet/Picker.tsx";
 import { EntryDialog } from "./sheet/EntryDialog.tsx";
 import { LatestResult } from "./sheet/LatestResult.tsx";
 import { Play } from "./sheet/Play.tsx";

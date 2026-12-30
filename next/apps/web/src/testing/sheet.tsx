@@ -229,7 +229,15 @@ function reach() {
 }
 
 /** Everything that parts of a sheet ask for, without a server and without storage. */
-export function SheetHarness({ over = {}, children }: { over?: Partial<Sheet>; children: ReactNode }) {
+export function SheetHarness({
+  over = {},
+  answers = {},
+  children,
+}: {
+  over?: Partial<Sheet>;
+  answers?: Answers;
+  children: ReactNode;
+}) {
   const sheet: Sheet = {
     characterId: "c1",
     play: PLAY,
@@ -237,11 +245,13 @@ export function SheetHarness({ over = {}, children }: { over?: Partial<Sheet>; c
     connected: true,
     waiting: [],
     delayed: false,
+    ready: true,
     run: () => {},
+    refresh: async () => {},
     ...over,
   };
   return (
-    <Harness answers={ANSWERS}>
+    <Harness answers={{ ...ANSWERS, ...answers }}>
       <SheetProvider value={sheet}>{children}</SheetProvider>
     </Harness>
   );

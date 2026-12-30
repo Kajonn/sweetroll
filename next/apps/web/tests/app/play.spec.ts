@@ -129,6 +129,8 @@ for (const width of WIDTHS) {
       const offered = dialog.getByRole("list", { name: "Winter Trail" });
       await expect(offered.getByRole("listitem")).toHaveCount(1);
       await dialog.getByRole("button", { name: "Ash spear" }).click();
+      // The button that had the focus is gone, and what the dialog asks for next has it.
+      await expect(dialog.getByRole("heading")).toBeFocused();
       await dialog.getByRole("textbox", { name: "Reach" }).fill("3");
       await dialog.getByRole("button", { name: "Add", exact: true }).click();
       await expect(gear).toContainText("Reach 3 · Drawn");

@@ -209,7 +209,9 @@ scenario("Systems: export, import and clone", async ({ actor, phase }) => {
   // An import and a clone start from the same draft: formulas in their short form, options filled in from tables.
   expect(clone.draft.document).toEqual(imported.draft.document);
   const { templates } = await stranger.json<{ templates: Array<{ versionId: string; name: string }> }>("GET /templates");
-  expect(templates.map((template) => template.name)).toEqual(["Template: d20", "Template: PbtA 2d6", "Template: d6 success pool"]);
+  // The rewrite leaves "Template: " out, since people play on these systems directly.
+  const names = templates.map(({ name }) => name.replace(/^Template: /, ""));
+  expect(names).toEqual(["d20", "PbtA 2d6", "d6 success pool"]);
   const starter = await stranger.command<Workspace>("POST /systems", { source: { kind: "clone", versionId: templates[0]!.versionId } }, 201);
   expect(starter.draft.document).toEqual(d20Document);
   await stranger.status("POST /systems", 404, { source: { kind: "clone", versionId: randomUUID() }, idempotencyKey: randomUUID() });

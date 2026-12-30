@@ -4,6 +4,7 @@ import {
   characterRollRoutes,
   characterRoutes,
 } from "@sweetroll/contracts";
+import { listPlayedActivity } from "../features/characters/activity.ts";
 import { checkMove, moveCharacter, readOptions } from "../features/characters/composition.ts";
 import { createCharacter } from "../features/characters/create.ts";
 import { listCreationVersions, readCreationOptions } from "../features/characters/creation.ts";
@@ -58,6 +59,11 @@ function registerReadRoutes(mount: Mount, services: CharacterServices): void {
   mount(characterRoutes.listCharacters, async ({ principal, query }) => {
     const { items, last } = await listOwnCharacters(pool, principal.userId, timePage(query));
     return { characters: items, nextCursor: encodeCursor(last) };
+  });
+
+  mount(characterRollRoutes.listPlayedActivity, async ({ principal: { userId }, query }) => {
+    const { items, last } = await listPlayedActivity(pool, userId, timePage(query));
+    return { events: items, nextCursor: encodeCursor(last) };
   });
 
   mount(characterRoutes.readCharacterLibrary, async ({ principal, query }) => {

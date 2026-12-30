@@ -4,6 +4,7 @@ import type { SystemPackageV1 } from "@sweetroll/rules/package";
 import { reject } from "../../kernel/command.ts";
 import type { Queryable } from "../../platform/database.ts";
 import { reachOf } from "../../policy/campaigns.ts";
+import { entryActivity } from "../characters/edits.ts";
 import { actionOffers } from "../characters/library.ts";
 import type { Step } from "../characters/play.ts";
 import type { CharacterRecord } from "../characters/records.ts";
@@ -71,7 +72,10 @@ export const placeTemplate = (
     }
     return { kind: "addEntry", entry: { ...copy, ...(image !== null && { image }) } };
   },
-  activity: () => ({ kind: "entry_added", payload: { templateId: source.templateId } }),
+  activity(_extra, resolved, rules) {
+    const { details, ...activity } = entryActivity("entry_added", place.entryId, resolved, rules);
+    return { ...activity, details: { ...details, templateId: source.templateId } };
+  },
   result: ({ after }) => ({ characterId: after.characterId, revision: after.revision }),
 });
 

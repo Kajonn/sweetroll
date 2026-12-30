@@ -134,7 +134,10 @@ export const pushRoll = (
           pushReason: "parent_consumed",
         })
       : { kind: "push", parent: parent.result, context: parent.pushContext, executionId },
-  activity: () => ({ kind: "character_roll_pushed", payload: {} }),
+  activity: ({ pushContext }) => ({
+    kind: "character_roll_pushed",
+    payload: { ...(pushContext?.entry && { entryId: pushContext.entry.entryId }) },
+  }),
   result: commandResult,
 });
 

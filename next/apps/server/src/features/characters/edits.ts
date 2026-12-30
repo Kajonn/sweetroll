@@ -1,5 +1,5 @@
 import type { CharacterMutation } from "@sweetroll/contracts";
-import type { EntryEdit, RuntimeIntent } from "@sweetroll/rules";
+import type { EntryEdit, PreparedResolution, RuntimeIntent } from "@sweetroll/rules";
 import type { Rejection } from "../../kernel/command.ts";
 import { nothingMore, type Resolved, type Step } from "./play.ts";
 import { findRoll, type StoredRoll } from "./roll-records.ts";
@@ -27,7 +27,21 @@ const ENTRY_ACTIVITY = {
   removeEntry: "entry_removed",
 } as const;
 
-function activityOf(edit: SheetEdit, changedDefinitionIds: readonly string[]) {
+/** An entry that came, changed or went, by the name that it has or had. */
+export function entryActivity(
+  kind: (typeof ENTRY_ACTIVITY)[EntryEdit["kind"]],
+  entryId: string,
+  { before, after }: Resolved,
+  rules: PreparedResolution,
+) {
+  const entry = after.state.entries[entryId] ?? before.state.entries[entryId];
+  const name = entry && rules.entryName(entry);
+  // The audit says which one it was, and not what a person wrote.
+  return { kind, payload: { entryId, ...(name !== undefined && { name }) }, details: { entryId } };
+}
+
+function activityOf(edit: SheetEdit, resolved: Resolved, rules: PreparedResolution) {
+  const { changedDefinitionIds } = resolved.resolution;
   switch (edit.kind) {
     case "set":
       return { kind: "character_field_set", payload: { fieldId: edit.fieldId, changedDefinitionIds } };
@@ -37,8 +51,10 @@ function activityOf(edit: SheetEdit, changedDefinitionIds: readonly string[]) {
       const { kind, ...input } = edit;
       return { kind: RESOURCE_ACTIVITY[kind], payload: { ...input, changedDefinitionIds } };
     }
-    default:
-      return { kind: ENTRY_ACTIVITY[edit.kind], payload: {} };
+    default: {
+      const entryId = edit.kind === "addEntry" ? edit.entry.entryId : edit.entryId;
+      return entryActivity(ENTRY_ACTIVITY[edit.kind], entryId, resolved, rules);
+    }
   }
 }
 
@@ -47,7 +63,7 @@ export const editSheet = (edit: SheetEdit): Step<true, CharacterMutation> => ({
   input: edit,
   load: nothingMore,
   intent: () => edit,
-  activity: (_extra, { resolution }) => activityOf(edit, resolution.changedDefinitionIds),
+  activity: (_extra, resolved, rules) => activityOf(edit, resolved, rules),
   result: mutation,
 });
 

@@ -41,6 +41,8 @@ import { type Following, follow, serve } from "../testing/streams.ts";
 const PEOPLE = ["gm", "co", "mara", "tam", "eve"] as const;
 type Person = (typeof PEOPLE)[number];
 const GMS: readonly Person[] = ["gm", "co"];
+/** For a machine that runs every other test at the same time. */
+const PATIENCE = { timeout: 5_000 };
 
 describe.skipIf(!hasTestDatabase)("following changes", () => {
   let db: TestDatabase;
@@ -82,7 +84,7 @@ describe.skipIf(!hasTestDatabase)("following changes", () => {
     const { revision } = await made(at.send<Campaign>("PATCH", "", { title: "River Keep" }));
     const heard = (stream: Following) =>
       changes(stream).some((change) => change.type === "campaign" && change.revision === revision);
-    await vi.waitFor(() => expect(streams.every(heard)).toBe(true));
+    await vi.waitFor(() => expect(streams.every(heard)).toBe(true), PATIENCE);
   }
 
   /** Lets something happen, and says who heard of which kind of thing at the table. */
@@ -384,6 +386,9 @@ describe.skipIf(!hasTestDatabase)("following changes", () => {
         eve,
       ),
     );
+    // Only when it says something does it listen to the campaign too. Whoever
+    // follows reads the character then, with all that changed until now.
+    await vi.waitFor(() => expect(stream.events.length).toBeGreaterThan(1), PATIENCE);
     await settle([stream]);
     expect(stream.ended()).toBe(false);
     expect(changes(stream).some(({ type }) => type === "character")).toBe(true);

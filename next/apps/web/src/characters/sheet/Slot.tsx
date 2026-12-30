@@ -2,10 +2,11 @@ import { useState } from "react";
 import { List, Row } from "../../design/List.tsx";
 import { Portrait } from "../../design/Surface.tsx";
 import { texts } from "../../i18n/texts.ts";
+import { Part } from "../../shell/pages.ts";
 import type { ActionElement, Entry, SlotElement } from "../../sync/subject.ts";
 import { useTemplates } from "../templates.ts";
 import { Actions } from "./Actions.tsx";
-import { EntryDialog } from "./EntryDialog.tsx";
+import { ENTRY } from "./dialogs.ts";
 import { type Definition, definitionOf, detailOf } from "./entries.ts";
 import { useEntryPicture, useSheet } from "./SheetContext.ts";
 import styles from "./sheet.module.css";
@@ -35,7 +36,8 @@ export function Slot({ slot, actions }: { slot: SlotElement; actions: readonly A
           />
         ))}
       </List>
-      <EntryDialog
+      <Part
+        page={ENTRY}
         entry={shown}
         definition={shown && definitionOf(shown, templates)}
         onClose={() => setOpen(undefined)}

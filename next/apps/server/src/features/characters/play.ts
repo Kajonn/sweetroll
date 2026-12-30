@@ -65,7 +65,16 @@ export type Step<Extra, Result> = {
     context: { readonly rules: PreparedResolution; readonly userId: string },
   ) => Promise<Extra | undefined>;
   readonly intent: (extra: Extra) => RuntimeIntent | Rejection;
-  readonly activity: (extra: Extra, resolved: Resolved) => { kind: string; payload: Record<string, unknown> };
+  readonly activity: (
+    extra: Extra,
+    resolved: Resolved,
+    rules: PreparedResolution,
+  ) => {
+    kind: string;
+    payload: Record<string, unknown>;
+    /** What the audit keeps, when that is not the payload. */
+    details?: Record<string, unknown>;
+  };
   readonly result: (resolved: Resolved) => Result;
   /** What else is written with the result, unless it cannot be. */
   readonly alsoSave?: (tx: PoolClient, at: Date) => Promise<Rejection | undefined>;
@@ -153,12 +162,15 @@ function playFeature<Extra, Result>(
             };
       const roll = rollOf(step, extra, resolution, before, principal.userId);
       const resolved: Resolved = { before, after, resolution, roll };
-      const { kind, payload } = step.activity(extra, resolved);
+      const { kind, payload, details } = step.activity(extra, resolved, prepared.rules);
       return {
         ok: true,
         change: { ...resolved, deck: resolution.deck, actorId: principal.userId, at: now },
         result: step.result(resolved),
-        ...characterEvent(after, kind, payload, roll === null ? {} : { rollId: roll.rollId }),
+        ...characterEvent(after, kind, payload, {
+          ...(roll !== null && { rollId: roll.rollId }),
+          ...(details !== undefined && { details }),
+        }),
         announce: [
           ...(after === before ? [] : characterChanged(after)),
           ...(roll === null ? [] : rollMade(roll)),

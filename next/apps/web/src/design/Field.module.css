@@ -32,6 +32,22 @@ textarea.control {
   color: var(--muted);
 }
 
+.control[type="file"] {
+  padding: 5px;
+}
+
+.control[type="file"]::file-selector-button {
+  min-block-size: 32px;
+  margin-inline-end: var(--space-2);
+  padding-inline: 12px;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: var(--soft);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+}
+
 .select {
   text-overflow: ellipsis;
 }

@@ -81,5 +81,5 @@ because the player sheet has the strictest targets and is what most people see.
 | P6.3 Wireframes and terms | Made as stories (`src/design/wireframes/`) and in the [glossary](../../../next/spec/glossary.md), Section 3; waiting for the owner |
 | P6.4 Shell | Done: 85 KB of JavaScript before the first screen. The server serves the client, so the browser tests run against the real thing |
 | P6.5 Sync | Done, with nine journeys in a browser against the real server. They found that a sheet stayed visible for up to a minute after its access was lost, which is fixed |
-| P6.6 Offline shell and speed | Done (decision [W42](../../../next/spec/decisions/W42-open-from-the-device.md)). First numbers with a test sheet that draws little: 1.14 s, again 0.27 s, offline 0.22 s, 92 KB of JavaScript, 2 reads and 1 stream, no requests of an idle tab. The current app, measured again with the corrected script: 2.82 s, 0.65 s, 0.36 s |
+| P6.6 Offline shell and speed | Done (decision [W42](../../../next/spec/decisions/W42-open-from-the-device.md)). First numbers with a test sheet that draws little: 1.12 s, again 0.24 s, offline 0.22 s, 92 KB of JavaScript, 2 reads and 1 stream, no requests of an idle tab. The current app, measured again with the corrected script: 2.82 s, 0.65 s, 0.36 s |
 | P6.7–P6.12 | Wait for the owner's approval of the wireframes and the terms |

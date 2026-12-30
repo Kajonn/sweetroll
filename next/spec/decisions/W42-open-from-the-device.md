@@ -12,8 +12,12 @@ of it. The owner can change it.
   and each file is checked against the hash that the build wrote down. The worker
   answers for these files and for the page, and never touches `/api`.
 - A new build installs next to the running one and takes over when the person goes
-  to another screen. The app looks for one on every start, and once an hour when
-  it is shown again.
+  to another screen. The browser may postpone that, and another tab may ask for
+  it; then the page starts again at the next change of screen, never in between.
+  The app looks for a new build on every start, and once an hour when it is shown
+  again.
+- Where the browser can (static routing), it answers for the files from the cache
+  and for `/api` from the network without starting the worker.
 - A short script in the page asks for the session, opens the character's stream
   and reads the sheet while the app still loads. It also loads the files of that
   screen. The app takes these answers in place of its own first questions.
@@ -26,8 +30,8 @@ little. The first column is of single runs, the others are medians of five:
 
 | Opening a sheet | Before the early script | Now | Current app |
 |---|---|---|---|
-| First time | 1.97 s | 1.14 s | 2.82 s |
-| Again | 0.33 s | 0.27 s | 0.65 s |
+| First time | 1.97 s | 1.12 s | 2.82 s |
+| Again | 0.33 s | 0.24 s | 0.65 s |
 | Again, offline | 0.54 s | 0.22 s | 0.36 s |
 
 The page, the app, the session, the stream and the sheet used to follow one
@@ -52,3 +56,5 @@ screen back for 300 ms after it showed that it loads.
 - A screen that has to open fast is listed in `apps/web/tools/early.ts`.
 - What the script asks for has to match what the app asks for first. The browser
   tests count the reads of an opened sheet, so a second one fails them.
+- A request that wakes the old worker during the takeover made Chromium postpone
+  it in half of the test runs. With static routing only page loads wake it.

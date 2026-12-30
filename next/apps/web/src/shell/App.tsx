@@ -6,7 +6,7 @@ import { Frame } from "../design/Frame.tsx";
 import { Dialog } from "../design/Overlay.tsx";
 import { Empty, Notice } from "../design/Surface.tsx";
 import { texts } from "../i18n/texts.ts";
-import { takeUpdate } from "../offline/updates.ts";
+import { updates } from "../offline/updates.ts";
 import { useSession, useSessionState } from "../session/SessionContext.ts";
 import type { SessionState } from "../session/session.ts";
 import { AccountScope, Queries } from "./AccountScope.tsx";
@@ -180,7 +180,7 @@ function useStartOfScreen(path: string): void {
   useEffect(() => {
     if (before.current === path) return;
     before.current = path;
-    takeUpdate();
+    updates.between();
     if (!wentBack.current) {
       window.scrollTo(0, 0);
       document.getElementById("content")?.focus({ preventScroll: true });

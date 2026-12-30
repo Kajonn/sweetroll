@@ -11,6 +11,10 @@ declare const BUILD: string;
 /** Every file of the app, with the hash of its content. */
 declare const FILES: Readonly<Record<string, string>>;
 
+/** Not in the type library yet: https://github.com/WICG/service-worker-static-routing-api */
+type Rule = { condition: { urlPattern: string }; source: "network" | { cacheName: string } };
+type InstallEvent = ExtendableEvent & { addRoutes(rules: readonly Rule[]): Promise<void> };
+
 const PREFIX = "sweetroll.app.";
 const CACHE = PREFIX + BUILD;
 const PAGE = "/index.html";
@@ -18,11 +22,15 @@ const PAGE = "/index.html";
 const isHashed = (path: string) => path.startsWith("/assets/");
 
 self.addEventListener("install", (event) => {
-  // Browsers that can go to the server directly need not start this worker first.
-  const direct = { condition: { urlPattern: "/api/*" }, source: "network" };
-  (event as ExtendableEvent & { addRoutes?: (routes: unknown) => Promise<void> })
-    .addRoutes?.(direct)
-    .catch(() => {});
+  // Where the browser can do this by itself, it need not start this worker first.
+  const { addRoutes } = event as Partial<InstallEvent>;
+  const rule = (urlPattern: string, source: Rule["source"]): Rule => ({ condition: { urlPattern }, source });
+  const rules = [
+    rule("/api/*", "network"),
+    rule("/assets/*", { cacheName: CACHE }),
+    rule("/icons/*", { cacheName: CACHE }),
+  ];
+  addRoutes?.call(event, rules).catch(() => {});
   event.waitUntil(keepFiles());
 });
 

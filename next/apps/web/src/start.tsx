@@ -4,7 +4,7 @@ import { createCall } from "./api/call.ts";
 import { CallProvider } from "./api/client.ts";
 import "./design/base.css";
 import { dropEarly, takeAnswer } from "./early/early.ts";
-import { installWorker } from "./offline/updates.ts";
+import { updates } from "./offline/updates.ts";
 import { SessionProvider } from "./session/SessionContext.ts";
 import { createSession } from "./session/session.ts";
 import { followTheme } from "./session/theme.ts";
@@ -30,7 +30,7 @@ export function start(content: ReactNode): void {
 
   setTimeout(() => {
     dropEarly();
-    if (import.meta.env.PROD) void installWorker();
+    if (import.meta.env.PROD) void updates.install();
   }, LATER_MS);
 
   createRoot(document.getElementById("root") as HTMLElement).render(

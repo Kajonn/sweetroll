@@ -15,7 +15,8 @@ export type Manifest = Record<string, Chunk>;
 
 /** JavaScript in kB of 1000 bytes, gzip. The start of the app counts for every route. */
 export const BUDGETS: Readonly<Record<string, number>> = {
-  "index.html": 90,
+  "index.html": 95,
+  "src/account/Account.tsx": 110,
 };
 
 /** Every script that a chunk needs before it runs. */

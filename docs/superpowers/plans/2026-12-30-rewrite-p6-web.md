@@ -79,4 +79,5 @@ because the player sheet has the strictest targets and is what most people see.
 | P6.1 Workspace | Done (decision [W40](../../../next/spec/decisions/W40-web-client-base.md)) |
 | P6.2 Design system | Done; the first page loads 67.5 KB of JavaScript, gzip |
 | P6.3 Wireframes and terms | Made as stories (`src/design/wireframes/`) and in the [glossary](../../../next/spec/glossary.md), Section 3; waiting for the owner |
-| P6.4–P6.12 | Not started |
+| P6.4 Shell | Done: 85 KB of JavaScript before the first screen. The server serves the client, so the browser tests run against the real thing |
+| P6.5–P6.12 | Not started |

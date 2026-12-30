@@ -48,6 +48,8 @@ export function layoutProblems(page: Page): Promise<string[]> {
       const hiddenText = style.clipPath !== "none";
       if (
         !hiddenText &&
+        // A long value is read by moving through it.
+        !element.matches("input") &&
         style.display !== "inline" &&
         !["auto", "scroll"].includes(style.overflowX) &&
         style.textOverflow !== "ellipsis" &&

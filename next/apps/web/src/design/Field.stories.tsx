@@ -1,4 +1,4 @@
-import { CheckField, LongTextField, NumberField, SelectField, TextField } from "./Field.tsx";
+import { CheckField, Choices, LongTextField, NumberField, SelectField, TextField } from "./Field.tsx";
 import type { Stories } from "./stories/story.ts";
 
 export default {
@@ -14,6 +14,10 @@ export default {
         </SelectField>
         <LongTextField label="Notes" defaultValue="Owes the ferryman a favor." />
         <CheckField label="Wounded" defaultChecked />
+        <Choices label="What it may do" error="Choose at least one.">
+          <CheckField label="Read characters" />
+          <CheckField label="Read and change characters" />
+        </Choices>
         <CheckField label="Show 3D dice" hint="Needs a little more battery." switched defaultChecked />
       </>
     ),

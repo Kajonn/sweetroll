@@ -9,8 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tools.json",
     "bundle": "node tools/check-bundle.ts",
-    "test:stories": "playwright test --project=stories",
-    "test:browser": "playwright test --project=app"
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

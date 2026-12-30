@@ -13,6 +13,7 @@ import { Counter, Histogram, Registry } from "prom-client";
 import { isDatabaseUnavailable } from "../platform/failures.ts";
 import { isSchemaReady, type SqlRunner } from "../platform/schema.ts";
 import { type ErrorCode, envelope, HttpError } from "./errors.ts";
+import { serveWebClient, type WebClient } from "./web-client.ts";
 
 export type QueryRunner = SqlRunner;
 
@@ -27,9 +28,15 @@ export type AppDependencies = {
   graceMs?: number;
   /** Registers the feature routes; they are mounted under /api. */
   registerApi?: (api: FastifyInstance) => Promise<void> | void;
+  /** The built web client, served from every other address. */
+  webClient?: WebClient | undefined;
+  /** Whether people reach this server over HTTPS, and must from then on. */
+  httpsOnly?: boolean;
 };
 
 const RETRY_AFTER_SECONDS = "5";
+/** An answer that is not a page loads nothing, and no page shows it in a frame. */
+const NOTHING = "default-src 'none'; frame-ancestors 'none'";
 
 export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> {
   const trustedProxies = deps.trustedProxies ?? [];
@@ -50,6 +57,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     reply.header("x-request-id", request.id);
     reply.header("x-content-type-options", "nosniff");
     reply.header("referrer-policy", "no-referrer");
+    if (!reply.hasHeader("content-security-policy")) reply.header("content-security-policy", NOTHING);
+    if (deps.httpsOnly === true) reply.header("strict-transport-security", "max-age=31536000");
   });
   app.addHook("onResponse", async (request, reply) => {
     const labels = {
@@ -117,6 +126,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       { prefix: "/api" },
     );
   }
+  if (deps.webClient !== undefined) serveWebClient(app, deps.webClient);
   return app;
 }
 

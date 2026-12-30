@@ -2,6 +2,7 @@ import { createCharacterServices } from "./features/characters/services.ts";
 import { createSystemServices } from "./features/systems/services.ts";
 import { registerApi } from "./http/api.ts";
 import { buildApp } from "./http/app.ts";
+import { loadWebClient } from "./http/web-client.ts";
 import { createIdentity } from "./identity/identity.ts";
 import { devSignInProvider } from "./identity/provider.ts";
 import { createAssetStore } from "./kernel/asset-store.ts";
@@ -38,6 +39,8 @@ const app = await buildApp({
   database: pool,
   metricsToken: config.metricsToken,
   trustedProxies: config.trustedProxies,
+  webClient: config.webClientDirectory ? await loadWebClient(config.webClientDirectory) : undefined,
+  httpsOnly: config.auth.cookieSecure,
   registerApi: registerApi({
     identity,
     auth: config.auth,

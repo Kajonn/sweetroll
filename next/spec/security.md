@@ -137,8 +137,9 @@ Budgets are per account and minute (decision
 ## 5. Headers
 
 - API and web responses deny framing and referrer disclosure.
-- The content security policy limits resources to the app's origin, allows
-  local image previews and authorizes the pre-paint theme script by hash.
+- The content security policy of the page limits resources to the app's origin,
+  allows local image previews and authorizes the pre-paint theme script by hash.
+  Every other answer allows nothing at all.
 - HTTPS deployments send HSTS.
 - Protected responses are `no-store`; image bytes are `private, no-store`.
 - Metrics need a separate scraper token and are off by default.

@@ -46,6 +46,7 @@ export AUTHORITATIVE_ROLL_SECRET=<at least 32 characters>
 node src/db-init.ts    # creates the schema and the starter templates; DATABASE_ADMIN_URL and DATABASE_RUNTIME_ROLE are optional
 export SWEETROLL_IMAGE_SCANNING=false   # or SWEETROLL_CLAMD_HOST for a ClamAV daemon; without either, uploads are refused
 export TRUSTED_PROXY_CIDRS=127.0.0.1    # the proxies in front of the server; the scenarios and load runs act as one
+export SWEETROLL_WEB_DIR=../web/dist/app # optional: serves the web client too, after `npm run build -w @sweetroll/web`
 node src/main.ts       # NODE_ENV defaults to development, which serves /api/dev/signin
 ```
 
@@ -53,10 +54,11 @@ Run the web client against that server:
 
 ```sh
 cd next/apps/web
-npm run dev            # http://127.0.0.1:5173, and the components at /stories.html
+npm run dev            # http://127.0.0.1:5180, and the components at /stories.html
 npm run build && npm run bundle        # the JavaScript budget
 npx playwright install chromium        # once
-npm run test:stories -- --trace off    # every component at three widths, light and dark
+npm run test:browser -- --trace off    # every component at three widths, light and dark, and the app against a server
+npx playwright test --project=stories  # only the components; --project=app needs TEST_DATABASE_URL
 ```
 
 The scenario suite in `tests/integration/scenarios` runs against it over HTTP

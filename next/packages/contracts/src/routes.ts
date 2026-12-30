@@ -34,27 +34,35 @@ export const contractRoutes = {
   }),
 } as const;
 
+const groups = [
+  contractRoutes,
+  identityRoutes,
+  systemRoutes,
+  extensionRoutes,
+  characterRoutes,
+  characterEditRoutes,
+  characterRollRoutes,
+  characterImageRoutes,
+  characterCompositionRoutes,
+  campaignRoutes,
+  campaignCharacterRoutes,
+  campaignContentRoutes,
+  campaignTemplateRoutes,
+  campaignProposalRoutes,
+  campaignRecordRoutes,
+  campaignCompositionRoutes,
+  campaignImageRoutes,
+  eventRoutes,
+  sceneRoutes,
+  displayRoutes,
+  physicalRollRoutes,
+] as const;
+
+type RoutesOf<Group> = Group extends Readonly<Record<string, RouteContract>> ? Group[keyof Group] : never;
+/** Each route with its own input and output, for a client that looks them up by method and path. */
+export type ApiRoute = RoutesOf<(typeof groups)[number]>;
+
 /** Every route under `/api/v1`. */
-export const apiRoutes: readonly RouteContract[] = [
-  ...Object.values(contractRoutes),
-  ...Object.values(identityRoutes),
-  ...Object.values(systemRoutes),
-  ...Object.values(extensionRoutes),
-  ...Object.values(characterRoutes),
-  ...Object.values(characterEditRoutes),
-  ...Object.values(characterRollRoutes),
-  ...Object.values(characterImageRoutes),
-  ...Object.values(characterCompositionRoutes),
-  ...Object.values(campaignRoutes),
-  ...Object.values(campaignCharacterRoutes),
-  ...Object.values(campaignContentRoutes),
-  ...Object.values(campaignTemplateRoutes),
-  ...Object.values(campaignProposalRoutes),
-  ...Object.values(campaignRecordRoutes),
-  ...Object.values(campaignCompositionRoutes),
-  ...Object.values(campaignImageRoutes),
-  ...Object.values(eventRoutes),
-  ...Object.values(sceneRoutes),
-  ...Object.values(displayRoutes),
-  ...Object.values(physicalRollRoutes),
-];
+export const apiRoutes: readonly RouteContract[] = groups.flatMap((group): RouteContract[] =>
+  Object.values(group),
+);

@@ -117,3 +117,19 @@ export function CheckField({
     </label>
   );
 }
+
+/** Several things of which someone chooses some. */
+export function Choices({ label, error, children }: Omit<Around, "hint"> & { children: ReactNode }) {
+  const { id, control } = useDescriptions({ error });
+  return (
+    <fieldset className={styles.choices} aria-describedby={control["aria-describedby"]}>
+      <legend>{label}</legend>
+      {error && (
+        <p id={`${id}-error`} className={styles.error}>
+          {error}
+        </p>
+      )}
+      {children}
+    </fieldset>
+  );
+}

@@ -1,6 +1,7 @@
 import type { ApplicableRolls, CharacterDecks, EntryTemplates } from "@sweetroll/contracts";
 import { campaignRollRequirements, unqualifiedId } from "@sweetroll/rules";
 import type { SystemPackageV1 } from "@sweetroll/rules/package";
+import type { ObjectTemplateV1 } from "@sweetroll/rules/schema";
 import type { CommandResult } from "../../kernel/command.ts";
 import type { Queryable } from "../../platform/database.ts";
 import type { CharacterRecord, FoundCharacter } from "./records.ts";
@@ -18,6 +19,18 @@ export async function characterRules(
   return loaded.ok ? { ok: true, replayed: false, result: loaded.value } : rulesFailure(loaded.error);
 }
 
+type Offer = EntryTemplates["templates"][number];
+
+/** What an entry lets its character do, as far as a person has to know before choosing it. */
+export const actionOffers = (actions: ObjectTemplateV1["grantedActions"]): Offer["grantedActions"] =>
+  actions.map((action) => ({
+    id: action.id,
+    label: action.label,
+    actionKind: action.kind,
+    ...campaignRollRequirements(action),
+    inputs: action.kind === "roll" ? [...action.inputs] : [],
+  }));
+
 /** The items of the rules. One from an extension is named by its plain ID and its extension. */
 export const entryTemplates = (rules: SystemPackageV1): EntryTemplates["templates"] =>
   rules.templates.map((template) => {
@@ -28,13 +41,7 @@ export const entryTemplates = (rules: SystemPackageV1): EntryTemplates["template
       label: template.label,
       kind: template.kind,
       fields: [...template.fields],
-      grantedActions: template.grantedActions.map((action) => ({
-        id: action.id,
-        label: action.label,
-        actionKind: action.kind,
-        ...campaignRollRequirements(action),
-        inputs: action.kind === "roll" ? [...action.inputs] : [],
-      })),
+      grantedActions: actionOffers(template.grantedActions),
     };
   });
 

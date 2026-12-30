@@ -58,6 +58,30 @@ export const INTENDED: readonly { operations: RegExp; path: RegExp; decision: st
     decision: "W25",
     why: "The contract names the extensions that both apps export",
   },
+  {
+    operations: /^(create|update)CampaignContent$/,
+    path: /^\/body\/properties\/tags\//,
+    decision: "W27",
+    why: "The contract has the limits on tags that both apps keep",
+  },
+  {
+    operations: /^exportCampaign$/,
+    path: /\/bindings\//,
+    decision: "W27",
+    why: "The contract says what a binding of a roll is",
+  },
+  {
+    operations: /^listCampaignActivity$/,
+    path: /\/sourceRollId\//,
+    decision: "W26",
+    why: "The ID of a roll is a UUID",
+  },
+  {
+    operations: /^listCharacterEntryTemplates$/,
+    path: /^\/response\/properties\/templates\/items\/properties\/id\//,
+    decision: "W27",
+    why: "A campaign's template is listed by its UUID, and the contract says so",
+  },
 ];
 
 const IGNORED = new Set(["description", "example", "examples", "title", "$id"]);

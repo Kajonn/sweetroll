@@ -12,14 +12,20 @@ import { type CampaignRecord, type OpenCampaign, openCampaign } from "./records.
 export type OnCampaign = { readonly campaignId: string };
 
 /**
- * A change of the campaign itself. A retry gets its stored answer only while
- * the person is still a member.
+ * What every command in a campaign shares. A retry gets its stored answer only
+ * while the person is still a member.
  */
-export const onCampaign = {
+export const inCampaign = {
   scope: "campaigns:write",
   replay: "while_allowed",
+  canAccess: (principal: Principal, { seat }: Pick<OpenCampaign, "seat">) =>
+    campaignRights(principal, seat.role).act,
+} as const;
+
+/** A change of the campaign itself, at the revision that the person read. */
+export const onCampaign = {
+  ...inCampaign,
   load: (tx, { campaignId }, principal) => openCampaign(tx, principal, campaignId, "alone"),
-  canAccess: (principal, { seat }) => campaignRights(principal, seat.role).act,
   revision: ({ campaign }) => campaign.revision,
 } satisfies Partial<Feature<OnCampaign, OpenCampaign, unknown, unknown>>;
 

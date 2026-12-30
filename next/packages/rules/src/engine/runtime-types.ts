@@ -18,7 +18,13 @@ import type { ExtensionRef } from "../language/compose.ts";
 import type { EntryEdit } from "./entry-edits.ts";
 import type { PushContext } from "./push-context.ts";
 import type { VersionChangeDirection, VersionChangeReport } from "./version-change.ts";
-import type { FieldV1, ObjectTemplateV1, SlotDefinitionV1 } from "../package/schema/index.ts";
+import type {
+  CharacterEntryV1,
+  FieldV1,
+  ObjectTemplateV1,
+  SlotDefinitionV1,
+} from "../package/schema/index.ts";
+import type { copyTemplate } from "../package/templates.ts";
 
 // The rules runtime's request and result types. The stored state, the roll
 // result and the sheet view are the versioned documents in `documents/`.
@@ -201,6 +207,11 @@ export type PreparedResolution = ((
     parent: NormalizedRoll;
     context: PushContext;
   }): RuntimeResult<PushOptions>;
+  /** The copy of a campaign's template for this character; undefined when it cannot use its base there. */
+  copyTemplate(
+    template: Parameters<typeof copyTemplate>[2],
+    place: Parameters<typeof copyTemplate>[3],
+  ): CharacterEntryV1 | undefined;
 };
 type PrepareResolution = (
   scope: Pick<RuntimeRequest, "versionId" | "extensions" | "entityId">,

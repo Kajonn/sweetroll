@@ -1,6 +1,9 @@
 import { Type } from "@sinclair/typebox";
 
 import { campaignCharacterRoutes } from "./campaign-characters.ts";
+import { campaignContentRoutes } from "./campaign-content.ts";
+import { campaignProposalRoutes, campaignTemplateRoutes } from "./campaign-templates.ts";
+import { campaignRecordRoutes } from "./campaign-records.ts";
 import { campaignRoutes } from "./campaigns.ts";
 import { characterEditRoutes } from "./character-edits.ts";
 import { characterImageRoutes } from "./character-images.ts";
@@ -39,4 +42,8 @@ export const apiRoutes: readonly RouteContract[] = [
   ...Object.values(characterCompositionRoutes),
   ...Object.values(campaignRoutes),
   ...Object.values(campaignCharacterRoutes),
+  ...Object.values(campaignContentRoutes),
+  ...Object.values(campaignTemplateRoutes),
+  ...Object.values(campaignProposalRoutes),
+  ...Object.values(campaignRecordRoutes),
 ];

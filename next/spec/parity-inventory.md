@@ -16,7 +16,7 @@ Section numbers (§) refer to `design_v2.md`.
 
 | Part | Rows | Proved today |
 | --- | --- | --- |
-| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 144 called by an existing scenario; 99 served by the rewrite |
+| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 144 called by an existing scenario; 133 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 27 (47 scenario definitions) | each runs against the current app or the rewrite |
 | Browser test files | 83 | each runs against the current app |
@@ -36,15 +36,15 @@ scenario to write.
 | `scenes-and-displays` | to write | §7.7 | 15 | 7 | 0 |
 | `physical-dice` | to write | §7.5 | 3 | 0 | 0 |
 | `system-images` | runs on the rewrite | §7.8 | 7 | 7 | 7 |
-| `images` | to write | §7.8 | 27 | 27 | 12 |
+| `images` | to write | §7.8 | 27 | 27 | 22 |
 | `extension-authoring` | runs on the rewrite | §6.8 | 6 | 6 | 6 |
 | `extensions` | exists | §6.7, §6.8 | 9 | 6 | 3 |
-| `item-proposals` | to write | §5.4 | 5 | 5 | 0 |
-| `campaign-templates` | exists | §5.4, §6.6 | 9 | 9 | 0 |
-| `campaign-content` | exists | §7.3, §7.6 | 8 | 8 | 0 |
+| `item-proposals` | to write | §5.4 | 5 | 5 | 5 |
+| `campaign-templates` | runs on the rewrite | §5.4, §6.6 | 9 | 9 | 9 |
+| `campaign-content` | runs on the rewrite | §7.3, §7.6 | 8 | 8 | 8 |
 | `campaign-membership` | runs on the rewrite | §3, §7.1, §9 | 16 | 16 | 16 |
-| `campaigns` | exists | §7.1, §12.3 | 8 | 8 | 6 |
-| `dice-pool` | exists | §6.4, §7.5 | 7 | 7 | 7 |
+| `campaigns` | runs on the rewrite | §7.1, §12.3 | 8 | 8 | 8 |
+| `dice-pool` | runs on the rewrite | §6.4, §7.5 | 7 | 7 | 7 |
 | `rules-data` | runs on the rewrite | §6.1, §6.6 | 6 | 6 | 6 |
 | `resources` | runs on the rewrite | §6.3 | 6 | 5 | 5 |
 | `characters` | runs on the rewrite | §7.4, §12.3 | 10 | 10 | 10 |
@@ -139,16 +139,16 @@ Design §7.8. Planned proof: scenario `images` (to write).
 | DELETE | `/campaigns/{campaignId}/images/{fileId}` | yes | documented | — | `campaign-images` |
 | GET | `/campaigns/{campaignId}/images/{fileId}/original` | yes | documented | — | `campaign-images` |
 | GET | `/campaigns/{campaignId}/images/{fileId}/thumbnail` | yes | documented | — | `campaign-images` |
-| DELETE | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | — | `campaign-templates` |
-| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | — | `campaign-templates` |
-| PUT | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | — | `campaign-templates` |
-| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}` | yes | documented | — | `campaign-templates` |
-| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}/thumbnail` | yes | documented | — | `campaign-templates` |
-| DELETE | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | — | `campaign-templates` |
-| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | — | `campaign-templates` |
-| PUT | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | — | `campaign-templates`, `knave` |
-| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}` | yes | documented | — | `campaign-templates` |
-| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | — | `campaign-templates` |
+| DELETE | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | yes | `campaign-templates` |
+| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | yes | `campaign-templates` |
+| PUT | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | yes | `campaign-templates` |
+| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}` | yes | documented | yes | `campaign-templates` |
+| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}/thumbnail` | yes | documented | yes | `campaign-templates` |
+| DELETE | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | yes | `campaign-templates` |
+| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | yes | `campaign-templates` |
+| PUT | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | yes | `campaign-templates`, `knave` |
+| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}` | yes | documented | yes | `campaign-templates` |
+| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | yes | `campaign-templates` |
 | DELETE | `/characters/{characterId}/entries/{entryId}/image` | yes | documented | yes | `character-images`, `characters` |
 | GET | `/characters/{characterId}/entries/{entryId}/image` | yes | documented | yes | `campaign-templates`, `character-images`, `characters` |
 | PUT | `/characters/{characterId}/entries/{entryId}/image` | yes | documented | yes | `character-images`, `characters` |
@@ -197,11 +197,11 @@ Design §5.4. Planned proof: scenario `item-proposals` (to write).
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/campaigns/{campaignId}/item-proposals` | yes | documented | — | `campaign-templates` |
-| POST | `/campaigns/{campaignId}/item-proposals` | yes | documented | — | `campaign-templates`, `knave` |
-| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}` | yes | documented | — | `campaign-templates` |
-| POST | `/campaigns/{campaignId}/item-proposals/{proposalId}/approve` | yes | documented | — | `campaign-templates`, `knave` |
-| POST | `/campaigns/{campaignId}/item-proposals/{proposalId}/reject` | yes | documented | — | `campaign-templates` |
+| GET | `/campaigns/{campaignId}/item-proposals` | yes | documented | yes | `campaign-templates` |
+| POST | `/campaigns/{campaignId}/item-proposals` | yes | documented | yes | `campaign-templates`, `knave` |
+| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}` | yes | documented | yes | `campaign-templates` |
+| POST | `/campaigns/{campaignId}/item-proposals/{proposalId}/approve` | yes | documented | yes | `campaign-templates`, `knave` |
+| POST | `/campaigns/{campaignId}/item-proposals/{proposalId}/reject` | yes | documented | yes | `campaign-templates` |
 
 ### Campaign item templates
 
@@ -209,15 +209,15 @@ Design §5.4, §6.6. Planned proof: scenario `campaign-templates`.
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| POST | `/campaigns/{campaignId}/item-template-preview` | yes | documented | — | `campaign-templates` |
-| GET | `/campaigns/{campaignId}/item-templates` | yes | documented | — | `campaign-templates`, `knave` |
-| POST | `/campaigns/{campaignId}/item-templates` | yes | documented | — | `campaign-templates`, `knave` |
-| GET | `/campaigns/{campaignId}/item-templates/{templateId}` | yes | documented | — | `campaign-templates` |
-| PATCH | `/campaigns/{campaignId}/item-templates/{templateId}` | yes | documented | — | `campaign-templates` |
-| POST | `/campaigns/{campaignId}/item-templates/{templateId}/archive` | yes | documented | — | `campaign-templates` |
-| POST | `/campaigns/{campaignId}/item-templates/{templateId}/recover` | yes | documented | — | `campaign-templates` |
-| POST | `/campaigns/{campaignId}/item-templates/{templateId}/sharing` | yes | documented | — | `campaign-templates` |
-| GET | `/campaigns/{campaignId}/item-templates/bases` | yes | documented | — | `campaign-templates` |
+| POST | `/campaigns/{campaignId}/item-template-preview` | yes | documented | yes | `campaign-templates` |
+| GET | `/campaigns/{campaignId}/item-templates` | yes | documented | yes | `campaign-templates`, `knave` |
+| POST | `/campaigns/{campaignId}/item-templates` | yes | documented | yes | `campaign-templates`, `knave` |
+| GET | `/campaigns/{campaignId}/item-templates/{templateId}` | yes | documented | yes | `campaign-templates` |
+| PATCH | `/campaigns/{campaignId}/item-templates/{templateId}` | yes | documented | yes | `campaign-templates` |
+| POST | `/campaigns/{campaignId}/item-templates/{templateId}/archive` | yes | documented | yes | `campaign-templates` |
+| POST | `/campaigns/{campaignId}/item-templates/{templateId}/recover` | yes | documented | yes | `campaign-templates` |
+| POST | `/campaigns/{campaignId}/item-templates/{templateId}/sharing` | yes | documented | yes | `campaign-templates` |
+| GET | `/campaigns/{campaignId}/item-templates/bases` | yes | documented | yes | `campaign-templates` |
 
 ### Campaign content
 
@@ -225,14 +225,14 @@ Design §7.3, §7.6. Planned proof: scenario `campaign-content`.
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/campaigns/{campaignId}/content` | yes | documented | — | `campaign-content`, `knave` |
-| POST | `/campaigns/{campaignId}/content` | yes | documented | — | `campaign-content`, `campaigns`, `knave` |
-| POST | `/campaigns/{campaignId}/content-preview` | yes | documented | — | `campaign-content` |
-| DELETE | `/content/{contentId}` | yes | documented | — | `campaign-content` |
-| GET | `/content/{contentId}` | yes | documented | — | `campaign-content`, `knave` |
-| PATCH | `/content/{contentId}` | yes | documented | — | `campaign-content` |
-| POST | `/content/{contentId}/grants` | yes | documented | — | `campaign-content` |
-| POST | `/content/{contentId}/recover` | yes | documented | — | `campaign-content` |
+| GET | `/campaigns/{campaignId}/content` | yes | documented | yes | `campaign-content`, `knave` |
+| POST | `/campaigns/{campaignId}/content` | yes | documented | yes | `campaign-content`, `campaigns`, `knave` |
+| POST | `/campaigns/{campaignId}/content-preview` | yes | documented | yes | `campaign-content` |
+| DELETE | `/content/{contentId}` | yes | documented | yes | `campaign-content` |
+| GET | `/content/{contentId}` | yes | documented | yes | `campaign-content`, `knave` |
+| PATCH | `/content/{contentId}` | yes | documented | yes | `campaign-content` |
+| POST | `/content/{contentId}/grants` | yes | documented | yes | `campaign-content` |
+| POST | `/content/{contentId}/recover` | yes | documented | yes | `campaign-content` |
 
 ### Campaign membership and characters
 
@@ -267,9 +267,9 @@ Design §7.1, §12.3. Planned proof: scenario `campaigns`.
 | POST | `/campaigns` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
 | GET | `/campaigns/{campaignId}` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
 | PATCH | `/campaigns/{campaignId}` | yes | documented | yes | `campaigns` |
-| GET | `/campaigns/{campaignId}/activity` | yes | documented | — | `campaign-content`, `campaigns`, `dice-pool`, `knave`, `opposed-rolls` |
+| GET | `/campaigns/{campaignId}/activity` | yes | documented | yes | `campaign-content`, `campaigns`, `dice-pool`, `knave`, `opposed-rolls` |
 | POST | `/campaigns/{campaignId}/archive` | yes | documented | yes | `campaign-membership`, `campaigns`, `knave` |
-| POST | `/campaigns/{campaignId}/exports` | yes | documented | — | `campaign-membership`, `campaigns`, `card-decks`, `custom-dice`, `dynamic-pools`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/exports` | yes | documented | yes | `campaign-membership`, `campaigns`, `card-decks`, `custom-dice`, `dynamic-pools`, `knave`, `opposed-rolls` |
 | POST | `/campaigns/{campaignId}/recover` | yes | documented | yes | `campaigns` |
 
 ### Character rolls, pushes and decks
@@ -384,26 +384,26 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 
 | File | Scenarios | Runs against | Design |
 | --- | --- | --- | --- |
-| `campaign-content` | 2 | old | §7.3 |
+| `campaign-content` | 2 | old, next | §7.3 |
 | `campaign-images` | 1 | old | §7.7, §7.8 |
-| `campaign-isolation` | 1 | old | §7.1, §9 |
+| `campaign-isolation` | 1 | old, next | §7.1, §9 |
 | `campaign-membership` | 4 | old, next | §7.1, §7.4, §12.3 |
-| `campaign-templates` | 3 | old | §5.4, §7.8 |
-| `campaigns` | 2 | old | §7.1, §7.5, §12.3 |
-| `card-decks` | 1 | old | §6.4 |
+| `campaign-templates` | 3 | old, next | §5.4, §7.8 |
+| `campaigns` | 2 | old, next | §7.1, §7.5, §12.3 |
+| `card-decks` | 1 | old, next | §6.4 |
 | `character-composition` | 2 | old, next | §6.7, §6.8 |
 | `character-images` | 2 | old, next | §7.8 |
 | `character-play` | 3 | old, next | §6.1, §6.4 |
 | `characters` | 4 | old, next | §7.4, §12.3 |
-| `custom-dice` | 1 | old | §6.4 |
-| `dice-pool` | 1 | old | §6.4 |
-| `dynamic-pools` | 1 | old | §6.4 |
+| `custom-dice` | 1 | old, next | §6.4 |
+| `dice-pool` | 1 | old, next | §6.4 |
+| `dynamic-pools` | 1 | old, next | §6.4 |
 | `ember-trail` | 1 | old | §16.2 |
 | `extension-authoring` | 2 | old, next | §6.8 |
 | `extensions` | 1 | old | §6.8 |
 | `identity` | 1 | next | §3, §13.3 |
 | `knave` | 1 | old | §16.2 |
-| `opposed-rolls` | 1 |  | §7.5 |
+| `opposed-rolls` | 1 | old, next | §7.5 |
 | `public-contract` | 1 | old, next | §13.3 |
 | `resources` | 1 | old, next | §6.3 |
 | `rules-data` | 1 | old, next | §6.1 |

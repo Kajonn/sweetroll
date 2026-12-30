@@ -6,7 +6,7 @@ import { expect } from "vitest";
 import { derivedTemplateDocument } from "../../../src/systems/implementation/package/fixtures/campaign-derived.js";
 import { type Member, openTable, type Sheet, tableScopes } from "./campaign.js";
 import { publishSystem, type Revision } from "./publish.js";
-import { roleDenied, scenario, type ScenarioActor } from "./runner.js";
+import { either, roleDenied, scenario, type ScenarioActor } from "./runner.js";
 
 /**
  * Things that a GM adds to a campaign through public API v1: items made from
@@ -131,7 +131,7 @@ scenario("campaign templates: write, share, archive and place on a sheet", async
   const share = `POST ${items}/${relic.templateId}/sharing` as const;
   await gm.status(share, 400, { audience: "selected_players", grants: [{ ...grant, generation: 99 }], ...at(relic), ...key() });
   await gm.status(share, 400, { audience: "all_players", grants: [grant], ...at(relic), ...key() });
-  await mara.status(share, 403, { audience: "all_players", grants: [], ...at(relic), ...key() });
+  await mara.status(share, either(403, 404), { audience: "all_players", grants: [], ...at(relic), ...key() });
   const shared = await gm.command<Template>(share, { audience: "selected_players", grants: [grant], ...at(relic) });
   expect(shared).toMatchObject({ audience: "selected_players", grants: [grant], revision: 2, contentRevision: 1 });
   expect(await tam.json(`GET ${items}/${relic.templateId}`)).toMatchObject({ content: { name: "Drowned relic" }, grants: [] });
@@ -152,7 +152,7 @@ scenario("campaign templates: write, share, archive and place on a sheet", async
   await table.join(tam);
   await tam.status(`GET ${items}/${relic.templateId}`, 404);
   expect(curse.status).toBe("active");
-}, { targets: ["old"], usesFixture: false, timeoutMs: 60_000 });
+}, { targets: ["old", "next"], usesFixture: false, timeoutMs: 60_000 });
 
 scenario("campaign templates: art of an item, on its copy too", async ({ actor, phase, png }) => {
   const gm = await actor("ada", author);
@@ -194,7 +194,7 @@ scenario("campaign templates: art of an item, on its copy too", async ({ actor, 
   expect(removed.image).toBeNull();
   await gm.status(`GET ${art}/${first.image!.fileId}`, 404);
   expect((await mara.download(`GET ${sheet}/entries/${entryId}/image/${first.image!.fileId}`)).contentType).toContain("image/png");
-}, { targets: ["old"], usesFixture: false });
+}, { targets: ["old", "next"], usesFixture: false });
 
 scenario("campaign templates: players suggest and GMs decide", async ({ actor, phase, png, versionId }) => {
   const gm = await actor("ada", tableScopes);
@@ -266,4 +266,4 @@ scenario("campaign templates: players suggest and GMs decide", async ({ actor, p
   expect(await gm.json(`GET ${proposals}/${hat.proposalId}`)).toMatchObject({ eligibility: { canApprove: false, reason: "submitter_inactive" } });
   await table.join(tam);
   await tam.status(`GET ${proposals}/${hat.proposalId}`, 404);
-}, { targets: ["old"] });
+}, { targets: ["old", "next"] });

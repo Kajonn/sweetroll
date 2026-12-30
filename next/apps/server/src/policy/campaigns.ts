@@ -77,8 +77,8 @@ export function reachOf(kind: Shown, role: MemberRole): Reach {
   return { all: seen("all"), named: seen("named"), own: seen("own") };
 }
 
-/** What a GM sees who looks at the campaign as a player: not what is that player's own. */
-export const previewReach = (kind: Shown): Reach => ({ ...reachOf(kind, "player"), own: [] });
+/** What a GM sees who looks at the campaign as another member: not what is that member's own. */
+export const previewReach = (kind: Shown, role: MemberRole): Reach => ({ ...reachOf(kind, role), own: [] });
 
 /** The audience that fewer people see, of two for a roll. */
 export function narrower(a: AudienceOf<"roll">, b: AudienceOf<"roll">): AudienceOf<"roll"> {

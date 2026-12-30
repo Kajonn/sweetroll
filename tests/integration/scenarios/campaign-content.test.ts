@@ -69,7 +69,7 @@ scenario("campaign content: each audience reads its own notes", async ({ actor, 
   await gm.status(preview, 404, { targetUserId: stranger.actorId });
   await mara.status(preview, 403, { targetUserId: tam.actorId });
   await stranger.status(preview, 404, { targetUserId: tam.actorId });
-}, { targets: ["old"] });
+}, { targets: ["old", "next"] });
 
 scenario("campaign content: edit, share, hide and recover", async ({ actor, phase, versionId }) => {
   const gm = await actor("ada", tableScopes);
@@ -149,4 +149,4 @@ scenario("campaign content: edit, share, hide and recover", async ({ actor, phas
   expect(await deleted(mara)).toEqual(["Dear diary"]);
   expect(await deleted(gm)).toEqual([]);
   await mara.command(`POST ${mine}/recover`, at(thrown));
-}, { targets: ["old"] });
+}, { targets: ["old", "next"] });

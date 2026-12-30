@@ -49,7 +49,7 @@ describe("campaign policy", () => {
   };
 
   it.each(Object.keys(SEEN) as Shown[])("shows each %s to its audience", (kind) => {
-    const views = [reachOf(kind, "co_gm"), reachOf(kind, "player"), previewReach(kind)];
+    const views = [reachOf(kind, "co_gm"), reachOf(kind, "player"), previewReach(kind, "player")];
     const table = Object.keys(SEEN[kind]).map((audience) => [
       audience,
       views.map(

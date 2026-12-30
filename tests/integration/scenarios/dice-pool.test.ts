@@ -131,4 +131,4 @@ scenario("Dice pool: salvage the relay and push a saved roll", async ({ actor, p
   const crewFeed = await mechanic.json<Feed>(`GET ${campaignPath}/activity`);
   expect(crewFeed.events.filter((event) => event.kind === "roll_executed"))
     .toEqual([expect.objectContaining({ actorId: scout.actorId, sourceRollId: shared.rollId })]);
-});
+}, { targets: ["old", "next"] });

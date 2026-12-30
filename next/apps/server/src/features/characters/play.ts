@@ -78,12 +78,20 @@ type Change = Resolved & {
   readonly at: Date;
 };
 
-/** Leaves out the pictures of entries that are gone. */
-function artOf(art: CharacterArt, entries: Readonly<Record<string, unknown>>): CharacterArt {
+/**
+ * The pictures of the entries there are. A copy of a campaign's template
+ * keeps the art that it came with as its own.
+ */
+function artOf(art: CharacterArt, entries: CharacterRecord["state"]["entries"]): CharacterArt {
   const kept = Object.entries(art.entries).filter(([entryId]) => Object.hasOwn(entries, entryId));
-  return kept.length === Object.keys(art.entries).length
+  const brought = Object.values(entries).flatMap(({ entryId, source, image }) =>
+    source?.kind === "campaign" && image !== undefined && !Object.hasOwn(art.entries, entryId)
+      ? [[entryId, { revision: 0, image }] as const]
+      : [],
+  );
+  return brought.length === 0 && kept.length === Object.keys(art.entries).length
     ? art
-    : { ...art, entries: Object.fromEntries(kept) };
+    : { ...art, entries: Object.fromEntries([...kept, ...brought]) };
 }
 
 /** Why nothing can be done to a character while its campaign is archived, if it is. */

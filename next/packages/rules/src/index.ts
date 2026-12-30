@@ -27,3 +27,11 @@ export {
 export * from "./engine/runtime.ts";
 export { campaignRollRequirements, findProjectedAction, targetEntityIds } from "./engine/roll-context.ts";
 export { unqualifiedId } from "./language/compose.ts";
+export type { TemplateBaseChange, TemplateContent } from "./package/templates.ts";
+export {
+  applicableBase,
+  checkTemplateBaseChange,
+  copyTemplate,
+  resolveTemplateBase,
+  templateBases,
+} from "./package/templates.ts";

@@ -14,6 +14,7 @@ import {
   readDecks,
 } from "../features/characters/library.ts";
 import { type FoundCharacter, listOwnCharacters } from "../features/characters/records.ts";
+import { campaignOffers } from "../features/campaigns/placing.ts";
 import type { CharacterServices } from "../features/characters/services.ts";
 import { openCharacter, readPlay, readSheet } from "../features/characters/sheet.ts";
 import { datasetJson, datasetSummary } from "../features/systems/library.ts";
@@ -68,7 +69,8 @@ function registerReadRoutes(mount: Mount, services: CharacterServices): void {
 
   mount(characterEditRoutes.listCharacterEntryTemplates, async ({ principal, params, reply }) => {
     const character = await open(principal, params.characterId);
-    return { templates: entryTemplates(commandResult(reply, await characterRules(services, character))) };
+    const rules = commandResult(reply, await characterRules(services, character));
+    return { templates: [...entryTemplates(rules), ...(await campaignOffers(pool, rules, character))] };
   });
 
   mount(characterRollRoutes.listCharacterDecks, async ({ principal, params, reply }) => {

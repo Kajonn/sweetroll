@@ -53,5 +53,5 @@ for (const fixture of customDiceFixtures) {
     const exported = await author.command<{ rolls: (Roll & { breakdownText: string })[] }>(`POST ${campaignPath}/exports`, {});
     expect(exported.rolls).toMatchObject([{ dice: roll.dice, breakdown: roll.breakdown, total: expected }]);
     for (const die of roll.dice) expect(exported.rolls[0]?.breakdownText).toContain(die.faceLabel);
-  });
+  }, { targets: ["old", "next"] });
 }

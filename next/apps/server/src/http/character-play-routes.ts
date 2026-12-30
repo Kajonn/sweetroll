@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { characterEditRoutes, characterRollRoutes, characterRoutes } from "@sweetroll/contracts";
+import { placeTemplate } from "../features/campaigns/placing.ts";
 import { listActivity } from "../features/characters/activity.ts";
 import { applyRoll, editSheet } from "../features/characters/edits.ts";
 import {
@@ -18,6 +19,7 @@ import { type CommandMeta, runCommand } from "../kernel/command.ts";
 import type { Principal } from "../kernel/principal.ts";
 import { commandResult, found, splitCommand } from "./commands.ts";
 import { encodeCursor, timePage } from "./cursors.ts";
+import { HttpError } from "./errors.ts";
 import type { Mount } from "./router.ts";
 
 type Call = {
@@ -66,6 +68,14 @@ function registerEditRoutes(mount: Mount, run: Run): void {
   mount(characterEditRoutes.addCharacterEntry, async (call) => {
     const { meta, input } = splitCommand(call.body, call.request.id);
     const { values = {}, ...entry } = input;
+    if (entry.source?.kind === "campaign") {
+      if (entry.templateId !== null || Object.keys(values).length > 0 || entry.quantity !== undefined) {
+        const message = "A campaign's template is placed as it is. Change the copy afterwards.";
+        throw new HttpError("bad_request", message);
+      }
+      const { entryId, slotId, source } = entry;
+      return run(call, placeTemplate(source, { entryId, slotId }), meta);
+    }
     return run(call, editSheet({ kind: "addEntry", entry: { ...entry, values } }), meta);
   });
 

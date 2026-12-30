@@ -35,6 +35,12 @@ export function decodeCursor(cursor: string | undefined, kinds: readonly SortKin
 
 const DEFAULT_PAGE = 25;
 
+/** The page that a query asks for, of a list in the order of an ID. */
+export const idPage = (query: { limit?: number; cursor?: string }): After => ({
+  limit: query.limit ?? DEFAULT_PAGE,
+  after: decodeCursor(query.cursor, ["uuid"]),
+});
+
 /** The page that a query asks for, of a list in the order of a time and an ID. */
 export const timePage = (query: { limit?: number; cursor?: string }): After => ({
   limit: query.limit ?? DEFAULT_PAGE,

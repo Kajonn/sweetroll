@@ -77,7 +77,7 @@ scenario("campaigns: open, change, archive and recover", async ({ actor, phase, 
   expect(back).toMatchObject({ status: "active", revision: archived.revision + 1, archivedAt: null });
   await gm.status(`POST ${table.path}/recover`, 409, { expectedCampaignRevision: back.revision, idempotencyKey: randomUUID() });
   await player.command(`PATCH /characters/${hero.characterId}`, { command: "rename", name: "Mara Flint", expectedRevision: hero.revision });
-}, { targets: ["old"] });
+}, { targets: ["old", "next"] });
 
 scenario("campaigns: activity and export follow what a person may see", async ({ actor, phase, versionId }) => {
   const gm = await actor("ada", tableScopes);
@@ -145,4 +145,4 @@ scenario("campaigns: activity and export follow what a person may see", async ({
   expect(await audiences(gm)).toEqual(["campaign", "gm_only"]);
   await tam.status(`GET /characters/${hero.characterId}/activity`, 404);
   await gm.json<Sheet>(`GET /characters/${hero.characterId}`);
-}, { targets: ["old"] });
+}, { targets: ["old", "next"] });

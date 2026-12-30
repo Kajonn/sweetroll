@@ -1,4 +1,4 @@
-import type { Roll } from "@sweetroll/contracts";
+import type { MemberRole, Roll } from "@sweetroll/contracts";
 import type { DeckContext, DeckState, PushContext } from "@sweetroll/rules";
 import type { RollResultV1 } from "@sweetroll/rules/documents";
 import type { Queryable } from "../../platform/database.ts";
@@ -32,6 +32,10 @@ export const rollJson = ({ rollId, result }: Pick<RollRecord, "rollId" | "result
   ...result,
 });
 
+/** Of a campaign's rolls `r`, those that a member sees. */
+export const tableRollsSeen = (role: MemberRole, userId: string, first: number): Condition =>
+  inReach(reachOf("roll", role), userId, { audience: "r.audience", own: "r.private_to" }, first);
+
 /**
  * The rolls `r` that a person sees where this character is: at home the
  * character's own, in a campaign those of everyone that are shown to them.
@@ -40,12 +44,7 @@ export function rollsSeen({ characterId, placement, seat }: FoundCharacter, user
   if (placement === null)
     return { sql: "r.campaign_id IS NULL AND r.character_id = $1", params: [characterId] };
   if (seat === null || seat.role === null) return { sql: "false", params: [] };
-  const shown = inReach(
-    reachOf("roll", seat.role),
-    userId,
-    { audience: "r.audience", own: "r.private_to" },
-    2,
-  );
+  const shown = tableRollsSeen(seat.role, userId, 2);
   return { sql: `r.campaign_id = $1 AND ${shown.sql}`, params: [placement.campaignId, ...shown.params] };
 }
 

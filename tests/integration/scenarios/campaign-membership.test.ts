@@ -294,4 +294,4 @@ scenario("campaign membership: bring a character and take it home", async ({ act
   ];
   for (const [line, body] of attempts) await stranger.status(line, 404, { ...body, ...(await at(back.revision)), ...key() });
   await stranger.status(`GET ${table.path}/claimable-characters`, 404);
-}, { targets: ["old"], usesFixture: false });
+}, { targets: ["old", "next"], usesFixture: false });

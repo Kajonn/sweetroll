@@ -40,6 +40,7 @@ be consulted on such questions; the owner can change it.
 | [W29](W29-visibility-at-read.md) | Activity follows the visibility of its source | Settled as recommended 2026-12-30 |
 | [W30](W30-current-template-only.md) | A campaign template keeps only its current content | Settled as recommended 2026-12-30 |
 | [W31](W31-preview-keeps-private-notes.md) | A preview as a player leaves out that player's private notes | Settled from the spec 2026-12-30 |
+| [W32](W32-export-is-a-read.md) | The export of a campaign is a read | Settled from W29 2026-12-30 |
 
 ## Earlier owner decisions
 

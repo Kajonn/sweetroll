@@ -36,7 +36,7 @@ export { validatePushPolicies } from "./push-policy.ts";
 export type { PushPolicy } from "../package/schema/push-policy.ts";
 
 export type { PushResult } from "./result.ts";
-export { SavedPushRollSchema, formatCard, formatDieFace } from "./result.ts";
+export { SavedPushRollSchema, formatCard, formatDieFace, formatRollBreakdown } from "./result.ts";
 export type { DrawnCards } from "./result.ts";
 
 export { entityFieldTypes, type FieldBindingType } from "./typecheck.ts";

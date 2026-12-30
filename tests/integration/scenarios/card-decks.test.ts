@@ -127,4 +127,4 @@ scenario("Ember Road: a shared campaign deck and a standalone deck", async ({ ac
   expect(await seer.json<Decks>(decksOf(a))).toMatchObject({ decks: [{ remaining: 10 }] });
   await outsider.command(act(solo, "gather_omens"), soloCommand());
   expect(await outsider.json<Decks>(decksOf(solo))).toMatchObject({ decks: [{ remaining: 12 }] });
-});
+}, { targets: ["old", "next"] });

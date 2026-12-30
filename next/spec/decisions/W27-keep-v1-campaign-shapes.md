@@ -22,6 +22,8 @@ The separate limit of 60 invitation reviews a minute is gone. A review counts as
 a write ([W19](W19-request-budget-numbers.md)), and a token has 256 random bits,
 so nobody can find one by trying.
 
-The API document says more in two places, while the answers stay the same. The
-export describes what a binding of a proposal's or template's image is, and the
-limits on the tags of a note, which both apps keep, are part of the contract.
+The API document says more in three places, while the answers stay the same. The
+export describes what a binding of a roll is; the
+limits on the tags of a note, which both apps keep, are part of the contract; and
+the ID in a list of entry templates may be a UUID, which is what both apps give
+for a template of the campaign.

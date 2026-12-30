@@ -25,7 +25,7 @@ import { route } from "./route.ts";
 export const EntryTemplates = object({
   templates: Type.Array(
     object({
-      id: DefinitionIdSchema,
+      id: Type.Union([DefinitionIdSchema, Uuid], { description: "A UUID for a campaign's template." }),
       label: Text,
       kind: TemplateKindSchema,
       source: Type.Optional(EntrySourceSchema),

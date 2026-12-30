@@ -9,6 +9,7 @@ export type NodeEnv = "development" | "production" | "test";
 
 export type DatabasePoolSettings = {
   max: number;
+  /** The wait for a free or a new connection. */
   connectTimeoutMs: number;
   /** 0 leaves the timeout to the PostgreSQL server or role default. */
   statementTimeoutMs: number;
@@ -68,7 +69,7 @@ export type Config = {
 
 export const DEFAULT_POOL_SETTINGS: DatabasePoolSettings = Object.freeze({
   max: 10,
-  connectTimeoutMs: 250,
+  connectTimeoutMs: 2_000,
   statementTimeoutMs: 30_000,
   lockTimeoutMs: 10_000,
   idleInTransactionTimeoutMs: 60_000,

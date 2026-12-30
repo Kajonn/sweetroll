@@ -1,6 +1,6 @@
 # Rewrite P4: campaigns
 
-**Status: in progress.** Written on owner instruction 2026-12-30 ("Continue with
+**Status: complete.** Written on owner instruction 2026-12-30 ("Continue with
 the whole plan until you reach a point where my input is required"). No question
 is open for the owner.
 

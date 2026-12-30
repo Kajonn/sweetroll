@@ -16,7 +16,7 @@ Section numbers (§) refer to `design_v2.md`.
 
 | Part | Rows | Proved today |
 | --- | --- | --- |
-| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 159 served by the rewrite |
+| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 163 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
 | Browser test files | 83 | each runs against the current app |
@@ -38,7 +38,7 @@ scenario to write.
 | `system-images` | runs on the rewrite | §7.8 | 7 | 7 | 7 |
 | `images` | to write | §7.8 | 27 | 27 | 27 |
 | `extension-authoring` | runs on the rewrite | §6.8 | 6 | 6 | 6 |
-| `extensions` | runs on the rewrite | §6.7, §6.8 | 9 | 6 | 6 |
+| `extensions` | runs on the rewrite | §6.7, §6.8 | 9 | 6 | 9 |
 | `item-proposals` | to write | §5.4 | 5 | 5 | 5 |
 | `campaign-templates` | runs on the rewrite | §5.4, §6.6 | 9 | 9 | 9 |
 | `campaign-content` | runs on the rewrite | §7.3, §7.6 | 8 | 8 | 8 |
@@ -46,7 +46,7 @@ scenario to write.
 | `campaigns` | runs on the rewrite | §7.1, §12.3 | 8 | 8 | 8 |
 | `dice-pool` | runs on the rewrite | §6.4, §7.5 | 7 | 7 | 7 |
 | `rules-data` | runs on the rewrite | §6.1, §6.6 | 6 | 6 | 6 |
-| `resources` | runs on the rewrite | §6.3 | 6 | 5 | 5 |
+| `resources` | runs on the rewrite | §6.3 | 6 | 5 | 6 |
 | `characters` | runs on the rewrite | §7.4, §12.3 | 10 | 10 | 10 |
 | `system-authoring` | runs on the rewrite | §6.1, §6.5, §6.6 | 16 | 16 | 16 |
 | `public-contract` | runs on the rewrite | §13.3 | 1 | 1 | 1 |
@@ -93,10 +93,10 @@ Design §7.7. Planned proof: scenario `scenes-and-displays`.
 | POST | `/campaigns/{campaignId}/displays/{displayId}/revoke` | yes | documented | yes | `scenes-and-displays` |
 | GET | `/campaigns/{campaignId}/scenes` | yes | documented | yes | `knave`, `scenes-and-displays` |
 | POST | `/campaigns/{campaignId}/scenes` | yes | documented | yes | `knave`, `scenes-and-displays` |
-| GET | `/displays/{id}/scenes/{sceneId}/events` | yes | to add | yes | `scenes-and-displays` |
-| GET | `/displays/{id}/scenes/{sceneId}/image` | yes | to add | yes | `scenes-and-displays` |
-| GET | `/displays/{id}/scenes/{sceneId}/tokens/{tokenId}/image` | yes | to add | yes | `scenes-and-displays` |
-| POST | `/displays/redeem` | yes | to add | yes | `scenes-and-displays` |
+| GET | `/displays/{id}/scenes/{sceneId}/events` | yes | same path | yes | `scenes-and-displays` |
+| GET | `/displays/{id}/scenes/{sceneId}/image` | yes | same path | yes | `scenes-and-displays` |
+| GET | `/displays/{id}/scenes/{sceneId}/tokens/{tokenId}/image` | yes | same path | yes | `scenes-and-displays` |
+| POST | `/displays/redeem` | yes | same path | yes | `scenes-and-displays` |
 | GET | `/scenes/{sceneId}` | yes | documented | yes | `knave`, `scenes-and-displays` |
 | PATCH | `/scenes/{sceneId}` | yes | documented | yes | `scenes-and-displays` |
 | POST | `/scenes/{sceneId}/fog-edits` | yes | documented | yes | `knave`, `scenes-and-displays` |
@@ -111,8 +111,8 @@ Design §7.5. Planned proof: scenario `physical-dice`.
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/campaigns/{id}/physical-rolls/events` | yes | GET /campaigns/{campaignId}/physical-rolls | yes | `physical-dice` |
-| POST | `/characters/{characterId}/physical-rolls` | yes | to add | yes | `physical-dice` |
-| POST | `/characters/{characterId}/physical-rolls/{attemptId}/complete` | yes | to add | yes | `physical-dice` |
+| POST | `/characters/{characterId}/physical-rolls` | yes | same path | yes | `physical-dice` |
+| POST | `/characters/{characterId}/physical-rolls/{attemptId}/complete` | yes | same path | yes | `physical-dice` |
 
 ### System and extension template art
 
@@ -184,9 +184,9 @@ Design §6.7, §6.8. Planned proof: scenario `extensions`.
 | POST | `/campaigns/{campaignId}/composition` | yes | undocumented | yes | `extensions` |
 | POST | `/campaigns/{campaignId}/composition-check` | yes | undocumented | yes | `extensions` |
 | GET | `/campaigns/{campaignId}/composition-options` | yes | undocumented | yes | `extensions` |
-| GET | `/campaigns/{id}/extensions` | yes | to add | — | — |
-| POST | `/campaigns/{id}/extensions` | yes | to add | — | — |
-| DELETE | `/campaigns/{id}/extensions/{extensionId}` | yes | to add | — | — |
+| GET | `/campaigns/{id}/extensions` | yes | GET /campaigns/{campaignId}/composition-options | yes | — |
+| POST | `/campaigns/{id}/extensions` | yes | POST /campaigns/{campaignId}/composition | yes | — |
+| DELETE | `/campaigns/{id}/extensions/{extensionId}` | yes | POST /campaigns/{campaignId}/composition | yes | — |
 | POST | `/characters/{characterId}/composition` | yes | undocumented | yes | `character-composition`, `characters`, `extensions` |
 | POST | `/characters/{characterId}/composition-check` | yes | undocumented | yes | `character-composition`, `characters`, `extensions` |
 | GET | `/characters/{characterId}/composition-options` | yes | undocumented | yes | `character-composition`, `characters`, `extensions` |
@@ -310,7 +310,7 @@ Design §6.3. Planned proof: scenario `resources`.
 | POST | `/characters/{characterId}/resources/{resourceId}/adjust` | yes | documented | yes | `characters`, `ember-trail`, `resources` |
 | POST | `/characters/{characterId}/resources/{resourceId}/apply-roll` | yes | documented | yes | `character-play`, `characters`, `ember-trail` |
 | POST | `/characters/{characterId}/resources/{resourceId}/bump` | yes | documented | yes | `characters`, `knave` |
-| POST | `/characters/{characterId}/resources/{resourceId}/set` | yes | to add | — | — |
+| POST | `/characters/{characterId}/resources/{resourceId}/set` | yes | PUT /characters/{characterId}/resources/{resourceId} | yes | — |
 
 ### Characters
 
@@ -506,4 +506,4 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 
 - `public-api-v1.json` lists none of the twelve extension and composition routes of `/api/v1`: `scripts/generate-system-contracts.ts` builds the public API without its extensions module. They are listed above as undocumented.
 - The production web build asks `GET /dev/signin/codes` on every load to detect the acceptance-only test sign-in; it is one of the eight calls of a sheet open (`docs/acceptance/rewrite-baseline-2026-12-28.md`).
-- Fifteen browser operations have no `/api/v1` route. Under decision W3 the rewrite serves them under `/api/v1`; identity already does (`/session`), the rest are marked “to add”.
+- Fifteen browser operations have no `/api/v1` route. Under decision W3 the rewrite serves them all under `/api/v1`: at the same path, or by the route that the table names.

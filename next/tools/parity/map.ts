@@ -28,6 +28,11 @@ export const REWRITE_ROUTES: Readonly<Record<string, string>> = {
   "PATCH /me/preferences": "PATCH /session/preferences",
   "POST /signout": "DELETE /session",
   "GET /campaigns/{}/physical-rolls/events": "GET /campaigns/{campaignId}/physical-rolls",
+  "POST /characters/{}/resources/{}/set": "PUT /characters/{characterId}/resources/{resourceId}",
+  // Adding and removing an extension is a change of the campaign's composition.
+  "GET /campaigns/{}/extensions": "GET /campaigns/{campaignId}/composition-options",
+  "POST /campaigns/{}/extensions": "POST /campaigns/{campaignId}/composition",
+  "DELETE /campaigns/{}/extensions/{}": "POST /campaigns/{campaignId}/composition",
 };
 
 export type ApiArea = {
@@ -362,5 +367,5 @@ export const BROWSER_TESTS: Readonly<Record<string, Mapped>> = {
 export const FINDINGS: readonly string[] = [
   "`public-api-v1.json` lists none of the twelve extension and composition routes of `/api/v1`: `scripts/generate-system-contracts.ts` builds the public API without its extensions module. They are listed above as undocumented.",
   "The production web build asks `GET /dev/signin/codes` on every load to detect the acceptance-only test sign-in; it is one of the eight calls of a sheet open (`docs/acceptance/rewrite-baseline-2026-12-28.md`).",
-  "Fifteen browser operations have no `/api/v1` route. Under decision W3 the rewrite serves them under `/api/v1`; identity already does (`/session`), the rest are marked “to add”.",
+  "Fifteen browser operations have no `/api/v1` route. Under decision W3 the rewrite serves them all under `/api/v1`: at the same path, or by the route that the table names.",
 ];

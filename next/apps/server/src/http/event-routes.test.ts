@@ -11,6 +11,7 @@ import type {
 } from "@sweetroll/contracts";
 import { emberRoadDocument } from "@sweetroll/rules/fixtures";
 import type { FastifyInstance } from "fastify";
+import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { type ChangeHub, startChangeHub } from "../kernel/change-hub.ts";
 import {
@@ -469,6 +470,29 @@ describe.skipIf(!hasTestDatabase)("following changes", () => {
 
     await vi.waitFor(() => expect(stream.ended()).toBe(true));
     expect(changes(stream).filter(({ type }) => type !== "campaign")).toEqual([]);
+  });
+
+  it("asks the database nothing while nothing changes", async () => {
+    const pool = new pg.Pool({ connectionString: db.url });
+    const { app: quiet } = await buildTestApi(pool, { hub, streams: { beatMs: 10 } });
+    const url = await serve(quiet);
+    const streams = [
+      await follow(`${url}${table.path}/events`, { cookie: people.gm.cookie }),
+      await follow(`${url}${hero.path}/events`, { cookie: people.mara.cookie }),
+    ];
+    following.push(...streams);
+    await vi.waitFor(() => expect(streams.every(({ events }) => events.length === 1)).toBe(true));
+
+    const asked = [vi.spyOn(pool, "query"), vi.spyOn(pool, "connect")];
+    const before = streams.map((stream) => stream.beats());
+    await vi.waitFor(() => {
+      expect(streams.every((stream, index) => stream.beats() >= (before[index] ?? 0) + 10)).toBe(true);
+    });
+
+    for (const spy of asked) expect(spy).not.toHaveBeenCalled();
+    expect(streams.map(({ events }) => events.length)).toEqual([1, 1]);
+    await quiet.close();
+    await pool.end();
   });
 
   it("ends when the person signs out", async () => {

@@ -41,7 +41,7 @@ describe("createPool", () => {
   it("sends the default timeouts and leaves a 0 setting to the server", () => {
     expect(poolConfig(URL, DEFAULT_POOL_SETTINGS)).toEqual({
       connectionString: URL,
-      connectionTimeoutMillis: 250,
+      connectionTimeoutMillis: 2_000,
       max: 10,
       statement_timeout: 30_000,
       lock_timeout: 10_000,
@@ -54,7 +54,7 @@ describe("createPool", () => {
         lockTimeoutMs: 0,
         idleInTransactionTimeoutMs: 0,
       }),
-    ).toEqual({ connectionString: URL, connectionTimeoutMillis: 250, max: 10 });
+    ).toEqual({ connectionString: URL, connectionTimeoutMillis: 2_000, max: 10 });
   });
 
   it("logs idle-client errors instead of throwing", async () => {

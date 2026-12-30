@@ -51,12 +51,14 @@ The scenario suite in `tests/integration/scenarios` runs against it over HTTP
 with `SWEETROLL_SCENARIO_TARGET=next`; see that folder's README.
 
 Measure both apps under the same load: 50 people with a character each, or
-tables of a GM and three players. A run fails when a 95th percentile is over its
-target:
+tables of a GM and three players. The last run lets 200 tables play at once
+against the rewrite, each with its screens and a display open. A run fails when a
+95th percentile is over its target:
 
 ```sh
 node tools/load/characters.ts old=http://127.0.0.1:4810 next=http://127.0.0.1:4820
 node tools/load/campaigns.ts old=http://127.0.0.1:4810 next=http://127.0.0.1:4820
+node tools/load/tables.ts next=http://127.0.0.1:4820
 ```
 
 ## Change the API

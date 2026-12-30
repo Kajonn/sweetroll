@@ -29,15 +29,24 @@ export function parseServer(argument: string | undefined): Server {
   return { target: target as Target, base };
 }
 
+/** Someone with a token: what they call the API with. */
+export type Person = { readonly call: Call; readonly headers: Readonly<Record<string, string>> };
+
+/** An address that no other client has, for the header that the server believes from a proxy. */
+export const ownAddress = () => ({ "x-forwarded-for": `10.${[...randomBytes(3)].join(".")}` });
+
+export const openAccount = async (server: Server, scopes: readonly string[]): Promise<Call> =>
+  (await openPerson(server, scopes)).call;
+
 /**
  * Signs in a new person and gives them a token. Calls go to `/api/v1`. Each
  * person has an address of their own, which the server believes when
  * `TRUSTED_PROXY_CIDRS` lists this machine.
  */
-export async function openAccount({ target, base }: Server, scopes: readonly string[]): Promise<Call> {
+export async function openPerson({ target, base }: Server, scopes: readonly string[]): Promise<Person> {
   const paths = PATHS[target];
   const origin = new URL(base).origin;
-  const client = { "x-forwarded-for": `10.${[...randomBytes(3)].join(".")}` };
+  const client = ownAddress();
   const send = async (method: string, path: string, headers: Record<string, string>, payload?: object) => {
     const response = await fetch(`${base}${path}`, {
       method,
@@ -60,14 +69,15 @@ export async function openAccount({ target, base }: Server, scopes: readonly str
   const issued = await send("POST", paths.tokens, { cookie, origin }, wanted);
   const token = read(issued.body, "token");
   if (typeof token !== "string") throw new Error(`${base} gave no token (${issued.status})`);
-  return async (method, path, payload) => {
-    const { status, body } = await send(
-      method,
-      `/api/v1${path}`,
-      { authorization: `Bearer ${token}` },
-      payload,
-    );
-    if (status === 429 || status >= 500) throw new Error(`${base} answered ${status} to ${method} ${path}`);
-    return { status, body };
+  const bearer = { authorization: `Bearer ${token}` };
+  return {
+    headers: { ...client, ...bearer },
+    async call(method, path, payload) {
+      const { status, body } = await send(method, `/api/v1${path}`, bearer, payload);
+      if (status === 429 || status >= 500) {
+        throw new Error(`${base} answered ${status} to ${method} ${path}`);
+      }
+      return { status, body };
+    },
   };
 }

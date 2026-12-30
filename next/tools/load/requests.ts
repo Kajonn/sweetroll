@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { d20Document } from "../../packages/rules/src/package/fixtures/index.ts";
 import { type Call, openAccount, parseServer, read, type Server } from "../parity/accounts.ts";
-import { type Kind, overTarget, summarize, type Timings } from "./measure.ts";
+import { overTarget, summarize, type Timings } from "./measure.ts";
 
 export const command = () => ({ idempotencyKey: randomUUID() });
 export const noTimings = (): Timings => ({ read: [], write: [], roll: [] });
@@ -27,20 +27,20 @@ export async function publishRules(server: Server): Promise<string> {
 }
 
 /** Measures the servers one after the other and prints the times. Fails when one is over a target. */
-export async function report(
+export async function report<K extends string>(
   names: readonly string[],
-  measure: (server: Server) => Promise<Timings>,
-  targets: Record<Kind, number>,
+  measure: (server: Server) => Promise<Timings<K>>,
+  targets: Record<K, number>,
 ): Promise<void> {
   const servers = names.map(parseServer);
   if (servers.length === 0) throw new Error("Name at least one server, as next=http://127.0.0.1:4820.");
   for (const server of servers) {
     const summary = summarize(await measure(server));
-    for (const [kind, { count, p50, p95, max }] of Object.entries(summary)) {
+    for (const kind of Object.keys(targets) as K[]) {
+      const { count, p50, p95, max } = summary[kind];
       const [half, most, all] = [p50, p95, max].map((time) => time.toFixed(1));
-      const target = targets[kind as Kind];
       console.log(
-        `${server.target}  ${kind.padEnd(5)}  ${count} requests  p50 ${half} ms  p95 ${most} ms (target ${target})  max ${all} ms`,
+        `${server.target}  ${kind.padEnd(7)}  ${count} times  p50 ${half} ms  p95 ${most} ms (target ${targets[kind]})  max ${all} ms`,
       );
     }
     if (overTarget(summary, targets).length > 0) process.exitCode = 1;

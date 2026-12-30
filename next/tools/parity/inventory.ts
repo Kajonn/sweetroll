@@ -40,7 +40,7 @@ type ApiRow = {
   method: string;
   path: string;
   browser: boolean;
-  /** How `/api/v1` serves it: `documented`, `undocumented`, a rewrite route, or `to add`. */
+  /** How `/api/v1` serves it: `documented`, `undocumented`, a rewrite route, or `same path` when only the rewrite does. */
   v1: string;
   provedBy: readonly string[];
   area: ApiArea | undefined;
@@ -71,7 +71,7 @@ function apiRows(): ApiRow[] {
       .map((operation) =>
         row(
           operation,
-          REWRITE_ROUTES[operationKey(operation)] ?? "to add",
+          REWRITE_ROUTES[operationKey(operation)] ?? "same path",
           coverage[`${operation.method} ${operation.path}`] ?? [],
         ),
       ),

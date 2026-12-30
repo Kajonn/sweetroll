@@ -153,7 +153,10 @@ Every mutation runs the same steps in one short transaction:
     gets only the latest state, and one that stays behind for 30 seconds is
     disconnected.
   - When the listening connection is lost, every stream closes and new streams
-    get `503` until it is back. Displays reconnect with jittered backoff, start
+    get `503` until it is back. Clients wait a random time of up to 3 s before
+    they connect again and read what they show (decision
+    [W39](decisions/W39-wait-for-a-connection.md)).
+  - Displays reconnect with jittered backoff, start
     from the scene as it is and stop retrying a revoked credential until paired
     again.
   - Each display may hold two streams per process.
@@ -220,8 +223,8 @@ authorization check. Cached packages are shared and frozen.
   ([product](product.md#10-release-policy)). `db:init` adds missing starter
   templates without rewriting existing versions.
 - **Pool and timeouts.** One request pool per process: `DATABASE_POOL_MAX`
-  connections (default 10) and `DATABASE_CONNECT_TIMEOUT_MS` (default 250 ms) to
-  get one. Every pooled session gets `statement_timeout`
+  connections (default 10) and `DATABASE_CONNECT_TIMEOUT_MS` (default 2 s) to
+  get one (decision [W39](decisions/W39-wait-for-a-connection.md)). Every pooled session gets `statement_timeout`
   (`DATABASE_STATEMENT_TIMEOUT_MS`, default 30 s), `lock_timeout`
   (`DATABASE_LOCK_TIMEOUT_MS`, default 10 s) and
   `idle_in_transaction_session_timeout`
@@ -239,8 +242,8 @@ authorization check. Cached packages are shared and frozen.
     job (decision [W17](decisions/W17-asset-quota-and-sweep.md)).
   - Expired operational records (receipts, expired or
     revoked sessions and tokens, unaccepted invitations past expiry, display
-    codes, revoked displays and throws of simulated dice) are deleted 7 days after they become unusable, in bounded batches,
-    by one replica at a time under an advisory lock, every
+    codes, revoked displays and throws of simulated dice) are deleted 7 days after
+    they become unusable, in bounded batches, by one replica at a time under an advisory lock, every
     `SWEETROLL_PRUNE_INTERVAL_MS` (default 1 hour, 0 disables). Accepted and
     revoked invitations, audit, activity, rolls and user content are outside
     this rule.

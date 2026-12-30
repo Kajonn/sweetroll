@@ -1,6 +1,6 @@
 # Rewrite P5: scenes and real time
 
-**Status: in progress.** Written on owner instruction 2026-12-30 ("Continue with
+**Status: complete.** Written on owner instruction 2026-12-30 ("Continue with
 the whole plan until you reach a point where my input is required"). No question
 is open for the owner.
 
@@ -85,4 +85,44 @@ apps in CI. The following hold as well:
 | P5.4 | Done: scenes, tokens and fog as rows, each token with whether it stands in the open; the scene half of `scenes-and-displays` passes on both apps, and the access matrix covers every scene route |
 | P5.5 | Done: `scenes-and-displays` and `knave` pass on both apps. Tests compare every painted pixel with the strokes, look for traces of hidden colours after resizing, and take away the display's access while its map is drawn. Decision [W38](../../../next/spec/decisions/W38-bounds-for-displays.md) bounds the displays of a campaign |
 | P5.6 | Done: `physical-dice` passes on both apps. A throw becomes a roll by the path of every other roll, with the dice as they lie. Tests cover the race with the ordinary command, a target that changed, and who sees and hears of a throw |
-| P5.7 | Not started |
+| P5.7 | Done. See below |
+
+**Exit gate, 2026-12-30.**
+
+- `scenes-and-displays`, `physical-dice` and `knave` pass over HTTP against both
+  apps.
+- The access matrix covers every scene and campaign route, with the displays of a
+  campaign and the throws of a table. The two event streams, the routes of a
+  display and the two commands of a throw have tests of their own for who gets in.
+- `event-routes.test.ts` counts what an open campaign stream and an open character
+  stream ask of the database while nothing changes: nothing. Each process also
+  checks its listening connection every 15 seconds and the sign-ins of all open
+  streams together once a minute.
+- 200 tables at once, with `next/tools/load/tables.ts`: a GM, three players and a
+  display each, which keep 1,000 streams open. Somebody at each table does
+  something every four seconds on average: 45% rolls, 25% resource changes, 20%
+  token moves, 5% fog strokes and 5% notes. Everyone reads again what changed on
+  their screen, and the display downloads the map when the fog changes. The map
+  has 2,048 × 1,536 pixels. That is 50 commands and 130 reads a second. Server,
+  database and load shared one machine with four cores (95th percentile):
+
+  | | Rewrite | At twice the pace | Target |
+  |---|---|---|---|
+  | Reads | 7.9 ms | 13.4 ms | 300 ms |
+  | Notes, resources, tokens and fog | 17.2 ms | 29.7 ms | 300 ms |
+  | Rolls | 19.2 ms | 31.1 ms | 500 ms |
+  | A roll, until everyone at the table has it | 27.9 ms | 46.2 ms | 1 s |
+  | A moved token, until the display shows it | 16.4 ms | 32.9 ms | 1 s |
+  | Cleared fog, until the display has the new map | 134.1 ms | 210.8 ms | 1 s |
+
+  At five times the pace one server process cannot keep up and answers part of the
+  requests with `503`. Several processes can share the load, because each one
+  hears every change; that was not measured.
+- When everyone connects again at once, for example after a restart, all 800
+  people are back after 2.2 seconds. Decision
+  [W39](../../../next/spec/decisions/W39-wait-for-a-connection.md) follows from
+  that measurement.
+
+The load run does not include simulated dice, which are off by default, and its
+database is new, so no table has a long history yet. The current app was not
+measured with this load.

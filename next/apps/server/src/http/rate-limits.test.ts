@@ -4,7 +4,13 @@ import { createLogger } from "../platform/logging.ts";
 import { withinOneMinute } from "../testing/clock.ts";
 import { createTestDatabase, hasTestDatabase, insertUser, type TestDatabase } from "../testing/database.ts";
 import { buildApp } from "./app.ts";
-import { chargeWrite, MinuteCounter, type RateLimits, registerRateLimits } from "./rate-limits.ts";
+import {
+  chargeWrite,
+  DEFAULT_RATE_LIMITS,
+  MinuteCounter,
+  type RateLimits,
+  registerRateLimits,
+} from "./rate-limits.ts";
 
 describe("MinuteCounter", () => {
   it("allows the limit per key and minute, then refuses until the next minute", () => {
@@ -32,6 +38,7 @@ describe.skipIf(!hasTestDatabase)("rate limits", () => {
   beforeEach(withinOneMinute);
 
   const limits: RateLimits = {
+    ...DEFAULT_RATE_LIMITS,
     readsPerMinute: 3,
     anonymousPerMinute: 2,
     writesPerMinute: { write: 3, validate: 1, publish: 2, upload: 1 },

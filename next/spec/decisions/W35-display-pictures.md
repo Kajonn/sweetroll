@@ -13,6 +13,9 @@ The results are kept in memory, up to a total size, instead of on disk.
 
 ## Consequences
 
+The WebP encoder runs at its lowest effort. On a drawn map of 2,560 pixels a side
+that takes 0.1 s instead of 0.6 s, for a file of the same size and quality.
+
 Measured on a detailed map of 4,096 pixels a side: 0.3 MB instead of 15.8 MB, in
 about the same time. A tablet on a venue's network shows a revealed room much
 sooner.

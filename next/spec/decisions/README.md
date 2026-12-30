@@ -46,6 +46,7 @@ be consulted on such questions; the owner can change it.
 | [W35](W35-display-pictures.md) | A display's pictures are WebP of a bounded size, kept in memory | Settled as recommended 2026-12-30 |
 | [W36](W36-who-hears-of-a-change.md) | A change names who may hear of it | Settled as recommended 2026-12-30 |
 | [W37](W37-one-stream-for-a-table.md) | One event stream for a table, also for simulated dice | Settled as recommended 2026-12-30 |
+| [W38](W38-bounds-for-displays.md) | Bounds for paired displays | Settled 2026-12-30 |
 
 ## Earlier owner decisions
 

@@ -6,6 +6,8 @@ import { HttpError } from "./errors.ts";
 // cheap, and a runaway client is stopped without a database write per read.
 // Writes are counted in PostgreSQL so every replica shares one budget.
 // Requests without a principal are counted per IP address in each process.
+// A display has a budget of its own, because the screens of a venue share an
+// address; only what it asks for in vain is charged to the address.
 
 export type SpecialBucket = "validate" | "publish" | "upload";
 export type WriteBucket = "write" | SpecialBucket;
@@ -20,12 +22,20 @@ declare module "fastify" {
 export type RateLimits = {
   readsPerMinute: number;
   anonymousPerMinute: number;
+  displayReadsPerMinute: number;
+  /** Tries to pair a display, for each IP address. */
+  pairingsPerMinute: number;
+  /** Wrong codes, for the whole process. A right code still works when it is spent. */
+  wrongCodesPerMinute: number;
   writesPerMinute: Record<WriteBucket, number>;
 };
 
 export const DEFAULT_RATE_LIMITS: RateLimits = {
   readsPerMinute: 600,
   anonymousPerMinute: 120,
+  displayReadsPerMinute: 600,
+  pairingsPerMinute: 10,
+  wrongCodesPerMinute: 120,
   writesPerMinute: { write: 120, validate: 12, publish: 6, upload: 30 },
 };
 
@@ -42,13 +52,22 @@ export class MinuteCounter {
     this.#limit = limit;
   }
 
-  take(key: string, nowMs: number): boolean {
+  /** Whether nothing is left, without taking any. */
+  isSpent(key: string, nowMs: number): boolean {
+    return this.#hitsOf(key, nowMs) >= this.#limit;
+  }
+
+  #hitsOf(key: string, nowMs: number): number {
     const window = Math.floor(nowMs / 60_000);
     if (window !== this.#window) {
       this.#hits.clear();
       this.#window = window;
     }
-    const hits = this.#hits.get(key) ?? 0;
+    return this.#hits.get(key) ?? 0;
+  }
+
+  take(key: string, nowMs: number): boolean {
+    const hits = this.#hitsOf(key, nowMs);
     if (hits >= this.#limit) return false;
     if (hits === 0 && this.#hits.size >= MAX_TRACKED_KEYS) {
       const oldest = this.#hits.keys().next().value;
@@ -101,8 +120,17 @@ function secondsLeft(nowMs: number): string {
 
 export type RateLimitDependencies = { pool: Pool; limits?: RateLimits; now?: () => number };
 
-/** Must be registered after the principal hook. */
-export function registerRateLimits(api: FastifyInstance, deps: RateLimitDependencies): void {
+/** The refusal of a request that is over its budget, which is new when the next minute begins. */
+export function overBudget(reply: FastifyReply, nowMs: number): HttpError {
+  reply.header("retry-after", secondsLeft(nowMs));
+  return new HttpError("rate_limited", "The request limit was reached. Try again shortly.");
+}
+
+/** Must be registered after the principal hook. Returns the budgets of IP addresses. */
+export function registerRateLimits(
+  api: FastifyInstance,
+  deps: RateLimitDependencies,
+): { anonymous: MinuteCounter } {
   const limits = deps.limits ?? DEFAULT_RATE_LIMITS;
   const now = deps.now ?? Date.now;
   const reads = new MinuteCounter(limits.readsPerMinute);
@@ -137,16 +165,16 @@ export function registerRateLimits(api: FastifyInstance, deps: RateLimitDependen
     const principal = request.principal;
     const at = now();
     let allowed: boolean;
-    if (principal === undefined) {
+    if (request.routeOptions.config.contract?.access === "display") {
+      allowed = !anonymous.isSpent(request.ip, at);
+    } else if (principal === undefined) {
       allowed = anonymous.take(request.ip, at);
     } else if (request.method === "GET" || request.method === "HEAD") {
       allowed = reads.take(principal.userId, at);
     } else {
       allowed = await chargeWrites(request, reply, principal.userId);
     }
-    if (!allowed) {
-      reply.header("retry-after", secondsLeft(at));
-      throw new HttpError("rate_limited", "The request limit was reached. Try again shortly.");
-    }
+    if (!allowed) throw overBudget(reply, at);
   });
+  return { anonymous };
 }

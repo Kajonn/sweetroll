@@ -106,6 +106,7 @@ Budgets are per account and minute (decision
 |---|---|---|
 | Reads (`GET`, `HEAD`) | In each process | 600 |
 | Requests without a principal | In each process, per client IP | 120 |
+| Requests of a paired display | In each process, per display | 600 |
 | Writes | In PostgreSQL, shared by replicas | 120 |
 | Validate | In PostgreSQL | 12, and also a write |
 | Publish | In PostgreSQL | 6, and also a write |
@@ -117,14 +118,18 @@ Budgets are per account and minute (decision
 - A refused request gets `429 rate_limited` with `Retry-After`. If a budget
   check itself fails, the request gets `503 temporarily_unavailable` with
   `Retry-After`.
+- **Displays.** The screens of a venue share an address, so a display with access
+  spends only its own budget. What is asked with a wrong secret, or for a scene of
+  another campaign, is charged to the client IP, and an address whose budget is
+  spent gets `429` for every display until the next minute.
 - **Display pairing.** `POST /displays/redeem` (no account) allows 10 attempts
   per client IP a minute, counting every attempt, and 120 failed redemptions
   (wrong, expired or unknown code) per process a minute. A correct code always
   redeems, so nobody can block pairing; when the failure budget is spent,
   invalid codes get `429` instead of `404`, which reveals nothing more. Codes
   are 8 characters drawn uniformly by rejection sampling from a 36-character
-  alphabet, live 5 minutes and work once. The per-IP tracker holds at most
-  10,000 addresses. A campaign has at most five live codes.
+  alphabet, live 5 minutes and work once. The counters hold at most
+  50,000 addresses. A campaign has at most five live codes.
 - Client IPs come from `X-Forwarded-For` only for proxies listed in
   `TRUSTED_PROXY_CIDRS`; if the header arrives while none are configured, the
   server logs one warning.

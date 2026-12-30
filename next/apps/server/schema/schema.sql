@@ -439,6 +439,25 @@ CREATE TABLE scene_fog (
   CHECK (cardinality(xs) > 0 AND cardinality(xs) = cardinality(ys) AND cardinality(xs) = cardinality(rs))
 );
 
+-- Displays: screens that show the scenes of one campaign as its players may see
+-- them. A code pairs one, once, and is gone then. Codes and secrets are told
+-- once; only their hashes are kept.
+CREATE TABLE display_codes (
+  code_hash   text PRIMARY KEY CHECK (code_hash ~ '^[0-9a-f]{64}$'),
+  campaign_id uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  expires_at  timestamptz NOT NULL
+);
+CREATE INDEX display_codes_campaign_idx ON display_codes (campaign_id);
+
+CREATE TABLE displays (
+  id          uuid PRIMARY KEY,
+  campaign_id uuid NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  secret_hash text NOT NULL CHECK (secret_hash ~ '^[0-9a-f]{64}$'),
+  revoked_at  timestamptz,
+  created_at  timestamptz NOT NULL
+);
+CREATE INDEX displays_campaign_idx ON displays (campaign_id, created_at DESC, id DESC);
+
 -- Rolls: the result of an action, a push or a card draw. A roll never changes.
 -- A pushed roll is the parent of the next one, once, and a person responds to
 -- a roll once.

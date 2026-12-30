@@ -83,6 +83,6 @@ apps in CI. The following hold as well:
 | P5.2 | Done: contracts for scenes, displays, streams and simulated dice. A group joins the served API, and the comparison, when its routes work |
 | P5.3 | Done: every command names the audience of what it changed. `GET /campaigns/{id}/events` and `GET /characters/{id}/events` pass on changes; tests follow the streams as two GMs and three players and check who hears of each kind of thing. The server also stops promptly when clients keep unused connections open |
 | P5.4 | Done: scenes, tokens and fog as rows, each token with whether it stands in the open; the scene half of `scenes-and-displays` passes on both apps, and the access matrix covers every scene route |
-| P5.5 | Not started |
+| P5.5 | Done: `scenes-and-displays` and `knave` pass on both apps. Tests compare every painted pixel with the strokes, look for traces of hidden colours after resizing, and take away the display's access while its map is drawn. Decision [W38](../../../next/spec/decisions/W38-bounds-for-displays.md) bounds the displays of a campaign |
 | P5.6 | Not started |
 | P5.7 | Not started |

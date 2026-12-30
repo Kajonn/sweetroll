@@ -147,5 +147,8 @@ export const key = (): { idempotencyKey: string } => ({ idempotencyKey: randomUU
 export const GENEROUS_LIMITS: RateLimits = {
   readsPerMinute: 100_000,
   anonymousPerMinute: 100_000,
+  displayReadsPerMinute: 100_000,
+  pairingsPerMinute: 100_000,
+  wrongCodesPerMinute: 100_000,
   writesPerMinute: { write: 100_000, validate: 100_000, publish: 100_000, upload: 100_000 },
 };

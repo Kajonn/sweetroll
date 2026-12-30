@@ -223,6 +223,10 @@ export async function removeCampaignImage(
   return outcome;
 }
 
+/** Where the bytes of an image are kept. */
+export const sceneImageAsset = async (tx: Queryable, fileId: string): Promise<Asset | undefined> =>
+  (await holderAssets(tx, holderOf(fileId))).get(SLOT);
+
 /** The bytes of an image, for a GM. */
 export async function downloadCampaignImage(
   services: CharacterServices,
@@ -233,7 +237,7 @@ export async function downloadCampaignImage(
   const entered = await enterCampaign(services.pool, principal, campaignId, "gm");
   if (!entered.ok) return entered;
   const media = await findImage(services.pool, entered.result, fileId);
-  const asset = media && (await holderAssets(services.pool, holderOf(media.fileId))).get(SLOT);
+  const asset = media && (await sceneImageAsset(services.pool, media.fileId));
   const bytes = asset && (await services.assets.read(asset, variant));
   if (asset === undefined || bytes === undefined) return notFound;
   const contentType = variant === "thumbnail" ? "image/webp" : asset.mediaType;

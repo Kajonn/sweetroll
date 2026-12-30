@@ -427,8 +427,10 @@ characters cuts the list, the board says so.
   The GM view uses the command's response and reads again only after a
   conflict or an uncertain outcome.
 - Replacing the background resets the fog safely.
-- **Display.** A GM pairs a tablet or remote screen with a short-lived code. The
-  display gets a revocable, display-only credential that can read only the
+- **Display.** A GM pairs a tablet or remote screen with a code of eight letters
+  and digits that works once, for five minutes; five codes can be open at a time
+  (bounds in decision [W38](decisions/W38-bounds-for-displays.md)). The display
+  gets a revocable, display-only credential that can read only the
   scenes' redacted projection: never campaign administration, GM notes or
   original images. Fog-covered pixels are removed in server-generated images;
   hidden tokens and GM metadata are filtered before delivery. Entering display

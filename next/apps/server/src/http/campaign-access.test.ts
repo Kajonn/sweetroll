@@ -151,6 +151,9 @@ const ACCESS: Record<string, readonly [answers: string, body: (asked: Asked) => 
   downloadCampaignImage: ["++3344", nothing],
   downloadCampaignImageThumbnail: ["++3344", nothing],
 
+  createDisplayCode: ["++3344", nothing],
+  listDisplays: ["++3344", nothing],
+
   listScenes: ["++3344", nothing],
   createScene: ["++3344", ({ fileId }) => ({ backgroundFileId: fileId })],
   // For a player there is no such scene.
@@ -174,6 +177,8 @@ const ELSEWHERE = new Set([
   "declineInvitation",
   // Everyone brings a character of their own.
   "adoptCampaignCharacter",
+  // Works once for each display.
+  "revokeDisplay",
   // Does not end; who may follow a campaign is tested with the streams.
   "streamCampaignEvents",
 ]);
@@ -385,5 +390,18 @@ describe.skipIf(!hasTestDatabase)("access to a campaign", () => {
       return (await people[name].call("POST", url, sent)).status;
     });
     expect(await Promise.all(answers)).toEqual([404, 404, 409, 404, 404, 404]);
+  });
+
+  it("lets only the GMs revoke a display", async () => {
+    const { table } = here;
+    const answers = PEOPLE.map(async (name) => {
+      const { rows } = await db.pool.query<{ id: string }>(
+        `INSERT INTO displays (id, campaign_id, secret_hash, created_at)
+         VALUES (gen_random_uuid(), $1, repeat('0', 64), now()) RETURNING id`,
+        [table.campaignId],
+      );
+      return (await people[name].call("POST", `${table.path}/displays/${rows[0]?.id}/revoke`)).status;
+    });
+    expect(await Promise.all(answers)).toEqual([200, 200, 403, 403, 404, 404]);
   });
 });

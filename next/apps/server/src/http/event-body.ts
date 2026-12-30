@@ -7,6 +7,7 @@ const HIGH_WATER_MARK = 64 * 1024;
 
 export class EventBody extends Readable {
   #full = false;
+  #finished = false;
   readonly #resume: () => void;
 
   /** `resume` is called when a client that was behind has read what waited for it. */
@@ -37,12 +38,15 @@ export class EventBody extends Readable {
     this.#write(":\n\n");
   }
 
+  /** Ends the stream after what was sent. Nothing more is taken from now on. */
   finish(): void {
-    if (!this.destroyed && !this.readableEnded) this.push(null);
+    if (this.#finished || this.destroyed) return;
+    this.#finished = true;
+    this.push(null);
   }
 
   #write(text: string): boolean {
-    if (this.#full || this.destroyed) return false;
+    if (this.#full || this.#finished || this.destroyed) return false;
     this.#full = !this.push(text);
     return true;
   }

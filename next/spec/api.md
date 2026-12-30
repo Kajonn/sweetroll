@@ -145,28 +145,30 @@ Every mutation runs the same steps in one short transaction:
   from its request pool, and subscribes before loading a stream's first state.
 - **Display stream.** A paired display opens
   `GET /api/v1/displays/{id}/scenes/{sceneId}/events` with its display secret in
-  a header and no cookies. Each `scene` event is a complete, credential-scoped
-  projection: scene revision, image revision, map URL and the filtered token
-  list. `revoked` ends the stream. Heartbeats never query PostgreSQL.
-  - Reloads are coalesced; a slow client keeps only the latest pending
-    snapshot, and a stalled one is disconnected.
-  - Credential revocation and deletion of campaign media also notify.
-  - When the listener connection is lost, every local stream closes and new
-    streams get `503` until listening resumes. Displays reconnect with jittered
-    backoff, start from a fresh snapshot and stop retrying a revoked credential
-    until paired again.
-  - Each display credential may hold two scene streams per process.
-- **Display images.** A scene's image revision changes only with fog edits or a
-  different background; token-only edits keep it, so they cause no new map
-  download. The redacted PNG is rendered on the image route, keyed by scene and
-  image revision, with one render per key in flight per process, atomic writes,
-  removal of older revisions, and a check of the credential and image revision
-  after rendering before bytes are sent. Token art URLs are keyed by the image
-  file, so they stay stable when tokens move; token art is a PNG of at most
-  1024 px on the longest side, cached per file and media revision. Token
-  visibility and fog are checked before cached bytes are read and again after a
-  render. Deleting the media file removes its derivative. Display image bytes
-  are `private, no-store`.
+  the `X-Display-Secret` header and no cookies. Each `scene` event is the whole
+  scene as this display may see it: scene revision, image revision, map URL and
+  the visible tokens that stand in the open. `revoked` ends the stream.
+  Heartbeats never query PostgreSQL.
+  - What changes while the scene is read is read once afterwards. A slow display
+    gets only the latest state, and one that stays behind for 30 seconds is
+    disconnected.
+  - When the listening connection is lost, every stream closes and new streams
+    get `503` until it is back. Displays reconnect with jittered backoff, start
+    from the scene as it is and stop retrying a revoked credential until paired
+    again.
+  - Each display may hold two streams per process.
+- **Display pictures** (decision [W35](decisions/W35-display-pictures.md)). A
+  scene's image revision changes only with fog edits or a different background,
+  so moving a token causes no new map download. The map is drawn when a display
+  asks for it: hidden pixels are painted black in the full size, then it is made
+  smaller and sent as WebP. Token art is WebP of at most 1,024 px, and its URL
+  stays the same while the token moves. Drawn pictures are kept in memory up to
+  64 MiB; each is drawn once for everyone who waits for it, two at a time. What
+  the display may see is checked before any bytes are looked up, and again when
+  the picture had to be drawn. Display image bytes are `private, no-store`.
+- **Refusals.** A wrong secret, a revoked display, another campaign's scene and a
+  hidden token all answer the same `404`. A display has a read budget of its own;
+  what is asked in vain is charged to the IP address.
 - The display clears its frame on a new image revision and shows the new map
   and its tokens once the bytes arrive; superseded loads are cancelled.
 
@@ -237,7 +239,7 @@ authorization check. Cached packages are shared and frozen.
     job (decision [W17](decisions/W17-asset-quota-and-sweep.md)).
   - Expired operational records (receipts, expired or
     revoked sessions and tokens, unaccepted invitations past expiry, display
-    codes) are deleted 7 days after they become unusable, in bounded batches,
+    codes and revoked displays) are deleted 7 days after they become unusable, in bounded batches,
     by one replica at a time under an advisory lock, every
     `SWEETROLL_PRUNE_INTERVAL_MS` (default 1 hour, 0 disables). Accepted and
     revoked invitations, audit, activity, rolls and user content are outside

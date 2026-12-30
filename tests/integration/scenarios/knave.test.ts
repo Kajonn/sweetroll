@@ -20,7 +20,7 @@ type Sheet = {
     source?: { kind: string; templateId?: string } }>;
 };
 type Command = { characterId: string; revision: number; roll: { actionId: string; total: number; audience: string } | null };
-type Scene = { sceneId: string; revision: number; fog: unknown[];
+type Scene = { sceneId: string; revision: number;
   tokens: Array<{ tokenId: string; label: string; x: number; y: number; visible: boolean; imageFileId: string | null }> };
 
 const scopes = {
@@ -175,7 +175,7 @@ scenario("Knave: author rules, build four characters and play The Drowned Abbey"
     sheets[index] = adopted;
   }
   const members = await gm.json<{ members: Array<{ userId: string; role: string; displayName: string | null }> }>(`GET ${campaignPath}/members`);
-  expect(members.members.map((member) => member.displayName).sort()).toEqual(["Ada", "Bob", "Dan", "Eve", "Finn"]);
+  expect(members.members.map((member) => member.displayName?.split("-")[0]).sort()).toEqual(["Ada", "Bob", "Dan", "Eve", "Finn"]);
   const roster = await gm.json<{ characters: Array<{ characterId: string }> }>(`GET ${campaignPath}/characters`);
   expect(roster.characters).toHaveLength(5);
   // Players see their own sheet and the shared lore, nothing else.
@@ -235,7 +235,7 @@ scenario("Knave: author rules, build four characters and play The Drowned Abbey"
     op: { mode: "reveal", runs: [{ x: 0.4, y: 0.6, r: 0.2 }, { x: 0.5, y: 0.5, r: 0.15 }] },
   });
   expect(courtyard.tokens.find((token) => token.label === "Mara Flint")).toMatchObject({ y: 0.6 });
-  expect(courtyard.fog).toHaveLength(2);
+  expect((await gm.json<{ fog: unknown[] }>(`GET /scenes/${courtyard.sceneId}`)).fog).toHaveLength(2);
 
   // Combat: each account makes a different roll.
   await roll(players[0]!, 0, "melee", { audience: "campaign" });
@@ -339,4 +339,4 @@ scenario("Knave: author rules, build four characters and play The Drowned Abbey"
   await players[0]!.status(`POST /characters/${sheets[0]!.characterId}/actions/melee`, 409, {
     inputs: {}, expectedRevision: final[0]!.revision, idempotencyKey: randomUUID(),
   });
-});
+}, { targets: ["old", "next"] });

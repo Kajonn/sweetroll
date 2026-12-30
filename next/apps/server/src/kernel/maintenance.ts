@@ -4,7 +4,8 @@ import type { AssetStore } from "./asset-store.ts";
 import { pruneReceipts } from "./receipts.ts";
 
 // Removes what is no longer of use: images nothing refers to, and receipts,
-// sessions and tokens some days after they stopped working.
+// sessions, tokens, invitations, codes and displays some days after they
+// stopped working.
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const BATCH_SIZE = 1000;
@@ -16,13 +17,21 @@ export type MaintenanceDependencies = {
   readonly reportError: ErrorReporter;
 };
 
-const pruneCredentials =
-  (table: "sessions" | "personal_access_tokens") =>
+/** What stopped working before a moment, for each table. */
+const PAST_USE = {
+  sessions: "expires_at < $1 OR revoked_at < $1",
+  personal_access_tokens: "expires_at < $1 OR revoked_at < $1",
+  // Answered and revoked ones say how somebody joined, or why not.
+  campaign_invitations: "status = 'pending' AND expires_at < $1",
+  display_codes: "expires_at < $1",
+  displays: "revoked_at < $1",
+} as const;
+
+const pruneRows =
+  (table: string, past: string) =>
   async (tx: PoolClient, cutoff: Date): Promise<number> => {
     const { rowCount } = await tx.query(
-      `DELETE FROM ${table} WHERE id IN (
-         SELECT id FROM ${table} WHERE expires_at < $1 OR revoked_at < $1 LIMIT $2
-       )`,
+      `DELETE FROM ${table} WHERE ctid = ANY (ARRAY(SELECT ctid FROM ${table} WHERE ${past} LIMIT $2))`,
       [cutoff, BATCH_SIZE],
     );
     return rowCount ?? 0;
@@ -30,8 +39,7 @@ const pruneCredentials =
 
 const pruners = [
   (tx: PoolClient, cutoff: Date) => pruneReceipts(tx, cutoff, BATCH_SIZE),
-  pruneCredentials("sessions"),
-  pruneCredentials("personal_access_tokens"),
+  ...Object.entries(PAST_USE).map(([table, past]) => pruneRows(table, past)),
 ];
 
 /** Runs once, in batches. Returns false when another replica is at it. */

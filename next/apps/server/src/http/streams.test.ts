@@ -1,32 +1,8 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ChangeHub, Listener } from "../kernel/change-hub.ts";
-import type { Announcement, Topic } from "../kernel/changes.ts";
+import { testHub } from "../testing/hub.ts";
 import { type Hearing, openChangeStream } from "./change-stream.ts";
 import { createStreams, type StreamOptions, type Streams } from "./streams.ts";
-
-/** A hub that passes on what the test tells it to. */
-function testHub() {
-  const listeners = new Map<Listener, readonly Topic[]>();
-  const hub: ChangeHub = {
-    listen(topics, listener) {
-      listeners.set(listener, topics);
-      return () => listeners.delete(listener);
-    },
-    close: async () => {},
-  };
-  return {
-    hub,
-    topics: () => [...listeners.values()].flat(),
-    tell(change: Pick<Announcement, "id"> & Partial<Announcement>) {
-      const full: Announcement = { topic: "campaign:c", type: "content", to: "everyone", ...change };
-      for (const [listener, topics] of listeners) if (topics.includes(full.topic)) listener.hear(full);
-    },
-    lose() {
-      for (const listener of [...listeners.keys()]) listener.lost();
-    },
-  };
-}
 
 const holder = { key: "user:one", limit: 2, credentialId: "session" };
 const anyone: Hearing = { userId: "one", gm: false, topics: ["campaign:c"], wants: () => true };

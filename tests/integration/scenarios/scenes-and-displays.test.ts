@@ -260,4 +260,4 @@ scenario("displays: a paired screen shows what is revealed, and nothing else", a
   await screen.status(`GET ${open.imageUrl}`, 404);
   await screen.status(`GET ${shown}/events`, 404);
   expect((await gm.json<Displays>(`GET ${table.path}/display-credentials`)).displays[0]!.revokedAt).toEqual(expect.any(String));
-}, { targets: ["old"], timeoutMs: 60_000 });
+}, { targets: ["old", "next"], timeoutMs: 60_000 });

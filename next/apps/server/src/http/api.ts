@@ -17,12 +17,13 @@ import { registerCampaignTemplateRoutes } from "./campaign-template-routes.ts";
 import { registerCharacterImageRoutes } from "./character-image-routes.ts";
 import { registerCharacterPlayRoutes } from "./character-play-routes.ts";
 import { registerCharacterRoutes } from "./character-routes.ts";
+import { registerDisplayRoutes } from "./display-routes.ts";
 import { HttpError } from "./errors.ts";
 import { registerEventRoutes } from "./event-routes.ts";
 import { registerExtensionRoutes } from "./extension-routes.ts";
 import { registerDevelopmentRoutes, registerIdentityRoutes } from "./identity-routes.ts";
 import { registerPrincipal } from "./principal.ts";
-import { type RateLimits, registerRateLimits } from "./rate-limits.ts";
+import { DEFAULT_RATE_LIMITS, type RateLimits, registerRateLimits } from "./rate-limits.ts";
 import { createRouter, requireContracts } from "./router.ts";
 import { registerSceneRoutes } from "./scene-routes.ts";
 import { createStreams, type StreamOptions } from "./streams.ts";
@@ -61,7 +62,8 @@ export function registerApi(deps: ApiDependencies) {
       }
     });
     registerPrincipal(api, deps);
-    registerRateLimits(api, { pool: deps.pool, ...(deps.rateLimits && { limits: deps.rateLimits }) });
+    const rateLimits = deps.rateLimits ?? DEFAULT_RATE_LIMITS;
+    const { anonymous } = registerRateLimits(api, { pool: deps.pool, limits: rateLimits });
 
     const checkResponses = deps.checkResponses ?? false;
     if (deps.auth.mode !== "locked") {
@@ -92,5 +94,14 @@ export function registerApi(deps: ApiDependencies) {
     });
     api.addHook("preClose", async () => streams.close());
     registerEventRoutes(mount, { pool: deps.pool, streams, reportError });
+    registerDisplayRoutes(mount, {
+      pool: deps.pool,
+      kernel: deps.kernel,
+      assets: deps.systems.assets,
+      streams,
+      reportError,
+      rateLimits,
+      anonymous,
+    });
   };
 }

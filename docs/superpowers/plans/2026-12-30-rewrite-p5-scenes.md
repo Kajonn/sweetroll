@@ -123,6 +123,6 @@ apps in CI. The following hold as well:
   [W39](../../../next/spec/decisions/W39-wait-for-a-connection.md) follows from
   that measurement.
 
-The load run does not include simulated dice, which are off by default, and its
-database is new, so no table has a long history yet. The current app was not
-measured with this load.
+The load run does not include simulated dice, which are off by default. Its
+database is new; checked apart, a page of the history of a campaign with 30,000
+rolls takes PostgreSQL 0.6 ms. The current app was not measured with this load.

@@ -6,6 +6,7 @@ import type { Pool } from "pg";
 
 import { createCampaignsModule, type Campaigns } from "../../src/campaigns/index.js";
 import type { DisplayObserver } from "../../src/campaigns/display.js";
+import { createPhysicalDiceStreams } from "../../src/campaigns/physical-dice-stream.js";
 import type { SceneEventHub } from "../../src/campaigns/scene-events.js";
 import {
   createCampaignPlacement,
@@ -188,7 +189,9 @@ export async function buildI6Harness(input?: {
     listExtensionUpgradeTargets: extensions.listUpgradeTargets,
     describeCompositionChoices: extensions.describeCompositionChoices,
       });
-      const browser = buildCampaignsRoutes({ campaigns, characters, runtime, identity });
+      const throws = input?.physicalDiceEnabled && input.sceneEvents
+        ? { physicalDiceStreams: createPhysicalDiceStreams({ pool, hub: input.sceneEvents }) } : {};
+      const browser = buildCampaignsRoutes({ campaigns, characters, runtime, identity, ...throws });
       if (!input?.publicApi) return browser;
       return [
         browser,

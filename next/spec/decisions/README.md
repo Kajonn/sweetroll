@@ -41,6 +41,11 @@ be consulted on such questions; the owner can change it.
 | [W30](W30-current-template-only.md) | A campaign template keeps only its current content | Settled as recommended 2026-12-30 |
 | [W31](W31-preview-keeps-private-notes.md) | A preview as a player leaves out that player's private notes | Settled from the spec 2026-12-30 |
 | [W32](W32-export-is-a-read.md) | The export of a campaign is a read | Settled from W29 2026-12-30 |
+| [W33](W33-scene-shapes.md) | Keep the `/api/v1` shapes of the scene routes; commands answer without the fog | Settled as recommended 2026-12-30 |
+| [W34](W34-scene-bounds.md) | A scene holds 200 tokens and 50,000 dabs, as rows | Settled as recommended 2026-12-30 |
+| [W35](W35-display-pictures.md) | A display's pictures are WebP of a bounded size, kept in memory | Settled as recommended 2026-12-30 |
+| [W36](W36-who-hears-of-a-change.md) | A change names who may hear of it | Settled as recommended 2026-12-30 |
+| [W37](W37-one-stream-for-a-table.md) | One event stream for a table, also for simulated dice | Settled as recommended 2026-12-30 |
 
 ## Earlier owner decisions
 

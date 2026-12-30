@@ -16,9 +16,9 @@ Section numbers (§) refer to `design_v2.md`.
 
 | Part | Rows | Proved today |
 | --- | --- | --- |
-| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 144 called by an existing scenario; 141 served by the rewrite |
+| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 141 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
-| Scenario files | 27 (47 scenario definitions) | each runs against the current app or the rewrite |
+| Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
 | Browser test files | 83 | each runs against the current app |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
@@ -33,8 +33,8 @@ scenario to write.
 | Scenario | State | Design | Rows | Proved today | In the rewrite |
 | --- | --- | --- | --- | --- | --- |
 | `identity` | runs on the rewrite | §3, §13.3, §14 | 4 | 0 | 4 |
-| `scenes-and-displays` | to write | §7.7 | 15 | 7 | 0 |
-| `physical-dice` | to write | §7.5 | 3 | 0 | 0 |
+| `scenes-and-displays` | exists | §7.7 | 15 | 15 | 0 |
+| `physical-dice` | exists | §7.5 | 3 | 3 | 0 |
 | `system-images` | runs on the rewrite | §7.8 | 7 | 7 | 7 |
 | `images` | to write | §7.8 | 27 | 27 | 27 |
 | `extension-authoring` | runs on the rewrite | §6.8 | 6 | 6 | 6 |
@@ -84,35 +84,35 @@ Design §3, §13.3, §14. Planned proof: scenario `identity`.
 
 ### Scenes and paired displays
 
-Design §7.7. Planned proof: scenario `scenes-and-displays` (to write).
+Design §7.7. Planned proof: scenario `scenes-and-displays`.
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| POST | `/campaigns/{campaignId}/display-codes` | yes | documented | — | — |
-| GET | `/campaigns/{campaignId}/display-credentials` | yes | documented | — | — |
-| POST | `/campaigns/{campaignId}/displays/{displayId}/revoke` | yes | documented | — | — |
-| GET | `/campaigns/{campaignId}/scenes` | yes | documented | — | `knave` |
-| POST | `/campaigns/{campaignId}/scenes` | yes | documented | — | `knave` |
-| GET | `/displays/{id}/scenes/{sceneId}/events` | yes | to add | — | — |
-| GET | `/displays/{id}/scenes/{sceneId}/image` | yes | to add | — | — |
-| GET | `/displays/{id}/scenes/{sceneId}/tokens/{tokenId}/image` | yes | to add | — | — |
-| POST | `/displays/redeem` | yes | to add | — | — |
-| GET | `/scenes/{sceneId}` | yes | documented | — | `knave` |
-| PATCH | `/scenes/{sceneId}` | yes | documented | — | — |
-| POST | `/scenes/{sceneId}/fog-edits` | yes | documented | — | `knave` |
-| POST | `/scenes/{sceneId}/tokens` | yes | documented | — | `knave` |
-| DELETE | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | — | `knave` |
-| PATCH | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | — | `knave` |
+| POST | `/campaigns/{campaignId}/display-codes` | yes | documented | — | `scenes-and-displays` |
+| GET | `/campaigns/{campaignId}/display-credentials` | yes | documented | — | `scenes-and-displays` |
+| POST | `/campaigns/{campaignId}/displays/{displayId}/revoke` | yes | documented | — | `scenes-and-displays` |
+| GET | `/campaigns/{campaignId}/scenes` | yes | documented | — | `knave`, `scenes-and-displays` |
+| POST | `/campaigns/{campaignId}/scenes` | yes | documented | — | `knave`, `scenes-and-displays` |
+| GET | `/displays/{id}/scenes/{sceneId}/events` | yes | to add | — | `scenes-and-displays` |
+| GET | `/displays/{id}/scenes/{sceneId}/image` | yes | to add | — | `scenes-and-displays` |
+| GET | `/displays/{id}/scenes/{sceneId}/tokens/{tokenId}/image` | yes | to add | — | `scenes-and-displays` |
+| POST | `/displays/redeem` | yes | to add | — | `scenes-and-displays` |
+| GET | `/scenes/{sceneId}` | yes | documented | — | `knave`, `scenes-and-displays` |
+| PATCH | `/scenes/{sceneId}` | yes | documented | — | `scenes-and-displays` |
+| POST | `/scenes/{sceneId}/fog-edits` | yes | documented | — | `knave`, `scenes-and-displays` |
+| POST | `/scenes/{sceneId}/tokens` | yes | documented | — | `knave`, `scenes-and-displays` |
+| DELETE | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | — | `knave`, `scenes-and-displays` |
+| PATCH | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | — | `knave`, `scenes-and-displays` |
 
 ### Physical dice
 
-Design §7.5. Planned proof: scenario `physical-dice` (to write).
+Design §7.5. Planned proof: scenario `physical-dice`.
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/campaigns/{id}/physical-rolls/events` | yes | to add | — | — |
-| POST | `/characters/{characterId}/physical-rolls` | yes | to add | — | — |
-| POST | `/characters/{characterId}/physical-rolls/{attemptId}/complete` | yes | to add | — | — |
+| GET | `/campaigns/{id}/physical-rolls/events` | yes | GET /campaigns/{campaignId}/physical-rolls | — | `physical-dice` |
+| POST | `/characters/{characterId}/physical-rolls` | yes | to add | — | `physical-dice` |
+| POST | `/characters/{characterId}/physical-rolls/{attemptId}/complete` | yes | to add | — | `physical-dice` |
 
 ### System and extension template art
 
@@ -135,8 +135,8 @@ Design §7.8. Planned proof: scenario `images` (to write).
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/campaigns/{campaignId}/images` | yes | documented | yes | `campaign-images` |
-| POST | `/campaigns/{campaignId}/images` | yes | documented | yes | `campaign-images`, `knave` |
-| DELETE | `/campaigns/{campaignId}/images/{fileId}` | yes | documented | yes | `campaign-images` |
+| POST | `/campaigns/{campaignId}/images` | yes | documented | yes | `campaign-images`, `knave`, `scenes-and-displays` |
+| DELETE | `/campaigns/{campaignId}/images/{fileId}` | yes | documented | yes | `campaign-images`, `scenes-and-displays` |
 | GET | `/campaigns/{campaignId}/images/{fileId}/original` | yes | documented | yes | `campaign-images` |
 | GET | `/campaigns/{campaignId}/images/{fileId}/thumbnail` | yes | documented | yes | `campaign-images` |
 | DELETE | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | yes | `campaign-templates` |
@@ -241,21 +241,21 @@ Design §3, §7.1, §9. Planned proof: scenario `campaign-membership`.
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/campaigns/{campaignId}/characters` | yes | documented | yes | `campaign-membership`, `knave` |
-| POST | `/campaigns/{campaignId}/characters` | yes | documented | yes | `campaign-membership`, `campaign-templates`, `campaigns`, `custom-dice`, `dynamic-pools`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/characters` | yes | documented | yes | `campaign-membership`, `campaign-templates`, `campaigns`, `custom-dice`, `dynamic-pools`, `ember-trail`, `knave`, `opposed-rolls`, `physical-dice` |
 | POST | `/campaigns/{campaignId}/characters/{characterId}/adopt` | yes | documented | yes | `campaign-membership`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
 | POST | `/campaigns/{campaignId}/characters/{characterId}/assign` | yes | documented | yes | `campaign-membership` |
 | POST | `/campaigns/{campaignId}/characters/{characterId}/claim` | yes | documented | yes | `campaign-membership` |
 | GET | `/campaigns/{campaignId}/claimable-characters` | yes | documented | yes | `campaign-membership` |
 | GET | `/campaigns/{campaignId}/invitations` | yes | documented | yes | `campaign-membership` |
-| POST | `/campaigns/{campaignId}/invitations` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/invitations` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls`, `physical-dice`, `scenes-and-displays` |
 | POST | `/campaigns/{campaignId}/invitations/{invitationId}/revoke` | yes | documented | yes | `campaign-membership` |
 | POST | `/campaigns/{campaignId}/invitations/{invitationId}/rotate` | yes | documented | yes | `campaign-membership` |
 | GET | `/campaigns/{campaignId}/members` | yes | documented | yes | `campaign-membership`, `campaign-templates`, `knave` |
 | DELETE | `/campaigns/{campaignId}/members/{userId}` | yes | documented | yes | `campaign-content`, `campaign-membership`, `campaign-templates`, `opposed-rolls` |
 | PATCH | `/campaigns/{campaignId}/members/{userId}` | yes | documented | yes | `campaign-membership` |
-| POST | `/invitations/accept` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/invitations/accept` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls`, `physical-dice`, `scenes-and-displays` |
 | POST | `/invitations/decline` | yes | documented | yes | `campaign-membership` |
-| POST | `/invitations/review` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/invitations/review` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls`, `physical-dice`, `scenes-and-displays` |
 
 ### Campaigns
 
@@ -264,11 +264,11 @@ Design §7.1, §12.3. Planned proof: scenario `campaigns`.
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/campaigns` | yes | documented | yes | `campaign-isolation`, `campaign-membership`, `campaigns` |
-| POST | `/campaigns` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
-| GET | `/campaigns/{campaignId}` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
+| POST | `/campaigns` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `physical-dice`, `scenes-and-displays` |
+| GET | `/campaigns/{campaignId}` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `physical-dice`, `scenes-and-displays` |
 | PATCH | `/campaigns/{campaignId}` | yes | documented | yes | `campaigns` |
-| GET | `/campaigns/{campaignId}/activity` | yes | documented | yes | `campaign-content`, `campaigns`, `dice-pool`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/archive` | yes | documented | yes | `campaign-membership`, `campaigns`, `knave` |
+| GET | `/campaigns/{campaignId}/activity` | yes | documented | yes | `campaign-content`, `campaigns`, `dice-pool`, `knave`, `opposed-rolls`, `physical-dice` |
+| POST | `/campaigns/{campaignId}/archive` | yes | documented | yes | `campaign-membership`, `campaigns`, `knave`, `scenes-and-displays` |
 | POST | `/campaigns/{campaignId}/exports` | yes | documented | yes | `campaign-membership`, `campaigns`, `card-decks`, `custom-dice`, `dynamic-pools`, `knave`, `opposed-rolls` |
 | POST | `/campaigns/{campaignId}/recover` | yes | documented | yes | `campaigns` |
 
@@ -278,7 +278,7 @@ Design §6.4, §7.5. Planned proof: scenario `dice-pool`.
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| POST | `/characters/{characterId}/actions/{actionId}` | yes | documented | yes | `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `character-composition`, `character-play`, `characters`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes` |
+| POST | `/characters/{characterId}/actions/{actionId}` | yes | documented | yes | `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `character-composition`, `character-play`, `characters`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `physical-dice`, `rules-data`, `rules-grammar`, `rules-outcomes` |
 | GET | `/characters/{characterId}/actions/{actionId}/roll-options` | yes | documented | yes | `opposed-rolls` |
 | GET | `/characters/{characterId}/applicable-rolls` | yes | documented | yes | `character-play`, `characters`, `ember-trail` |
 | GET | `/characters/{characterId}/decks` | yes | documented | yes | `card-decks`, `character-play`, `characters` |
@@ -340,13 +340,13 @@ Design §6.1, §6.5, §6.6. Planned proof: scenario `system-authoring`.
 | GET | `/system-versions/{versionId}/reference-data` | — | documented | yes | `system-authoring` |
 | GET | `/system-versions/{versionId}/reference-data/{datasetId}` | — | documented | yes | `ember-trail`, `system-authoring` |
 | GET | `/systems` | yes | documented | yes | `extension-authoring`, `system-authoring` |
-| POST | `/systems` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `character-composition`, `character-images`, `character-play`, `characters`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `resources`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
+| POST | `/systems` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `character-composition`, `character-images`, `character-play`, `characters`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `physical-dice`, `resources`, `rules-data`, `rules-grammar`, `rules-outcomes`, `scenes-and-displays`, `system-authoring`, `system-images` |
 | DELETE | `/systems/{systemId}` | yes | documented | yes | `character-composition`, `characters`, `extension-authoring`, `system-authoring`, `system-images` |
 | GET | `/systems/{systemId}` | yes | documented | yes | `character-composition`, `extension-authoring`, `knave`, `system-authoring`, `system-images` |
 | PATCH | `/systems/{systemId}` | yes | documented | yes | `characters`, `extension-authoring`, `extensions`, `system-authoring` |
-| PUT | `/systems/{systemId}/draft` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `character-composition`, `character-images`, `character-play`, `characters`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `resources`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
+| PUT | `/systems/{systemId}/draft` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `character-composition`, `character-images`, `character-play`, `characters`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `physical-dice`, `resources`, `rules-data`, `rules-grammar`, `rules-outcomes`, `scenes-and-displays`, `system-authoring`, `system-images` |
 | POST | `/systems/{systemId}/preview` | yes | documented | yes | `system-authoring` |
-| POST | `/systems/{systemId}/publish` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `character-composition`, `character-images`, `character-play`, `characters`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `resources`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
+| POST | `/systems/{systemId}/publish` | yes | documented | yes | `campaign-content`, `campaign-images`, `campaign-isolation`, `campaign-membership`, `campaign-templates`, `campaigns`, `card-decks`, `character-composition`, `character-images`, `character-play`, `characters`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `physical-dice`, `resources`, `rules-data`, `rules-grammar`, `rules-outcomes`, `scenes-and-displays`, `system-authoring`, `system-images` |
 | PUT | `/systems/{systemId}/sharing` | — | documented | yes | `campaign-membership`, `card-decks`, `characters`, `dice-pool`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `system-authoring`, `system-images` |
 | GET | `/systems/{systemId}/versions` | yes | documented | yes | `system-authoring` |
 | POST | `/systems/validate` | — | documented | yes | `ember-trail`, `knave`, `system-authoring` |
@@ -404,11 +404,13 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `identity` | 1 | next | §3, §13.3 |
 | `knave` | 1 | old | §16.2 |
 | `opposed-rolls` | 1 | old, next | §7.5 |
+| `physical-dice` | 1 | old | §7.5 |
 | `public-contract` | 1 | old, next | §13.3 |
 | `resources` | 1 | old, next | §6.3 |
 | `rules-data` | 1 | old, next | §6.1 |
 | `rules-grammar` | 1 | old, next | §6.4 |
 | `rules-outcomes` | 2 | old, next | §6.4 |
+| `scenes-and-displays` | 2 | old | §7.7 |
 | `system-authoring` | 4 | old, next | §6.5, §6.6 |
 | `system-images` | 2 | old, next | §7.8 |
 

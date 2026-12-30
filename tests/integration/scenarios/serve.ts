@@ -9,18 +9,24 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { createSceneEventHub } from "../../../src/campaigns/scene-events.js";
 import { buildI6Harness } from "../i6-app.js";
 
 const storage = await mkdtemp(join(tmpdir(), "sweetroll-serve-"));
 process.env.SWEETROLL_MEDIA_DIR ??= join(storage, "media");
 process.env.SWEETROLL_DISPLAY_DIR ??= join(storage, "display");
 
-const harness = await buildI6Harness({ publicApi: true, scenarioResetRoute: true, starterTemplates: true });
+const sceneEvents = createSceneEventHub({ connection: { connectionString: process.env.TEST_DATABASE_URL } });
+await sceneEvents.start();
+const harness = await buildI6Harness({
+  publicApi: true, scenarioResetRoute: true, starterTemplates: true, sceneEvents, physicalDiceEnabled: true,
+});
 const address = await harness.app.listen({ host: "127.0.0.1", port: Number(process.env.PORT ?? 0) });
 console.info(`Scenario server listening on ${address}`);
 
 async function stop(): Promise<void> {
   await harness.close();
+  await sceneEvents.close();
   await rm(storage, { recursive: true, force: true });
   process.exit(0);
 }

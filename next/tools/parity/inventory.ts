@@ -68,7 +68,13 @@ function apiRows(): ApiRow[] {
     ),
     ...browser
       .filter((operation) => !v1Keys.has(operationKey(operation)))
-      .map((operation) => row(operation, REWRITE_ROUTES[operationKey(operation)] ?? "to add", [])),
+      .map((operation) =>
+        row(
+          operation,
+          REWRITE_ROUTES[operationKey(operation)] ?? "to add",
+          coverage[`${operation.method} ${operation.path}`] ?? [],
+        ),
+      ),
   ].sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
 }
 

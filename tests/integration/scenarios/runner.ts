@@ -8,7 +8,9 @@ import { expect, it, vi } from "vitest";
 
 import type { PersonalTokenScope } from "../../../src/identity/personal-tokens.js";
 import { d20Document } from "../../../src/systems/implementation/package/fixtures/index.js";
+import { createSceneEventHub } from "../../../src/campaigns/scene-events.js";
 import { buildI6Harness, type I6Harness } from "../i6-app.js";
+import { type EventStream, readEvents } from "./event-stream.js";
 
 type TestUser = "ada" | "bob" | "cara" | "dan" | "eve" | "finn";
 type Write = "POST" | "PUT" | "PATCH" | "DELETE";
@@ -26,7 +28,7 @@ export type Target = "old" | "next";
  * fresh people so runs on a shared server do not see each other's data.
  */
 const baseUrl = process.env.SWEETROLL_SCENARIO_BASE_URL?.replace(/\/$/, "") || undefined;
-const target: Target = process.env.SWEETROLL_SCENARIO_TARGET === "next" ? "next" : "old";
+export const target: Target = process.env.SWEETROLL_SCENARIO_TARGET === "next" ? "next" : "old";
 /** An answer that the two apps give differently on purpose; the decision that says why stands next to its use. */
 export const either = <T>(old: T, next: T): T => (target === "next" ? next : old);
 /**
@@ -39,6 +41,8 @@ const paths = {
   tokens:
     process.env.SWEETROLL_SCENARIO_TOKENS_PATH ?? (target === "next" ? "/api/v1/personal-tokens" : "/me/personal-tokens"),
   api: process.env.SWEETROLL_SCENARIO_API_PREFIX ?? "/api/v1",
+  /** Where a browser session and a paired display send their requests. The current app keeps those routes out of the public API. */
+  browser: target === "next" ? "/api/v1" : "",
   /** Optional: a POST here resets rate limits between phases on a shared server. */
   reset: process.env.SWEETROLL_SCENARIO_RESET_PATH,
 };
@@ -73,9 +77,10 @@ function inProcess(harness: I6Harness): Send {
  * that they do not share the limits for one address. The server believes it
  * only when `TRUSTED_PROXY_CIDRS` lists the machine that runs the scenarios.
  */
-function overHttp(base: string): Send {
+function overHttp(base: string): { send: Send; openStream: OpenStream } {
   const client = { "x-forwarded-for": `10.${[...randomBytes(3)].join(".")}` };
-  return async (method, url, headers, payload) => {
+  const openStream: OpenStream = (url, headers) => readEvents(`${base}${url}`, { ...client, ...headers });
+  const send: Send = async (method, url, headers, payload) => {
     const response = await fetch(`${base}${url}`, {
       method,
       headers: { ...client, ...headers, ...(payload === undefined ? {} : { "content-type": "application/json" }) },
@@ -88,49 +93,45 @@ function overHttp(base: string): Send {
       json: <T>() => JSON.parse(bytes.toString("utf8")) as T,
     };
   };
+  return { send, openStream };
 }
 
-type Setup = { send: Send; origin: string; codeSuffix: string; resetRateLimits(): Promise<void> };
+type OpenStream = (url: string, headers: Record<string, string>) => ReturnType<typeof readEvents>;
+type Setup = { send: Send; openStream: OpenStream; origin: string; codeSuffix: string; resetRateLimits(): Promise<void> };
 
 function scenarioContext(setup: Setup) {
   const timeline: string[] = [];
+  const streams: EventStream[] = [];
   const started = performance.now();
   let currentPhase = "Setup";
   const { send } = setup;
 
-  async function actor(name: TestUser, scopes: readonly PersonalTokenScope[]) {
-    const signIn = await send("POST", paths.signIn, {}, {
-      code: `code-${name}${setup.codeSuffix}`, redirectUri: `${setup.origin}/cb`,
-    });
-    expect(signIn.statusCode, `Sign in as ${name}`).toBe(200);
-    const { userId: actorId } = signIn.json<{ userId: string }>();
-    const cookie = signIn.setCookies[0]?.split(";")[0] ?? "";
-    const issued = await send("POST", paths.tokens, { cookie, origin: setup.origin }, {
-      label: `${name} scenario`, scopes, expiresInDays: 1,
-    });
-    expect(issued.statusCode, `Issue token for ${name}`).toBe(201);
-    const { token } = issued.json<{ token: string }>();
-
-    async function request(line: RequestLine, expected: number, payload?: object) {
-      const method = line.slice(0, line.indexOf(" ")) as Method;
-      const path = line.slice(method.length + 1);
+  /** Someone who sends requests with these headers, below this prefix. */
+  function client(name: string, prefix: string, headers: Record<string, string>) {
+    async function traced<T>(line: string, run: () => Promise<{ status: number; result: T }>, expected: number): Promise<T> {
       const at = performance.now();
       const index = timeline.length;
-      const label = `${currentPhase} | ${name} | ${method} ${path.split("?")[0]}`;
-      const prefix = `#${index + 1} +${Math.round(at - started)}ms ${label}`;
-      timeline.push(`${prefix} → pending`);
-      const response = await send(method, `${paths.api}${path}`, { authorization: `Bearer ${token}` }, payload);
-      timeline[index] = `${prefix} → ${response.statusCode} in ${Math.round(performance.now() - at)}ms`;
-      expect(response.statusCode, label).toBe(expected);
-      return response;
+      const label = `${currentPhase} | ${name} | ${line.split("?")[0]}`;
+      const entry = `#${index + 1} +${Math.round(at - started)}ms ${label}`;
+      timeline.push(`${entry} → pending`);
+      const { status, result } = await run();
+      timeline[index] = `${entry} → ${status} in ${Math.round(performance.now() - at)}ms`;
+      expect(status, label).toBe(expected);
+      return result;
     }
+
+    const request = (line: RequestLine, expected: number, payload?: object) => traced(line, async () => {
+      const method = line.slice(0, line.indexOf(" ")) as Method;
+      const reply = await send(method, `${prefix}${line.slice(method.length + 1)}`, headers, payload);
+      return { status: reply.statusCode, result: reply };
+    }, expected);
 
     async function json<T = unknown>(line: RequestLine, payload?: object, expected = 200): Promise<T> {
       return (await request(line, expected, payload)).json<T>();
     }
 
     return {
-      actorId, name, json,
+      name, json,
       command<T = unknown>(line: WriteRequest, payload: object, expected = 200): Promise<T> {
         return json<T>(line, { idempotencyKey: randomUUID(), ...payload }, expected);
       },
@@ -145,14 +146,50 @@ function scenarioContext(setup: Setup) {
         const { contentType, bytes } = await request(line, 200);
         return { contentType, bytes };
       },
+      /** Opens a stream of events. It is closed when the scenario ends. */
+      async events(path: `/${string}`): Promise<EventStream> {
+        const stream = await traced(`GET ${path}`, async () => {
+          const { status, stream } = await setup.openStream(`${prefix}${path}`, headers);
+          streams.push(stream);
+          return { status, result: stream };
+        }, 200);
+        return stream;
+      },
     };
   }
+
+  async function actor(name: TestUser, scopes: readonly PersonalTokenScope[]) {
+    const signIn = await send("POST", paths.signIn, {}, {
+      code: `code-${name}${setup.codeSuffix}`, redirectUri: `${setup.origin}/cb`,
+    });
+    expect(signIn.statusCode, `Sign in as ${name}`).toBe(200);
+    const { userId: actorId } = signIn.json<{ userId: string }>();
+    const cookie = signIn.setCookies[0]?.split(";")[0] ?? "";
+    const issued = await send("POST", paths.tokens, { cookie, origin: setup.origin }, {
+      label: `${name} scenario`, scopes, expiresInDays: 1,
+    });
+    expect(issued.statusCode, `Issue token for ${name}`).toBe(201);
+    const { token } = issued.json<{ token: string }>();
+
+    return {
+      actorId,
+      ...client(name, paths.api, { authorization: `Bearer ${token}` }),
+      /** The same person in a browser, signed in with a session. */
+      browser: client(`${name} in a browser`, paths.browser, { cookie, origin: setup.origin }),
+    };
+  }
+
+  /** A paired screen, or one that is not paired yet. It has no account. */
+  const display = (secret?: string) =>
+    client("display", paths.browser, secret === undefined ? {} : { "x-display-secret": secret });
 
   return {
     timeline,
     actor,
+    closeStreams: () => { for (const stream of streams) stream.close(); },
     context: (versionId: string) => ({
       actor,
+      display,
       versionId,
       async phase(name: string, { resetRateLimits = false } = {}): Promise<void> {
         if (resetRateLimits) await setup.resetRateLimits();
@@ -199,7 +236,7 @@ function runnable(targets: readonly Target[]): boolean {
   return target === "old" && Boolean(process.env.TEST_DATABASE_URL);
 }
 
-async function withTimeline(name: string, timeline: string[], play: () => Promise<void>): Promise<void> {
+async function withTimeline(name: string, { timeline, closeStreams }: ReturnType<typeof scenarioContext>, play: () => Promise<void>): Promise<void> {
   const verbose = process.env.SWEETROLL_SCENARIO_TRACE === "1";
   try {
     await play();
@@ -207,6 +244,7 @@ async function withTimeline(name: string, timeline: string[], play: () => Promis
     if (!verbose && timeline.length > 0) console.error(`Recent requests for ${name}:\n${timeline.slice(-20).join("\n")}`);
     throw error;
   } finally {
+    closeStreams();
     if (verbose) console.info(`Request timeline for ${name}:\n${timeline.join("\n")}`);
   }
 }
@@ -221,9 +259,10 @@ export function scenario(
   it.skipIf(!runnable(targets))(name, { timeout: timeoutMs }, async () => {
     if (baseUrl !== undefined) {
       const base = baseUrl;
-      const send = overHttp(base);
+      const { send, openStream } = overHttp(base);
       const run = scenarioContext({
         send,
+        openStream,
         origin: new URL(base).origin,
         codeSuffix: `-${randomBytes(4).toString("hex")}`,
         async resetRateLimits() {
@@ -231,7 +270,7 @@ export function scenario(
           expect((await send("POST", paths.reset, {})).statusCode, "Reset rate limits").toBe(204);
         },
       });
-      await withTimeline(name, run.timeline, async () => {
+      await withTimeline(name, run, async () => {
         const versionId = usesFixture ? await publishFixture(run.actor) : "";
         await play(run.context(versionId));
       });
@@ -240,13 +279,19 @@ export function scenario(
 
     const storage = await mkdtemp(join(tmpdir(), "sweetroll-scenario-"));
     let harness: I6Harness | undefined;
+    const sceneEvents = createSceneEventHub({ connection: { connectionString: process.env.TEST_DATABASE_URL } });
     try {
       vi.stubEnv("SWEETROLL_MEDIA_DIR", join(storage, "media"));
       vi.stubEnv("SWEETROLL_DISPLAY_DIR", join(storage, "display"));
-      harness = await buildI6Harness({ publicApi: true, starterTemplates: true });
-      const { pool } = harness;
+      await sceneEvents.start();
+      harness = await buildI6Harness({ publicApi: true, starterTemplates: true, sceneEvents, physicalDiceEnabled: true });
+      const { app, pool } = harness;
+      let address: Promise<string> | undefined;
       const run = scenarioContext({
         send: inProcess(harness),
+        // Only a real connection can stay open.
+        openStream: async (url, headers) =>
+          readEvents(`${await (address ??= app.listen({ host: "127.0.0.1", port: 0 }))}${url}`, headers),
         origin: "http://localhost",
         codeSuffix: "",
         async resetRateLimits() {
@@ -254,10 +299,11 @@ export function scenario(
         },
       });
       const versionId = harness.versionId;
-      await withTimeline(name, run.timeline, () => play(run.context(versionId)));
+      await withTimeline(name, run, () => play(run.context(versionId)));
     } finally {
       try {
         await harness?.close();
+        await sceneEvents.close();
       } finally {
         vi.unstubAllEnvs();
         await rm(storage, { recursive: true, force: true });

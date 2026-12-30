@@ -1,5 +1,5 @@
 /**
- * Records which `/api/v1` operations the existing scenarios call, from the
+ * Records which operations of the current app the existing scenarios call, from the
  * request timelines of a traced scenario run against the current app:
  *
  *   SWEETROLL_SCENARIO_TRACE=1 TEST_DATABASE_URL=… npx vitest run tests/integration/scenarios \
@@ -9,7 +9,14 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { UNDOCUMENTED_V1 } from "./map.ts";
-import { readOperations, readScenarios, scenarioOfTitle, SOURCES, type Operation } from "./sources.ts";
+import {
+  operationKey,
+  readOperations,
+  readScenarios,
+  scenarioOfTitle,
+  SOURCES,
+  type Operation,
+} from "./sources.ts";
 
 export const COVERAGE_FILE = new URL("./scenario-coverage.generated.json", import.meta.url);
 
@@ -17,7 +24,7 @@ export type Coverage = { recordedAt: string; operations: Record<string, string[]
 
 const routeOf = (operation: Operation) => `${operation.method} ${operation.path}`;
 
-/** The operation a traced request line called, if it is an `/api/v1` operation. */
+/** The operation a traced request line called. */
 export function matchOperation(
   operations: readonly Operation[],
   method: string,
@@ -33,7 +40,13 @@ export function matchOperation(
 }
 
 export function coverageFromTrace(trace: string, recordedAt: string): Coverage {
-  const operations = [...readOperations(SOURCES.publicApi), ...UNDOCUMENTED_V1];
+  const v1 = [...readOperations(SOURCES.publicApi), ...UNDOCUMENTED_V1];
+  const inV1 = new Set(v1.map(operationKey));
+  // A browser session and a display call routes that the public API lacks.
+  const operations = [
+    ...v1,
+    ...readOperations(SOURCES.browserApi).filter((operation) => !inV1.has(operationKey(operation))),
+  ];
   const scenarios = readScenarios();
   const covered = new Map<string, Set<string>>();
   let current: string | undefined;
@@ -47,7 +60,7 @@ export function coverageFromTrace(trace: string, recordedAt: string): Coverage {
     // A token without the scope shows that a route is there, not what it does.
     if (current === undefined || !request || request[3] === "403") continue;
     const operation = matchOperation(operations, request[1] ?? "", request[2] ?? "");
-    if (operation === undefined) throw new Error(`No /api/v1 operation for ${request[1]} ${request[2]}`);
+    if (operation === undefined) throw new Error(`No operation for ${request[1]} ${request[2]}`);
     covered.set(routeOf(operation), (covered.get(routeOf(operation)) ?? new Set()).add(current));
   }
   return {

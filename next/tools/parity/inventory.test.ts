@@ -15,9 +15,11 @@ describe.skipIf(!currentAppPresent())("parity inventory", () => {
     expect(readFileSync(INVENTORY_FILE, "utf8")).toBe(renderInventory());
   });
 
-  it("records coverage only for /api/v1 operations that exist", () => {
+  it("records coverage only for operations that exist", () => {
     const routes = new Set(
-      [...readOperations(SOURCES.publicApi), ...UNDOCUMENTED_V1].map((op) => `${op.method} ${op.path}`),
+      [...readOperations(SOURCES.publicApi), ...UNDOCUMENTED_V1, ...readOperations(SOURCES.browserApi)].map(
+        (op) => `${op.method} ${op.path}`,
+      ),
     );
     for (const route of Object.keys(readCoverage().operations)) expect(routes).toContain(route);
   });

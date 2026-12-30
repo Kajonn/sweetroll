@@ -21,12 +21,13 @@ export const UNDOCUMENTED_V1: readonly Operation[] = [
   { method: "POST", path: "/extensions/{extensionId}/publish" },
 ];
 
-/** Browser operations the rewrite already serves under another `/api/v1` route. */
+/** Browser operations that the rewrite serves under another `/api/v1` route. */
 export const REWRITE_ROUTES: Readonly<Record<string, string>> = {
   "GET /me": "GET /session",
   "GET /me/preferences": "GET /session",
   "PATCH /me/preferences": "PATCH /session/preferences",
   "POST /signout": "DELETE /session",
+  "GET /campaigns/{}/physical-rolls/events": "GET /campaigns/{campaignId}/physical-rolls",
 };
 
 export type ApiArea = {
@@ -256,11 +257,13 @@ export const SCENARIO_DESIGN: Readonly<Record<string, readonly string[]>> = {
   identity: ["3", "13.3"],
   knave: ["16.2"],
   "opposed-rolls": ["7.5"],
+  "physical-dice": ["7.5"],
   resources: ["6.3"],
   "public-contract": ["13.3"],
   "rules-data": ["6.1"],
   "rules-grammar": ["6.4"],
   "rules-outcomes": ["6.4"],
+  "scenes-and-displays": ["7.7"],
   "system-authoring": ["6.5", "6.6"],
   "system-images": ["7.8"],
 };

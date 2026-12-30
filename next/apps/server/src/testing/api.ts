@@ -45,6 +45,7 @@ export async function buildTestApi(
     /** Without one, nobody can follow changes. */
     hub?: ChangeHub;
     streams?: ApiDependencies["streams"];
+    simulatedDice?: boolean;
   } = {},
 ): Promise<TestApi> {
   const auth = { ...TEST_AUTH, ...options.auth };
@@ -64,7 +65,11 @@ export async function buildTestApi(
       kernel: { pool },
       pool,
       systems,
-      characters: createCharacterServices({ systems, rollSecret: TEST_ROLL_SECRET }),
+      characters: createCharacterServices({
+        systems,
+        rollSecret: TEST_ROLL_SECRET,
+        simulatedDice: options.simulatedDice ?? false,
+      }),
       checkResponses: true,
       ...(options.rateLimits && { rateLimits: options.rateLimits }),
       ...(options.hub && { hub: options.hub }),

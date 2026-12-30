@@ -3,14 +3,20 @@ import { type CommandFailure, failure } from "../../kernel/command.ts";
 import type { SystemServices } from "../systems/services.ts";
 
 /** What the character features need from the rest of the server. */
-export type CharacterServices = SystemServices & { readonly runtime: SystemRuntime };
+export type CharacterServices = SystemServices & {
+  readonly runtime: SystemRuntime;
+  /** Whether throws of simulated dice are offered. */
+  readonly simulatedDice: boolean;
+};
 
 export const createCharacterServices = (deps: {
   systems: SystemServices;
   /** Seeds the dice; whoever knows it can foretell every roll. */
   rollSecret: string;
+  simulatedDice?: boolean;
 }): CharacterServices => ({
   ...deps.systems,
+  simulatedDice: deps.simulatedDice ?? false,
   runtime: createSystemRuntime({
     loadEffective: deps.systems.packages.loadEffective,
     authoritativeRollSecret: deps.rollSecret,

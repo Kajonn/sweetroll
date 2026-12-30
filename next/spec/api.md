@@ -239,7 +239,7 @@ authorization check. Cached packages are shared and frozen.
     job (decision [W17](decisions/W17-asset-quota-and-sweep.md)).
   - Expired operational records (receipts, expired or
     revoked sessions and tokens, unaccepted invitations past expiry, display
-    codes and revoked displays) are deleted 7 days after they become unusable, in bounded batches,
+    codes, revoked displays and throws of simulated dice) are deleted 7 days after they become unusable, in bounded batches,
     by one replica at a time under an advisory lock, every
     `SWEETROLL_PRUNE_INTERVAL_MS` (default 1 hour, 0 disables). Accepted and
     revoked invitations, audit, activity, rolls and user content are outside

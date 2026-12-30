@@ -44,7 +44,11 @@ const app = await buildApp({
     kernel: { pool },
     pool,
     systems,
-    characters: createCharacterServices({ systems, rollSecret: config.rollSecret }),
+    characters: createCharacterServices({
+      systems,
+      rollSecret: config.rollSecret,
+      simulatedDice: config.simulatedDice,
+    }),
     hub,
     reportError,
     checkResponses: config.nodeEnv !== "production",

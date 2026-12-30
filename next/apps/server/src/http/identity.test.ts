@@ -41,6 +41,7 @@ describe.skipIf(!hasTestDatabase)("identity API", () => {
         scopes: expect.arrayContaining(["characters:write", "campaigns:read"]),
         user: { id: response.json().userId, displayName: "Ada", locale: "en" },
         preferences: { theme: null, show3dDice: true, diceColor: "#4c79c9" },
+        simulatedDice: false,
       });
       expect(view.headers["cache-control"]).toBe("no-store");
     });

@@ -15,6 +15,7 @@ import { displayRoutes } from "./displays.ts";
 import { eventRoutes } from "./events.ts";
 import { extensionRoutes } from "./extensions.ts";
 import { identityRoutes } from "./identity.ts";
+import { physicalRollRoutes } from "./physical-rolls.ts";
 import { type RouteContract, route } from "./route.ts";
 import { sceneRoutes } from "./scenes.ts";
 import { systemRoutes } from "./systems.ts";
@@ -55,4 +56,5 @@ export const apiRoutes: readonly RouteContract[] = [
   ...Object.values(eventRoutes),
   ...Object.values(sceneRoutes),
   ...Object.values(displayRoutes),
+  ...Object.values(physicalRollRoutes),
 ];

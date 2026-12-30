@@ -106,6 +106,7 @@ const ACCESS: Record<string, readonly [answers: string, body: (asked: Asked) => 
 
   listCampaignActivity: ["++++44", nothing],
   exportCampaign: ["++3344", () => ({})],
+  listTableThrows: ["++++44", nothing],
   readCampaignCompositionOptions: ["++3344", nothing],
   checkCampaignComposition: [
     "++3344",

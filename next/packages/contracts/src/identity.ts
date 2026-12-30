@@ -25,6 +25,7 @@ export const Session = Type.Union([
     scopes: Type.Array(Scope),
     user: object({ id: Uuid, displayName: nullable(Text), locale: Text }),
     preferences: Preferences,
+    simulatedDice: Type.Boolean({ description: "Whether this server prepares throws of simulated dice." }),
   }),
 ]);
 

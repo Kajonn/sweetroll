@@ -4,8 +4,8 @@ import type { AssetStore } from "./asset-store.ts";
 import { pruneReceipts } from "./receipts.ts";
 
 // Removes what is no longer of use: images nothing refers to, and receipts,
-// sessions, tokens, invitations, codes and displays some days after they
-// stopped working.
+// sessions, tokens, invitations, codes, displays and throws some days after
+// they stopped working.
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const BATCH_SIZE = 1000;
@@ -25,6 +25,7 @@ const PAST_USE = {
   campaign_invitations: "status = 'pending' AND expires_at < $1",
   display_codes: "expires_at < $1",
   displays: "revoked_at < $1",
+  throws: "expires_at < $1",
 } as const;
 
 const pruneRows =

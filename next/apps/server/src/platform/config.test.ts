@@ -27,6 +27,7 @@ describe("loadConfig", () => {
         personalTokens: true,
       },
       images: { directory: "data/media", scanner: undefined },
+      simulatedDice: false,
       pruneIntervalMs: 3_600_000,
     });
   });

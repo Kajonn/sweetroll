@@ -24895,6 +24895,640 @@
      }
     }
    }
+  },
+  "/characters/{characterId}/physical-rolls": {
+   "post": {
+    "operationId": "preparePhysicalRoll",
+    "description": "Prepare the dice of an action or a push. If the throw cannot be finished within a minute, send the ordinary command with the same key.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "characters:write"
+    ],
+    "parameters": [
+     {
+      "name": "characterId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+           "kind",
+           "actionId",
+           "inputs",
+           "expectedRevision",
+           "idempotencyKey"
+          ],
+          "properties": {
+           "kind": {
+            "const": "executeAction",
+            "type": "string"
+           },
+           "actionId": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+           },
+           "inputs": {
+            "maxProperties": 64,
+            "type": "object",
+            "patternProperties": {
+             "^[a-z][a-z0-9_]{0,63}$": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "number"
+               },
+               {
+                "type": "boolean"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             }
+            }
+           },
+           "targetCharacterId": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "respondsTo": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "audience": {
+            "anyOf": [
+             {
+              "const": "owner_only",
+              "type": "string"
+             },
+             {
+              "const": "gm_only",
+              "type": "string"
+             },
+             {
+              "const": "campaign",
+              "type": "string"
+             }
+            ]
+           },
+           "entryId": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "expectedRevision": {
+            "minimum": 1,
+            "maximum": 2147483647,
+            "type": "integer"
+           },
+           "idempotencyKey": {
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "\\S",
+            "type": "string"
+           }
+          }
+         },
+         {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+           "kind",
+           "parentRollId",
+           "expectedRevision",
+           "idempotencyKey"
+          ],
+          "properties": {
+           "kind": {
+            "const": "pushRoll",
+            "type": "string"
+           },
+           "parentRollId": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "expectedRevision": {
+            "minimum": 1,
+            "maximum": 2147483647,
+            "type": "integer"
+           },
+           "idempotencyKey": {
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "\\S",
+            "type": "string"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "attempt",
+          "serverTime"
+         ],
+         "properties": {
+          "attempt": {
+           "description": "null when these dice cannot be simulated; then roll the ordinary way.",
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "type": "object",
+             "required": [
+              "attemptId",
+              "audience",
+              "color",
+              "expiresAt",
+              "dice",
+              "launch"
+             ],
+             "properties": {
+              "attemptId": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "audience": {
+               "anyOf": [
+                {
+                 "const": "owner_only",
+                 "type": "string"
+                },
+                {
+                 "const": "gm_only",
+                 "type": "string"
+                },
+                {
+                 "const": "campaign",
+                 "type": "string"
+                }
+               ]
+              },
+              "color": {
+               "pattern": "^#[0-9A-Fa-f]{6}$",
+               "type": "string"
+              },
+              "expiresAt": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "dice": {
+               "type": "array",
+               "items": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                 "id",
+                 "groupId",
+                 "sides"
+                ],
+                "properties": {
+                 "id": {
+                  "type": "string"
+                 },
+                 "groupId": {
+                  "type": "string"
+                 },
+                 "sides": {
+                  "type": "integer"
+                 }
+                }
+               }
+              },
+              "launch": {
+               "$ref": "#/components/schemas/DiceLaunch"
+              }
+             }
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "serverTime": {
+           "format": "date-time",
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/characters/{characterId}/physical-rolls/{attemptId}/complete": {
+   "post": {
+    "operationId": "settlePhysicalRoll",
+    "description": "Roll with the dice as they lie.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "characters:write"
+    ],
+    "parameters": [
+     {
+      "name": "characterId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "name": "attemptId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Settlement"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CharacterCommandResult"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/campaigns/{campaignId}/physical-rolls": {
+   "get": {
+    "operationId": "listTableThrows",
+    "description": "Read the throws of the last minute that you may see, with how they landed.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read",
+     "characters:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "throws",
+          "serverTime"
+         ],
+         "properties": {
+          "throws": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "attemptId",
+             "audience",
+             "color",
+             "expiresAt",
+             "dice",
+             "launch",
+             "actorId",
+             "characterId",
+             "settled"
+            ],
+            "properties": {
+             "attemptId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "audience": {
+              "anyOf": [
+               {
+                "const": "owner_only",
+                "type": "string"
+               },
+               {
+                "const": "gm_only",
+                "type": "string"
+               },
+               {
+                "const": "campaign",
+                "type": "string"
+               }
+              ]
+             },
+             "color": {
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "type": "string"
+             },
+             "expiresAt": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "dice": {
+              "type": "array",
+              "items": {
+               "additionalProperties": false,
+               "type": "object",
+               "required": [
+                "id",
+                "groupId",
+                "sides"
+               ],
+               "properties": {
+                "id": {
+                 "type": "string"
+                },
+                "groupId": {
+                 "type": "string"
+                },
+                "sides": {
+                 "type": "integer"
+                }
+               }
+              }
+             },
+             "launch": {
+              "$ref": "#/components/schemas/DiceLaunch"
+             },
+             "actorId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "characterId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "settled": {
+              "anyOf": [
+               {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                 "tick",
+                 "dice",
+                 "rollId"
+                ],
+                "properties": {
+                 "tick": {
+                  "minimum": 1,
+                  "maximum": 3600,
+                  "type": "integer"
+                 },
+                 "dice": {
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                   "additionalProperties": false,
+                   "type": "object",
+                   "required": [
+                    "id",
+                    "value",
+                    "position",
+                    "orientation"
+                   ],
+                   "properties": {
+                    "id": {
+                     "minLength": 1,
+                     "maxLength": 256,
+                     "type": "string"
+                    },
+                    "value": {
+                     "minimum": 1,
+                     "maximum": 20,
+                     "type": "integer"
+                    },
+                    "position": {
+                     "additionalProperties": false,
+                     "type": "object",
+                     "required": [
+                      "x",
+                      "y",
+                      "z"
+                     ],
+                     "properties": {
+                      "x": {
+                       "type": "number"
+                      },
+                      "y": {
+                       "type": "number"
+                      },
+                      "z": {
+                       "type": "number"
+                      }
+                     }
+                    },
+                    "orientation": {
+                     "additionalProperties": false,
+                     "type": "object",
+                     "required": [
+                      "x",
+                      "y",
+                      "z",
+                      "w"
+                     ],
+                     "properties": {
+                      "x": {
+                       "type": "number"
+                      },
+                      "y": {
+                       "type": "number"
+                      },
+                      "z": {
+                       "type": "number"
+                      },
+                      "w": {
+                       "type": "number"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 },
+                 "rollId": {
+                  "format": "uuid",
+                  "type": "string"
+                 }
+                }
+               },
+               {
+                "type": "null"
+               }
+              ]
+             }
+            }
+           }
+          },
+          "serverTime": {
+           "format": "date-time",
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
   }
  },
  "components": {
@@ -25136,7 +25770,8 @@
        "via",
        "scopes",
        "user",
-       "preferences"
+       "preferences",
+       "simulatedDice"
       ],
       "properties": {
        "state": {
@@ -25216,6 +25851,10 @@
        },
        "preferences": {
         "$ref": "#/components/schemas/Preferences"
+       },
+       "simulatedDice": {
+        "description": "Whether this server prepares throws of simulated dice.",
+        "type": "boolean"
        }
       }
      }

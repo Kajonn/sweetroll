@@ -111,7 +111,7 @@ export const physicalRollRoutes = {
     method: "GET",
     path: "/campaigns/{campaignId}/physical-rolls",
     description: "Read the throws of the last minute that you may see, with how they landed.",
-    access: "campaigns:read",
+    access: ["campaigns:read", "characters:read"],
     params: campaignParams,
     success: { status: 200, schema: TableThrows },
   }),

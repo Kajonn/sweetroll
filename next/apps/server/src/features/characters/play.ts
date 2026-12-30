@@ -16,6 +16,7 @@ import {
   runCommand,
   staleRevision,
 } from "../../kernel/command.ts";
+import type { Announcement } from "../../kernel/changes.ts";
 import type { Principal } from "../../kernel/principal.ts";
 import { characterRights, playable } from "../../policy/characters.ts";
 import { notFound } from "../systems/services.ts";
@@ -66,6 +67,9 @@ export type Step<Extra, Result> = {
   readonly intent: (extra: Extra) => RuntimeIntent | Rejection;
   readonly activity: (extra: Extra, resolved: Resolved) => { kind: string; payload: Record<string, unknown> };
   readonly result: (resolved: Resolved) => Result;
+  /** What else is written with the result, unless it cannot be. */
+  readonly alsoSave?: (tx: PoolClient, at: Date) => Promise<Rejection | undefined>;
+  readonly alsoAnnounce?: readonly Announcement[];
 };
 
 export const nothingMore = async (): Promise<true> => true;
@@ -159,6 +163,7 @@ function playFeature<Extra, Result>(
           ...(after === before ? [] : characterChanged(after)),
           ...(roll === null ? [] : rollMade(roll)),
           ...(resolution.deck === undefined ? [] : decksChanged(after)),
+          ...(step.alsoAnnounce ?? []),
         ],
       };
     },
@@ -168,6 +173,7 @@ function playFeature<Extra, Result>(
         return reject("conflict", "You already responded to this roll.");
       }
       if (deck !== undefined) await writeDeck(tx, before, deck);
+      return step.alsoSave?.(tx, at);
     },
   };
 }

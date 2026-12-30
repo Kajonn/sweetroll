@@ -5,6 +5,7 @@ import type {
   Content,
   InvitationReview,
   Media,
+  PreparedThrow,
   Proposal,
   SceneState,
 } from "@sweetroll/contracts";
@@ -28,6 +29,7 @@ import {
   testCharacter,
 } from "../testing/characters.ts";
 import { createTestDatabase, hasTestDatabase, type TestDatabase } from "../testing/database.ts";
+import { settledAt } from "../testing/dice.ts";
 import { createTestAssets, picture, type TestAssets } from "../testing/images.ts";
 import { type Following, follow, serve } from "../testing/streams.ts";
 
@@ -109,6 +111,7 @@ describe.skipIf(!hasTestDatabase)("following changes", () => {
       rateLimits: GENEROUS_LIMITS,
       assets: assets.store,
       hub,
+      simulatedDice: true,
       streams: { sweepMs: 50 },
     }));
     base = await serve(app);
@@ -326,6 +329,25 @@ describe.skipIf(!hasTestDatabase)("following changes", () => {
     expect(heard).toEqual(readers);
     // A roll by itself is no change of the character.
     expect(more).toEqual({});
+  });
+
+  it("tells of a throw of simulated dice who may see its roll, when it begins and when it lies", async () => {
+    const { revision: expectedRevision } = await hero.sheet();
+    const wanted = { kind: "executeAction", actionId: "check", inputs: {}, audience: "gm_only" };
+    let attempt: PreparedThrow["attempt"] = null;
+    const begin = async () => {
+      const body = { ...wanted, expectedRevision, ...key() };
+      const answer = people.mara.call<PreparedThrow>("POST", `${hero.path}/physical-rolls`, body);
+      ({ attempt } = await made(answer));
+    };
+    expect(await heardAfter(begin)).toEqual({ physical_roll: [...GMS, "mara"] });
+    const finish = async () => {
+      if (attempt === null) throw new Error("There is no throw.");
+      const path = `${hero.path}/physical-rolls/${attempt.attemptId}/complete`;
+      await made(people.mara.call("POST", path, settledAt(attempt, 1)));
+    };
+    const heard = [...GMS, "mara"];
+    expect(await heardAfter(finish)).toEqual({ physical_roll: heard, roll: heard });
   });
 
   it("tells everyone of drawn cards", async () => {

@@ -22,6 +22,7 @@ import { HttpError } from "./errors.ts";
 import { registerEventRoutes } from "./event-routes.ts";
 import { registerExtensionRoutes } from "./extension-routes.ts";
 import { registerDevelopmentRoutes, registerIdentityRoutes } from "./identity-routes.ts";
+import { registerPhysicalRollRoutes } from "./physical-roll-routes.ts";
 import { registerPrincipal } from "./principal.ts";
 import { DEFAULT_RATE_LIMITS, type RateLimits, registerRateLimits } from "./rate-limits.ts";
 import { createRouter, requireContracts } from "./router.ts";
@@ -72,7 +73,7 @@ export function registerApi(deps: ApiDependencies) {
     const mount = createRouter(api, { prefix: "/v1", checkResponses });
     const document = openApiDocument();
     mount(contractRoutes.readContract, async () => document);
-    registerIdentityRoutes(mount, deps);
+    registerIdentityRoutes(mount, { ...deps, simulatedDice: deps.characters.simulatedDice });
     registerSystemRoutes(mount, deps.systems);
     registerExtensionRoutes(mount, deps.systems);
     registerCharacterRoutes(mount, deps.characters);
@@ -83,6 +84,7 @@ export function registerApi(deps: ApiDependencies) {
     registerCampaignTemplateRoutes(mount, deps.characters);
     registerCampaignRulesRoutes(mount, deps.characters);
     registerSceneRoutes(mount, deps.characters);
+    registerPhysicalRollRoutes(mount, deps.characters);
 
     const reportError = deps.reportError ?? ignoreErrors;
     const { liveCredentials } = deps.identity;

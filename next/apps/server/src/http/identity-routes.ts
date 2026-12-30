@@ -9,7 +9,12 @@ import { clearSessionCookie, sessionCookieName, setSessionCookie } from "./cooki
 import { HttpError } from "./errors.ts";
 import type { Mount } from "./router.ts";
 
-export type IdentityRouteDependencies = { identity: Identity; auth: AuthSettings; kernel: Kernel };
+type SignInDependencies = { identity: Identity; auth: AuthSettings };
+export type IdentityRouteDependencies = SignInDependencies & {
+  kernel: Kernel;
+  /** Whether this server prepares throws of simulated dice, which clients ask when they start. */
+  simulatedDice: boolean;
+};
 
 function tokenJson(token: TokenMetadata) {
   return {
@@ -22,7 +27,7 @@ function tokenJson(token: TokenMetadata) {
 }
 
 /** Sign-in with a test code. Served only where development sign-in is on. */
-export function registerDevelopmentRoutes(mount: Mount, deps: IdentityRouteDependencies): void {
+export function registerDevelopmentRoutes(mount: Mount, deps: SignInDependencies): void {
   const { identity, auth } = deps;
 
   mount(developmentRoutes.signIn, async ({ body, request, reply }) => {
@@ -42,7 +47,7 @@ export function registerDevelopmentRoutes(mount: Mount, deps: IdentityRouteDepen
 }
 
 export function registerIdentityRoutes(mount: Mount, deps: IdentityRouteDependencies): void {
-  const { identity, auth, kernel } = deps;
+  const { identity, auth, kernel, simulatedDice } = deps;
 
   // One call gives a starting client everything about the signed-in person.
   mount(identityRoutes.readSession, async ({ principal, request }): Promise<Session> => {
@@ -56,6 +61,7 @@ export function registerIdentityRoutes(mount: Mount, deps: IdentityRouteDependen
       scopes: [...principal.scopes],
       user: { id: user.id, displayName: user.displayName, locale: user.locale },
       preferences: user.preferences,
+      simulatedDice,
     };
   });
 

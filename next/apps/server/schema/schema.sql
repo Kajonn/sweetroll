@@ -486,6 +486,32 @@ CREATE INDEX rolls_campaign_idx ON rolls (campaign_id, created_at DESC, id DESC)
 CREATE UNIQUE INDEX rolls_response_idx ON rolls (responds_to, actor_id)
   WHERE responds_to IS NOT NULL AND parent_id IS NULL;
 
+-- Throws: simulated dice on their way. How they are thrown is told to everyone
+-- who may see the roll. When they lie still, the throw becomes the roll with
+-- the same ID. The key is that of the command it stands for.
+CREATE TABLE throws (
+  id                uuid PRIMARY KEY,
+  character_id      uuid NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  -- The campaign it was made in; null when the character was at home.
+  campaign_id       uuid REFERENCES campaigns(id) ON DELETE CASCADE,
+  actor_id          uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  idempotency_key   text NOT NULL,
+  input_hash        text NOT NULL,
+  -- The action or the push, as it was asked for, at this revision of the character.
+  wanted            jsonb NOT NULL CHECK (jsonb_typeof(wanted) = 'object'),
+  expected_revision integer NOT NULL,
+  dice              jsonb NOT NULL CHECK (jsonb_typeof(dice) = 'array'),
+  launch            jsonb NOT NULL CHECK (jsonb_typeof(launch) = 'object'),
+  color             text NOT NULL,
+  audience          text NOT NULL CHECK (audience IN ('owner_only', 'gm_only', 'campaign')),
+  private_to        uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  -- How the dice lie, once they do.
+  settled           jsonb CHECK (jsonb_typeof(settled) = 'object'),
+  expires_at        timestamptz NOT NULL,
+  UNIQUE (actor_id, idempotency_key)
+);
+CREATE INDEX throws_campaign_idx ON throws (campaign_id, expires_at DESC) WHERE campaign_id IS NOT NULL;
+
 -- The cards left in a deck, in the order they are drawn. The characters of a
 -- campaign share its decks; at home each character has its own. A deck
 -- without a row is full and not yet shuffled.

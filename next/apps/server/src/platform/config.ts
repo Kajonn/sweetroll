@@ -60,6 +60,8 @@ export type Config = {
   metricsToken: string | undefined;
   auth: AuthSettings;
   images: ImageSettings;
+  /** Whether rolls can be made with simulated dice. */
+  simulatedDice: boolean;
   /** How often old records and unused images are removed; 0 turns it off. */
   pruneIntervalMs: number;
 };
@@ -225,6 +227,7 @@ export function loadConfig(env: Env = process.env): Config {
       directory: text(env, "SWEETROLL_MEDIA_DIR", "data/media"),
       scanner: imageScanner(env, nodeEnv),
     },
+    simulatedDice: flag(env, "SWEETROLL_PHYSICAL_DICE", false),
     pruneIntervalMs: integer(env, "SWEETROLL_PRUNE_INTERVAL_MS", 3_600_000, 0, 86_400_000),
   };
 }

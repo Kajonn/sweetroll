@@ -114,4 +114,4 @@ scenario("simulated dice: a throw is prepared, settles and becomes one roll", as
   expect([roll.total - lower.total, lower.audience]).toEqual([13, "owner_only"]);
   const feed = await gm.json<{ events: Array<{ kind: string }> }>(`GET ${table.path}/activity?limit=100`);
   expect(feed.events.filter((event) => event.kind === "roll_executed")).toHaveLength(2);
-}, { targets: ["old"] });
+}, { targets: ["old", "next"] });

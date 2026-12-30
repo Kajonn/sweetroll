@@ -16,7 +16,7 @@ Section numbers (§) refer to `design_v2.md`.
 
 | Part | Rows | Proved today |
 | --- | --- | --- |
-| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 156 served by the rewrite |
+| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 159 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
 | Browser test files | 83 | each runs against the current app |
@@ -34,7 +34,7 @@ scenario to write.
 | --- | --- | --- | --- | --- | --- |
 | `identity` | runs on the rewrite | §3, §13.3, §14 | 4 | 0 | 4 |
 | `scenes-and-displays` | runs on the rewrite | §7.7 | 15 | 15 | 15 |
-| `physical-dice` | exists | §7.5 | 3 | 3 | 0 |
+| `physical-dice` | runs on the rewrite | §7.5 | 3 | 3 | 3 |
 | `system-images` | runs on the rewrite | §7.8 | 7 | 7 | 7 |
 | `images` | to write | §7.8 | 27 | 27 | 27 |
 | `extension-authoring` | runs on the rewrite | §6.8 | 6 | 6 | 6 |
@@ -110,9 +110,9 @@ Design §7.5. Planned proof: scenario `physical-dice`.
 
 | Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/campaigns/{id}/physical-rolls/events` | yes | GET /campaigns/{campaignId}/physical-rolls | — | `physical-dice` |
-| POST | `/characters/{characterId}/physical-rolls` | yes | to add | — | `physical-dice` |
-| POST | `/characters/{characterId}/physical-rolls/{attemptId}/complete` | yes | to add | — | `physical-dice` |
+| GET | `/campaigns/{id}/physical-rolls/events` | yes | GET /campaigns/{campaignId}/physical-rolls | yes | `physical-dice` |
+| POST | `/characters/{characterId}/physical-rolls` | yes | to add | yes | `physical-dice` |
+| POST | `/characters/{characterId}/physical-rolls/{attemptId}/complete` | yes | to add | yes | `physical-dice` |
 
 ### System and extension template art
 
@@ -404,7 +404,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `identity` | 1 | next | §3, §13.3 |
 | `knave` | 1 | old, next | §16.2 |
 | `opposed-rolls` | 1 | old, next | §7.5 |
-| `physical-dice` | 1 | old | §7.5 |
+| `physical-dice` | 1 | old, next | §7.5 |
 | `public-contract` | 1 | old, next | §13.3 |
 | `resources` | 1 | old, next | §6.3 |
 | `rules-data` | 1 | old, next | §6.1 |

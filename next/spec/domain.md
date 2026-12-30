@@ -394,6 +394,7 @@ characters cuts the list, the board says so.
   from personal and campaign sheets and the session board. The server enables
   it with `SWEETROLL_PHYSICAL_DICE` (off by default); each person can hide the
   animation, and the account stores the 3D preference and the thrower's color.
+  The session answer tells clients whether the server offers it.
   - Calibrated numbered models with collision hulls and pose-to-face reading for
     d4, d6, d8, d10, d12 and d20.
   - The client prepares an ordered throw. The server stores its versioned
@@ -404,8 +405,15 @@ characters cuts the list, the board says so.
     settlement and submits the settled poses. The command checks the poses and
     applies the rules once. A die that still rests tilted after its rethrows is
     read by the face closest to up.
+  - Only the thrower can settle a throw, within a minute, and only while the
+    character and what the roll is made against still ask for the same dice.
   - If the throw cannot finish, for example because the worker fails, the
     client sends the ordinary roll command, so the person still gets one roll.
+    A throw and that command share one idempotency key, and only one of them
+    counts.
+  - The server prepares no throw for card draws, for dice that no model shows,
+    or when the first dice decide how many more fall. The client then sends the
+    ordinary command.
   - A personal throw animates only for its owner. For a shared throw, the
     campaign and the roll's audience decide who sees it: viewers learn of it
     from the campaign change stream, read its launch state through an

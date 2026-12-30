@@ -35,6 +35,7 @@ const app = await buildApp({
   logger,
   database: pool,
   metricsToken: config.metricsToken,
+  trustedProxies: config.trustedProxies,
   registerApi: registerApi({
     identity,
     auth: config.auth,

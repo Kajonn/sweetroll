@@ -17,7 +17,7 @@ You can also point `TEST_DATABASE_URL` at an existing test database using a role
 
 ## Run against a server over HTTP
 
-Set `SWEETROLL_SCENARIO_BASE_URL` and the runner sends every request over HTTP to that server instead. People sign in through the development sign-in route and get their tokens over HTTP. Each scenario signs in fresh people (`code-ada-<8 hex digits>`), and scenarios that read `versionId` first publish the d20 fixture through `/api/v1`.
+Set `SWEETROLL_SCENARIO_BASE_URL` and the runner sends every request over HTTP to that server instead. People sign in through the development sign-in route and get their tokens over HTTP. Each scenario signs in fresh people (`code-ada-<8 hex digits>`), and scenarios that read `versionId` first publish the d20 fixture through `/api/v1`. Each scenario also names an address of its own in `X-Forwarded-For`; start the rewrite with `TRUSTED_PROXY_CIDRS=127.0.0.1`, or all scenarios share the limits of one address and later ones get `429`.
 
 ```sh
 # The current app, composed as the harness composes it, on a port:

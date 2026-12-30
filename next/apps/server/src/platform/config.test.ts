@@ -17,6 +17,7 @@ describe("loadConfig", () => {
       databaseUrl: required.DATABASE_URL,
       pool: DEFAULT_POOL_SETTINGS,
       rollSecret: required.AUTHORITATIVE_ROLL_SECRET,
+      trustedProxies: [],
       metricsToken: undefined,
       auth: {
         mode: "dev",
@@ -55,6 +56,19 @@ describe("loadConfig", () => {
     expect(loadConfig({ ...required, NODE_ENV: "production", SWEETROLL_TEST_AUTH: "1" }).auth.mode).toBe(
       "test-auth",
     );
+  });
+
+  it("reads the proxies to trust", () => {
+    const trusted = (value: string) => loadConfig({ ...required, TRUSTED_PROXY_CIDRS: value }).trustedProxies;
+    expect(trusted(" 127.0.0.1, 10.0.0.0/8,::1 , fd00::/8")).toEqual([
+      "127.0.0.1",
+      "10.0.0.0/8",
+      "::1",
+      "fd00::/8",
+    ]);
+    for (const wrong of ["proxy", "10.0.0.0/33", "10.0.0.0/", "10.0.0.0/8/8", "::1/129", "0.0.0.0/-1"]) {
+      expect(() => trusted(wrong), wrong).toThrow(ConfigError);
+    }
   });
 
   it("reads allowed origins and cookie settings", () => {

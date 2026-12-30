@@ -51,6 +51,38 @@ async function appWithFailingRoutes(database: QueryRunner = readyDatabase) {
   return { app, lines };
 }
 
+describe("the client's address", () => {
+  const from = (address: string) => ({ url: "/api/address", headers: { "x-forwarded-for": address } });
+
+  async function appBehind(trustedProxies: readonly string[]) {
+    const { lines, logger } = capturedLogger();
+    const app = await buildApp({
+      logger,
+      database: readyDatabase,
+      trustedProxies,
+      registerApi(api) {
+        api.get("/address", async (request) => ({ address: request.ip }));
+      },
+    });
+    return { app, warnings: () => lines.filter((line) => line.includes("TRUSTED_PROXY_CIDRS")) };
+  }
+
+  it("is what a trusted proxy says", async () => {
+    const { app, warnings } = await appBehind(["127.0.0.0/8"]);
+    expect((await app.inject(from("203.0.113.9"))).json()).toEqual({ address: "203.0.113.9" });
+    expect(warnings()).toEqual([]);
+  });
+
+  it("is that of the connection when the header comes from anyone else, with one warning", async () => {
+    const { app, warnings } = await appBehind([]);
+    for (const address of ["203.0.113.9", "203.0.113.10"]) {
+      expect((await app.inject(from(address))).json()).toEqual({ address: "127.0.0.1" });
+    }
+    expect(warnings()).toHaveLength(1);
+    expect(warnings()[0]).not.toContain("203.0.113");
+  });
+});
+
 describe("HTTP app", () => {
   it("answers liveness with a generated request ID, ignoring a client one", async () => {
     const { app } = await appWithFailingRoutes();

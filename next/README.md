@@ -42,6 +42,7 @@ export DATABASE_URL=postgres://sweetroll:sweetroll@localhost:5432/sweetroll_next
 export AUTHORITATIVE_ROLL_SECRET=<at least 32 characters>
 node src/db-init.ts    # creates the schema and the starter templates; DATABASE_ADMIN_URL and DATABASE_RUNTIME_ROLE are optional
 export SWEETROLL_IMAGE_SCANNING=false   # or SWEETROLL_CLAMD_HOST for a ClamAV daemon; without either, uploads are refused
+export TRUSTED_PROXY_CIDRS=127.0.0.1    # the proxies in front of the server; the scenarios and load runs act as one
 node src/main.ts       # NODE_ENV defaults to development, which serves /api/dev/signin
 ```
 

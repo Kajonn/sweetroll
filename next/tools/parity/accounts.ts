@@ -29,14 +29,23 @@ export function parseServer(argument: string | undefined): Server {
   return { target: target as Target, base };
 }
 
-/** Signs in a new person and gives them a token. Calls go to `/api/v1`. */
+/**
+ * Signs in a new person and gives them a token. Calls go to `/api/v1`. Each
+ * person has an address of their own, which the server believes when
+ * `TRUSTED_PROXY_CIDRS` lists this machine.
+ */
 export async function openAccount({ target, base }: Server, scopes: readonly string[]): Promise<Call> {
   const paths = PATHS[target];
   const origin = new URL(base).origin;
+  const client = { "x-forwarded-for": `10.${[...randomBytes(3)].join(".")}` };
   const send = async (method: string, path: string, headers: Record<string, string>, payload?: object) => {
     const response = await fetch(`${base}${path}`, {
       method,
-      headers: payload === undefined ? headers : { ...headers, "content-type": "application/json" },
+      headers: {
+        ...client,
+        ...headers,
+        ...(payload === undefined ? {} : { "content-type": "application/json" }),
+      },
       ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
     });
     return { response, status: response.status, body: (await response.json()) as unknown };

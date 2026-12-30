@@ -19,6 +19,8 @@ export type AppDependencies = {
   /** Used for readiness only; feature routes receive their own dependencies. */
   database: QueryRunner;
   metricsToken?: string | undefined;
+  /** The proxies whose `X-Forwarded-For` says who the client is. */
+  trustedProxies?: readonly string[];
   /** Registers the feature routes; they are mounted under /api. */
   registerApi?: (api: FastifyInstance) => Promise<void> | void;
 };
@@ -26,13 +28,17 @@ export type AppDependencies = {
 const RETRY_AFTER_SECONDS = "5";
 
 export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> {
+  const trustedProxies = deps.trustedProxies ?? [];
   const app = Fastify({
     loggerInstance: deps.logger as FastifyBaseLogger,
     // Request IDs are always generated here; a client-supplied header is ignored.
     genReqId: () => randomUUID(),
     requestIdHeader: false,
+    trustProxy: trustedProxies.length === 0 ? false : [...trustedProxies],
     bodyLimit: 1024 * 1024,
   });
+
+  if (trustedProxies.length === 0) warnOfUnknownProxy(app);
 
   const metrics = createMetrics();
   app.addHook("onSend", async (request, reply) => {
@@ -104,6 +110,16 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     );
   }
   return app;
+}
+
+/** Behind a proxy that is not listed, everyone shares the address, and the limits, of the proxy. */
+function warnOfUnknownProxy(app: FastifyInstance): void {
+  let warned = false;
+  app.addHook("onRequest", async (request) => {
+    if (warned || request.headers["x-forwarded-for"] === undefined) return;
+    warned = true;
+    request.log.warn("a request came through a proxy that TRUSTED_PROXY_CIDRS does not list");
+  });
 }
 
 function send(reply: FastifyReply, code: ErrorCode, message: string, requestId: string, details?: unknown) {

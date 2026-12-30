@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 // Process configuration, read once from the environment at startup. Invalid
 // values stop the process with a message that names the variable.
 
@@ -52,6 +54,8 @@ export type Config = {
   pool: DatabasePoolSettings;
   /** Seeds authoritative dice; at least 32 characters. */
   rollSecret: string;
+  /** Addresses and CIDR ranges of the proxies in front, whose `X-Forwarded-For` is believed. */
+  trustedProxies: readonly string[];
   /** Bearer token for /metrics; metrics are not served without one. */
   metricsToken: string | undefined;
   auth: AuthSettings;
@@ -117,6 +121,25 @@ function imageScanner(env: Env, nodeEnv: NodeEnv): ImageSettings["scanner"] {
   }
   const host = text(env, "SWEETROLL_CLAMD_HOST", "");
   return host === "" ? undefined : { host, port: integer(env, "SWEETROLL_CLAMD_PORT", 3310, 1, 65_535) };
+}
+
+/** Entries such as `10.0.0.0/8` or `::1`. */
+function proxies(env: Env, name: string): string[] {
+  const entries = (env[name] ?? "").split(",").map((entry) => entry.trim());
+  return entries
+    .filter((entry) => entry !== "")
+    .map((entry) => {
+      const [address = "", bits, ...rest] = entry.split("/");
+      const version = isIP(address);
+      const whole = version === 4 ? 32 : 128;
+      const range = bits === undefined || (/^\d{1,3}$/.test(bits) && Number(bits) <= whole);
+      if (version === 0 || !range || rest.length > 0) {
+        throw new ConfigError(
+          `${name} must list IP addresses or ranges such as 10.0.0.0/8, separated by commas`,
+        );
+      }
+      return entry;
+    });
 }
 
 function origins(env: Env, name: string): string[] {
@@ -189,6 +212,7 @@ export function loadConfig(env: Env = process.env): Config {
       ),
     },
     rollSecret,
+    trustedProxies: proxies(env, "TRUSTED_PROXY_CIDRS"),
     metricsToken: metricsToken === undefined || metricsToken.length === 0 ? undefined : metricsToken,
     auth: {
       mode: resolveAuthMode(nodeEnv, flag(env, "SWEETROLL_TEST_AUTH", false)),

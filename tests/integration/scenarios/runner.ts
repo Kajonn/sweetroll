@@ -68,11 +68,17 @@ function inProcess(harness: I6Harness): Send {
   };
 }
 
+/**
+ * Every scenario comes from an address of its own, as different tables do, so
+ * that they do not share the limits for one address. The server believes it
+ * only when `TRUSTED_PROXY_CIDRS` lists the machine that runs the scenarios.
+ */
 function overHttp(base: string): Send {
+  const client = { "x-forwarded-for": `10.${[...randomBytes(3)].join(".")}` };
   return async (method, url, headers, payload) => {
     const response = await fetch(`${base}${url}`, {
       method,
-      headers: payload === undefined ? headers : { ...headers, "content-type": "application/json" },
+      headers: { ...client, ...headers, ...(payload === undefined ? {} : { "content-type": "application/json" }) },
       ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
     });
     const bytes = Buffer.from(await response.arrayBuffer());

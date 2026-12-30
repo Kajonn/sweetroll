@@ -25,7 +25,22 @@ describe("loadConfig", () => {
         allowedOrigins: [],
         personalTokens: true,
       },
+      images: { directory: "data/media", scanner: undefined },
+      pruneIntervalMs: 3_600_000,
     });
+  });
+
+  it("reads the image scanner, which production cannot do without", () => {
+    const scanner = (env: Record<string, string>) => loadConfig({ ...required, ...env }).images.scanner;
+    expect(scanner({ SWEETROLL_CLAMD_HOST: "clamd" })).toEqual({ host: "clamd", port: 3310 });
+    expect(scanner({ SWEETROLL_CLAMD_HOST: "clamd", SWEETROLL_CLAMD_PORT: "4000" })).toEqual({
+      host: "clamd",
+      port: 4000,
+    });
+    expect(scanner({ SWEETROLL_IMAGE_SCANNING: "false" })).toBe("off");
+    expect(() => scanner({ SWEETROLL_IMAGE_SCANNING: "false", NODE_ENV: "production" })).toThrow(
+      /SWEETROLL_IMAGE_SCANNING/,
+    );
   });
 
   it("locks development sign-in in production unless test auth is switched on", () => {

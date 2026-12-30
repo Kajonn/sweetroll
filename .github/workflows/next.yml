@@ -103,11 +103,6 @@ jobs:
           SWEETROLL_SCENARIO_BASE_URL=http://127.0.0.1:4810 \
           SWEETROLL_SCENARIO_RESET_PATH=/__test/reset-rate-limits \
             npm run test:scenario
-      # Both servers are the current app until the rewrite can publish systems.
-      - name: Publish every system fixture on both servers and compare
-        run: >-
-          node next/tools/parity/publish.ts
-          old=http://127.0.0.1:4810 old=http://127.0.0.1:4810
       - name: Scenarios over HTTP against the rewrite
         env:
           NODE_ENV: development
@@ -116,6 +111,8 @@ jobs:
           HOST: 127.0.0.1
           PORT: "4820"
           LOG_LEVEL: warn
+          SWEETROLL_IMAGE_SCANNING: "false"
+          SWEETROLL_MEDIA_DIR: ${{ runner.temp }}/media
         run: |
           psql "$TEST_DATABASE_URL" -c "CREATE DATABASE sweetroll_next"
           (cd next/apps/server && node src/db-init.ts)
@@ -124,3 +121,7 @@ jobs:
           curl -sf http://127.0.0.1:4820/health/ready || { cat next-server.log; exit 1; }
           SWEETROLL_SCENARIO_BASE_URL=http://127.0.0.1:4820 SWEETROLL_SCENARIO_TARGET=next \
             npm run test:scenario
+      - name: Publish every system fixture on both servers and compare
+        run: >-
+          node next/tools/parity/publish.ts
+          old=http://127.0.0.1:4810 next=http://127.0.0.1:4820

@@ -161,7 +161,8 @@ describe.skipIf(!hasTestDatabase)("assets", () => {
     expect(await tx((client) => findAsset(client, referenced))).toBeDefined();
     expect(await tx((client) => findAsset(client, fresh))).toBeDefined();
 
-    expect(await tx((client) => clearHolderRefs(client, "item", holder))).toBe(1);
+    const cleared = await tx((client) => clearHolderRefs(client, { holderType: "item", holderId: holder }));
+    expect(cleared).toEqual([referenced]);
     expect(await sweep()).toHaveLength(1);
     expect(await tx((client) => findAsset(client, referenced))).toBeUndefined();
   });

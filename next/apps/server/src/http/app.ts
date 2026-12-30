@@ -64,7 +64,6 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     }
     if (isDatabaseUnavailable(error)) {
       request.log.warn({ err: error }, "database unavailable");
-      reply.header("retry-after", RETRY_AFTER_SECONDS);
       return send(reply, "temporarily_unavailable", "The service is temporarily unavailable.", request.id);
     }
     request.log.error({ err: error }, "request failed");
@@ -108,6 +107,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 }
 
 function send(reply: FastifyReply, code: ErrorCode, message: string, requestId: string, details?: unknown) {
+  if (code === "temporarily_unavailable" && !reply.hasHeader("retry-after"))
+    reply.header("retry-after", RETRY_AFTER_SECONDS);
   return reply.code(new HttpError(code, message).status).send(envelope(code, message, requestId, details));
 }
 

@@ -43,8 +43,9 @@ export function coverageFromTrace(trace: string, recordedAt: string): Coverage {
       current = scenarioOfTitle(scenarios, header[1] ?? "");
       continue;
     }
-    const request = line.match(/\| ([A-Z]+) (\/\S*) → /);
-    if (current === undefined || !request) continue;
+    const request = line.match(/\| ([A-Z]+) (\/\S*) → (\d+)/);
+    // A token without the scope shows that a route is there, not what it does.
+    if (current === undefined || !request || request[3] === "403") continue;
     const operation = matchOperation(operations, request[1] ?? "", request[2] ?? "");
     if (operation === undefined) throw new Error(`No /api/v1 operation for ${request[1]} ${request[2]}`);
     covered.set(routeOf(operation), (covered.get(routeOf(operation)) ?? new Set()).add(current));

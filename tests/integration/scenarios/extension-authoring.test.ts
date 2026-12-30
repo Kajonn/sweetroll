@@ -104,7 +104,7 @@ scenario("Extension authoring: draft, preview and publish against a base version
   expect(breaking.diagnostics).toContainEqual(expect.objectContaining({ code: "template_removed" }));
   const v2 = await author.command<ExtensionVersion>(`POST ${extension}/publish`, { ...next, semanticVersion: "2.0.0", acknowledgeBreaking: true }, 201);
   expect((await author.json<Workspace>(`GET ${extension}`)).versions.map((version) => version.versionId)).toEqual([v2.versionId, v1.versionId]);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 scenario("Extension authoring: move to a newer base, share, archive and delete", async ({ actor, phase, png }) => {
   const author = await actor("eve", creatorScopes);
@@ -160,4 +160,4 @@ scenario("Extension authoring: move to a newer base, share, archive and delete",
   await author.status(`DELETE ${system}`, 409);
   expect(await author.json(`DELETE /systems/${extensionId}`)).toEqual({ systemId: extensionId });
   await author.status(`GET ${extension}`, 404);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });

@@ -32,6 +32,7 @@ be consulted on such questions; the owner can change it.
 | [W21](W21-phase-gates-by-scenario.md) | A scenario gates the first phase that can run it | Settled as recommended 2026-12-29 |
 | [W22](W22-optional-key-on-draft-save.md) | Draft saves take an optional idempotency key | Settled as recommended 2026-12-29 |
 | [W23](W23-keep-v1-system-shapes.md) | System and extension routes keep their `/api/v1` shapes | Settled as recommended 2026-12-29 |
+| [W24](W24-refusals-name-the-place.md) | A refused preview or publication names the place in the draft | Settled 2026-12-30 |
 
 ## Earlier owner decisions
 

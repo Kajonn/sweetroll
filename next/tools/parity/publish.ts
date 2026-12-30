@@ -204,6 +204,17 @@ export function unexpected(expected: PublishCase["expect"], outcome: Outcome): s
   );
 }
 
+/**
+ * The rewrite names the place in the draft when it refuses a preview or a
+ * publication; the current app names it only in the draft's assessment
+ * (decision W24).
+ */
+const NAMES_THE_PLACE = /^\/(previewed|published)\/diagnostics\/\d+\/path: "" ≠ "\/.+"$/;
+
+/** What differs, less what is meant to. */
+export const unintended = (found: readonly string[]): string[] =>
+  found.filter((line) => !NAMES_THE_PLACE.test(line));
+
 async function playAll(target: Target, base: string, cases: readonly PublishCase[]): Promise<Outcome[]> {
   const outcomes: Outcome[] = [];
   let account: Call | undefined;
@@ -233,7 +244,7 @@ if (import.meta.main) {
   for (const [index, fixture] of cases.entries()) {
     const found = [
       ...unexpected(fixture.expect, left?.[index] ?? {}),
-      ...differences(left?.[index], right?.[index]),
+      ...unintended(differences(left?.[index], right?.[index])),
     ];
     if (found.length === 0) continue;
     differing += 1;

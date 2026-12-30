@@ -40,6 +40,10 @@ export function isDatabaseUnavailable(error: unknown): boolean {
   return false;
 }
 
+/** True when a row cannot go because another row still refers to it. */
+export const isForeignKeyViolation = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === "23503";
+
 /** Logs unexpected failures with the operation and request ID, never request data. */
 export function createErrorReporter(logger: Pick<Logger, "error">): ErrorReporter {
   return (error, { operation, requestId }) => {

@@ -15,4 +15,4 @@ export {
   compareExtensionPackages,
   comparePackages,
 } from "./package/compatibility.ts";
-export { canonicalChecksum } from "./package/canonical.ts";
+export { calculatePackageChecksum, canonicalChecksum } from "./package/canonical.ts";

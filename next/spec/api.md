@@ -194,8 +194,8 @@ authorization check. Cached packages are shared and frozen.
   data.
 - **Before the first release tag** there is no migration history, runner,
   backfill or repair: edit the schema and recreate disposable databases
-  ([product](product.md#10-release-policy)). Missing reference templates are
-  seeded without rewriting existing versions.
+  ([product](product.md#10-release-policy)). `db:init` adds missing starter
+  templates without rewriting existing versions.
 - **Pool and timeouts.** One request pool per process: `DATABASE_POOL_MAX`
   connections (default 10) and `DATABASE_CONNECT_TIMEOUT_MS` (default 250 ms) to
   get one. Every pooled session gets `statement_timeout`
@@ -212,6 +212,8 @@ authorization check. Cached packages are shared and frozen.
   client whose rollback failed is discarded. Transactions that can release an
   asset run at READ COMMITTED.
 - **Retention.**
+  - Images that nothing has referred to for 24 hours are removed by the same
+    job (decision [W17](decisions/W17-asset-quota-and-sweep.md)).
   - Expired operational records (receipts, expired or
     revoked sessions and tokens, unaccepted invitations past expiry, display
     codes) are deleted 7 days after they become unusable, in bounded batches,
@@ -238,8 +240,13 @@ authorization check. Cached packages are shared and frozen.
 - `GET /health/live` answers while the process runs. `GET /health/ready`
   answers 200 only when PostgreSQL is reachable and the schema is initialized.
 - `GET /metrics` needs a separate scraper token and is off by default.
-- On startup the server seeds missing reference templates. A connection
-  failure only logs a warning, so readiness reports the outage and recovers;
-  any other failure, above all a missing schema, stops startup.
+- The server starts without waiting for the database; readiness reports an
+  outage or a missing schema and recovers.
+- Images need two settings: `SWEETROLL_MEDIA_DIR`, the durable directory
+  (default `data/media`), and `SWEETROLL_CLAMD_HOST` with
+  `SWEETROLL_CLAMD_PORT` (default 3310), the ClamAV daemon on a private network.
+  Without a scanner, uploads answer `temporarily_unavailable`.
+  `SWEETROLL_IMAGE_SCANNING=false` accepts images unscanned for development and
+  tests; production refuses to start with it.
 - Logs are structured and allow-listed. Each successful token command writes an
   audit log line with operation, account and request ID, never request bodies.

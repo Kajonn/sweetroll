@@ -44,13 +44,16 @@ export function readScenarios(): ScenarioFile[] {
       const titles = [...source.matchAll(/scenario\(\s*(["`])((?:(?!\1).)*)\1/g)].map(
         (match) => match[2] ?? "",
       );
-      const targets = [...source.matchAll(/targets: \[([^\]]*)\]/g)].flatMap((match) =>
-        [...(match[1] ?? "").matchAll(/"(old|next)"/g)].map((target) => target[1] ?? ""),
+      const options = [...source.matchAll(/targets: \[([^\]]*)\]/g)].map((match) => match[1] ?? "");
+      // A scenario that names no target runs against the current app.
+      const runsAgainst = options.length < titles.length ? [...options, '"old"'] : options;
+      const targets = ["old", "next"].filter((target) =>
+        runsAgainst.some((option) => option.includes(`"${target}"`)),
       );
       return {
         name: file.replace(/\.test\.ts$/, ""),
         titles,
-        targets: targets.length > 0 ? targets : ["old"],
+        targets,
       };
     });
 }

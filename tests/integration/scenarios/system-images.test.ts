@@ -91,7 +91,7 @@ scenario("System art: upload, publish, replace and remove", async ({ actor, phas
   expect(await creator.json(`DELETE ${art}`, removal)).toEqual(removed);
   await creator.status(`GET ${art}/${second.image!.fileId}`, 404);
   expect((await stranger.download(`GET ${pinned}`)).bytes).toEqual(full.bytes);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 scenario("System art: travels with clones and exports", async ({ actor, phase, png }) => {
   const creator = await actor("eve", creatorScopes);
@@ -128,4 +128,4 @@ scenario("System art: travels with clones and exports", async ({ actor, phase, p
   await creator.json(`DELETE /systems/${systemId}`);
   await creator.status(`GET /system-versions/${versionId}/templates/hatchet/image/${image.fileId}`, 404);
   expect((await creator.download(`GET /systems/${clone.system.systemId}/templates/hatchet/image/${image.fileId}`)).bytes).toEqual(before.bytes);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });

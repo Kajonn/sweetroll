@@ -115,7 +115,7 @@ scenario("Systems: create, save, check and preview a draft", async ({ actor, pha
   expect((await reader.json<Workspace>(`GET ${system}`)).draft.revision).toBe(3);
   await reader.status(`PUT ${system}/draft`, 403, { expectedRevision: 3, document: d20Document });
   await reader.status("POST /systems", 403, { name: "Read only", idempotencyKey: randomUUID() });
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 scenario("Systems: publish versions under the version and breaking-change rules", async ({ actor, phase }) => {
   const creator = await actor("eve", creatorScopes);
@@ -163,7 +163,7 @@ scenario("Systems: publish versions under the version and breaking-change rules"
   await second.status(`POST ${path}/publish`, 409, { expectedRevision: other.revision + 1, semanticVersion: "1.1.0", idempotencyKey: randomUUID() });
   await second.json(`PATCH ${path}`, { lifecycle: "archived" });
   await second.status(`POST ${path}/publish`, 409, { expectedRevision: other.revision, semanticVersion: "1.1.0", idempotencyKey: randomUUID() });
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 scenario("Systems: export, import and clone", async ({ actor, phase }) => {
   const creator = await actor("eve", creatorScopes);
@@ -213,7 +213,7 @@ scenario("Systems: export, import and clone", async ({ actor, phase }) => {
   const starter = await stranger.command<Workspace>("POST /systems", { source: { kind: "clone", versionId: templates[0]!.versionId } }, 201);
   expect(starter.draft.document).toEqual(d20Document);
   await stranger.status("POST /systems", 404, { source: { kind: "clone", versionId: randomUUID() }, idempotencyKey: randomUUID() });
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 scenario("Systems: list, share, archive and delete", async ({ actor, phase }) => {
   const creator = await actor("eve", creatorScopes);
@@ -268,4 +268,4 @@ scenario("Systems: list, share, archive and delete", async ({ actor, phase }) =>
   await creator.status(`GET ${system}`, 404);
   await creator.status(`GET ${tables}`, 404);
   expect((await creator.json<Page>("GET /systems")).systems.map((entry) => entry.systemId)).toEqual([later.system.systemId]);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });

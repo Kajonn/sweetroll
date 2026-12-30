@@ -388,13 +388,18 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
     const attempt = meta("prepare", 1);
     const first = { noteId: id, body: "second" };
 
-    expect(await findReplay(kernel, prepared, owner, first, attempt)).toBeUndefined();
+    expect(await findReplay(kernel, prepared, owner, { noteId: id }, attempt)).toBeUndefined();
     const done = await runCommand(kernel, prepared, owner, first, attempt);
+    expect(await findReplay(kernel, prepared, owner, { noteId: id }, attempt)).toEqual({
+      ...done,
+      replayed: true,
+    });
     const later = { noteId: id, body: "prepared again" };
-    expect(await findReplay(kernel, prepared, owner, later, attempt)).toEqual({ ...done, replayed: true });
-    expect(
-      await findReplay(kernel, prepared, owner, { ...later, noteId: owner.userId }, attempt),
-    ).toMatchObject({ ok: false, code: "idempotency_mismatch" });
+    expect(await runCommand(kernel, prepared, owner, later, attempt)).toEqual({ ...done, replayed: true });
+    expect(await findReplay(kernel, prepared, owner, { noteId: randomUUID() }, attempt)).toMatchObject({
+      ok: false,
+      code: "idempotency_mismatch",
+    });
   });
 
   it("runs a concurrent retry with the same key once and replays it for the other caller", async () => {

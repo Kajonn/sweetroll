@@ -159,4 +159,25 @@ is the first step for every scenario that runs against the new app.
 | P2.3 | Done. `systems`, `system_versions` and `system_drafts` are in the schema baseline. The runtime role may change only a version's `lifecycle`; a trigger holds the schema's owner to the same rule, and lets a version go only with its system. `assets` counts thumbnails. A draft does not record who saved it, since only the owner can |
 | P2.4 | Done. `features/systems/packages.ts` |
 | P2.5 | Done. `policy/systems.ts` gives five rights: read, author, clone, discover and use |
-| P2.6–P2.14 | Not started. P2.6 is next |
+| P2.6 | Done. `features/systems/`: create (blank, clone, import) and save. A document is assessed outside the transaction; the lock covers only the revision check and the writes. A creation that is replayed after its system was deleted answers `not_found` |
+| P2.7 | Done. The parity tool showed one difference: the rewrite's refusals of a preview or publication name the place in the draft, where the current app sends an empty path. Settled as [W24](../../../next/spec/decisions/W24-refusals-name-the-place.md) |
+| P2.8 | Done. Compiled and compared outside the transaction. Under the lock the command checks that the draft and the latest version are still the ones it used; if not, it answers `conflict`. The parity tool reports no other difference on 37 fixtures and now compares the two apps in CI |
+| P2.9 | Done. Art in an import must match its package exactly. Each image is scanned and encoded again and becomes the importer's own |
+| P2.10 | Done. `db:init` adds missing starter templates; the server no longer seeds them at startup, and the spec says so |
+| P2.11 | Done |
+| P2.12 | Done. `platform/images.ts`, `image-scanner.ts` and `asset-files.ts`, and `kernel/asset-store.ts`. An upload is recorded before its files are written and before a command attaches it, so whatever a crash leaves is an asset without references, which the sweep finds. `kernel/maintenance.ts` runs the sweep and removes old receipts, sessions and tokens, every hour in one replica at a time. ClamAV itself is not in CI; a stand-in daemon tests the protocol |
+| P2.13 | Done. `features/extensions/` uses the same draft, publish and art code as systems |
+| P2.14 | Done, with CI to confirm. `public-contract` calls every documented operation with a token that lacks its scope and expects 403, never 404; a server test checks that every contract is served. Nine P2 scenarios run against both apps. The inventory shows what the rewrite serves: 34 of 163 rows. The `sweetroll-dnd5e` check is below |
+
+**The `sweetroll-dnd5e` document (1.9 MiB), checked by hand on 2026-12-30.** It
+validates, saves and publishes on both apps, and the packages are the same.
+Median of four runs in ms, each app on the same machine and database server:
+
+| | Validate | Create | Save | Read | Preview | Publish | Export |
+|---|---|---|---|---|---|---|---|
+| Current app | 142 | 15 | 305 | 181 | 366 | 434 | 135 |
+| Rewrite | 147 | 14 | 284 | 170 | 297 | 332 | 202 |
+
+The rewrite's first export of a version is slower because it decodes and checks
+the stored package before it sends it; the process then keeps the package for
+later reads.

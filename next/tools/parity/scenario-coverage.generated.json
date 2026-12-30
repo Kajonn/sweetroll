@@ -16,8 +16,7 @@
       "system-images"
     ],
     "GET /campaigns": [
-      "campaign-isolation",
-      "knave"
+      "campaign-isolation"
     ],
     "GET /campaigns/{campaignId}": [
       "campaign-isolation",
@@ -102,6 +101,9 @@
     "GET /extensions/{extensionId}": [
       "extension-authoring",
       "extensions"
+    ],
+    "GET /openapi.json": [
+      "public-contract"
     ],
     "GET /scenes/{sceneId}": [
       "knave"

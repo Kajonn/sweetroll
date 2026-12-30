@@ -248,6 +248,7 @@ export const SCENARIO_DESIGN: Readonly<Record<string, readonly string[]>> = {
   knave: ["16.2"],
   "opposed-rolls": ["7.5"],
   resources: ["6.3"],
+  "public-contract": ["13.3"],
   "rules-data": ["6.1"],
   "rules-grammar": ["6.4"],
   "rules-outcomes": ["6.4"],

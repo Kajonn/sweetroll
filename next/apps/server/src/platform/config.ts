@@ -35,6 +35,13 @@ export type AuthSettings = {
   personalTokens: boolean;
 };
 
+export type ImageSettings = {
+  /** A durable directory that is backed up together with the database. */
+  directory: string;
+  /** The ClamAV daemon. `off` accepts images unscanned and is refused in production; without a scanner every upload is refused. */
+  scanner: { host: string; port: number } | "off" | undefined;
+};
+
 export type Config = {
   nodeEnv: NodeEnv;
   host: string;
@@ -48,6 +55,9 @@ export type Config = {
   /** Bearer token for /metrics; metrics are not served without one. */
   metricsToken: string | undefined;
   auth: AuthSettings;
+  images: ImageSettings;
+  /** How often old records and unused images are removed; 0 turns it off. */
+  pruneIntervalMs: number;
 };
 
 export const DEFAULT_POOL_SETTINGS: DatabasePoolSettings = Object.freeze({
@@ -96,6 +106,17 @@ function flag(env: Env, name: string, fallback: boolean): boolean {
   if (value === "1" || value === "true") return true;
   if (value === "0" || value === "false") return false;
   throw new ConfigError(`${name} must be true, false, 1 or 0`);
+}
+
+function imageScanner(env: Env, nodeEnv: NodeEnv): ImageSettings["scanner"] {
+  if (!flag(env, "SWEETROLL_IMAGE_SCANNING", true)) {
+    if (nodeEnv === "production") {
+      throw new ConfigError("SWEETROLL_IMAGE_SCANNING cannot be turned off in production");
+    }
+    return "off";
+  }
+  const host = text(env, "SWEETROLL_CLAMD_HOST", "");
+  return host === "" ? undefined : { host, port: integer(env, "SWEETROLL_CLAMD_PORT", 3310, 1, 65_535) };
 }
 
 function origins(env: Env, name: string): string[] {
@@ -176,5 +197,10 @@ export function loadConfig(env: Env = process.env): Config {
       allowedOrigins: origins(env, "ALLOWED_ORIGINS"),
       personalTokens: flag(env, "SWEETROLL_PERSONAL_TOKENS", nodeEnv !== "production"),
     },
+    images: {
+      directory: text(env, "SWEETROLL_MEDIA_DIR", "data/media"),
+      scanner: imageScanner(env, nodeEnv),
+    },
+    pruneIntervalMs: integer(env, "SWEETROLL_PRUNE_INTERVAL_MS", 3_600_000, 0, 86_400_000),
   };
 }

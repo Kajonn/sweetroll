@@ -79,7 +79,12 @@ export type Feature<Command, Aggregate, Change, Result> = {
   save(tx: PoolClient, aggregate: Aggregate, change: Change): Promise<Rejection | undefined | void>;
 };
 
-export type CommandFailureCode = RejectionCode | "not_found" | "idempotency_mismatch" | "insufficient_scope";
+export type CommandFailureCode =
+  | RejectionCode
+  | "not_found"
+  | "idempotency_mismatch"
+  | "insufficient_scope"
+  | "temporarily_unavailable";
 
 export type CommandResult<Result> =
   | { readonly ok: true; readonly result: Result; readonly replayed: boolean }
@@ -94,7 +99,7 @@ export type Kernel = { readonly pool: TransactionPool; readonly now?: () => Date
 
 export type CommandFailure = CommandResult<never> & { readonly ok: false };
 
-function failure(code: CommandFailureCode, message: string, details?: unknown): CommandFailure {
+export function failure(code: CommandFailureCode, message: string, details?: unknown): CommandFailure {
   return details === undefined ? { ok: false, code, message } : { ok: false, code, message, details };
 }
 
@@ -113,11 +118,17 @@ class Rejected extends Error {
 
 type Receipt = { readonly key: ReceiptKey; readonly hash: string };
 
+type FeatureHead = {
+  readonly kind: string;
+  readonly scope: Access;
+  readonly idempotency?: "optional";
+};
+
 /** Checks what every command needs before the database is asked: the scope and the key. */
-function admit<Command, Aggregate, Change, Result>(
-  feature: Feature<Command, Aggregate, Change, Result>,
+function admit(
+  feature: FeatureHead,
   principal: Principal,
-  command: Command,
+  receiptInput: unknown,
   meta: CommandMeta,
 ): { ok: true; receipt: Receipt | undefined } | CommandFailure {
   if (!allows(principal, feature.scope)) {
@@ -134,12 +145,14 @@ function admit<Command, Aggregate, Change, Result>(
   if (idempotencyKey === undefined || !isValidIdempotencyKey(idempotencyKey)) {
     return failure("bad_request", "The idempotency key must be 1 to 200 characters and not blank.");
   }
-  const input = feature.receiptInput?.(command) ?? command;
   return {
     ok: true,
     receipt: {
       key: { userId: principal.userId, idempotencyKey },
-      hash: inputHash(feature.kind, { command: input, expectedRevision: meta.expectedRevision ?? null }),
+      hash: inputHash(feature.kind, {
+        command: receiptInput,
+        expectedRevision: meta.expectedRevision ?? null,
+      }),
     },
   };
 }
@@ -156,16 +169,17 @@ async function replay(tx: Queryable, receipt: Receipt): Promise<CommandResult<un
 /**
  * The answer that `runCommand` would replay, if the command already ran. For
  * commands that prepare something costly first: a retry then costs nothing
- * and still succeeds after what it prepared from has changed.
+ * and still succeeds after what it prepared from has changed. `receiptInput`
+ * is what the feature's own `receiptInput` returns.
  */
-export async function findReplay<Command, Aggregate, Change, Result>(
+export async function findReplay<Result>(
   kernel: { readonly pool: Queryable },
-  feature: Feature<Command, Aggregate, Change, Result>,
+  feature: FeatureHead,
   principal: Principal,
-  command: Command,
+  receiptInput: unknown,
   meta: CommandMeta,
 ): Promise<CommandResult<Result> | undefined> {
-  const admitted = admit(feature, principal, command, meta);
+  const admitted = admit(feature, principal, receiptInput, meta);
   if (!admitted.ok) return admitted;
   if (admitted.receipt === undefined) return undefined;
   return (await replay(kernel.pool, admitted.receipt)) as CommandResult<Result> | undefined;
@@ -183,7 +197,7 @@ export async function runCommand<Command, Aggregate, Change, Result>(
   command: Command,
   meta: CommandMeta,
 ): Promise<CommandResult<Result>> {
-  const admitted = admit(feature, principal, command, meta);
+  const admitted = admit(feature, principal, feature.receiptInput?.(command) ?? command, meta);
   if (!admitted.ok) return admitted;
   const { receipt } = admitted;
 

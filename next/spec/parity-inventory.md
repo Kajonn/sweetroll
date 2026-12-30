@@ -16,9 +16,9 @@ Section numbers (§) refer to `design_v2.md`.
 
 | Part | Rows | Proved today |
 | --- | --- | --- |
-| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 87 called by an existing scenario |
+| API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 88 called by an existing scenario; 34 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
-| Scenario files | 17 (23 scenario definitions) | each runs against the current app or the rewrite |
+| Scenario files | 18 (24 scenario definitions) | each runs against the current app or the rewrite |
 | Browser test files | 83 | each runs against the current app |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
@@ -30,26 +30,26 @@ scenario to write.
 
 ### API scenarios
 
-| Scenario | State | Design | Rows | Proved today |
-| --- | --- | --- | --- | --- |
-| `identity` | exists | §3, §13.3, §14 | 4 | 0 |
-| `scenes-and-displays` | to write | §7.7 | 15 | 7 |
-| `physical-dice` | to write | §7.5 | 3 | 0 |
-| `system-images` | exists | §7.8 | 7 | 7 |
-| `images` | to write | §7.8 | 27 | 3 |
-| `extension-authoring` | exists | §6.8 | 6 | 6 |
-| `extensions` | exists | §6.7, §6.8 | 9 | 6 |
-| `item-proposals` | to write | §5.4 | 5 | 2 |
-| `campaign-templates` | to write | §5.4, §6.6 | 9 | 2 |
-| `campaign-content` | to write | §7.3, §7.6 | 8 | 3 |
-| `campaign-membership` | to write | §3, §7.1, §9 | 16 | 8 |
-| `campaigns` | to write | §7.1, §12.3 | 8 | 6 |
-| `dice-pool` | exists | §6.4, §7.5 | 7 | 7 |
-| `rules-data` | exists | §6.1, §6.6 | 6 | 4 |
-| `resources` | exists | §6.3 | 6 | 5 |
-| `characters` | to write | §7.4, §12.3 | 10 | 5 |
-| `system-authoring` | exists | §6.1, §6.5, §6.6 | 16 | 16 |
-| `public-contract` | to write | §13.3 | 1 | 0 |
+| Scenario | State | Design | Rows | Proved today | In the rewrite |
+| --- | --- | --- | --- | --- | --- |
+| `identity` | runs on the rewrite | §3, §13.3, §14 | 4 | 0 | 4 |
+| `scenes-and-displays` | to write | §7.7 | 15 | 7 | 0 |
+| `physical-dice` | to write | §7.5 | 3 | 0 | 0 |
+| `system-images` | runs on the rewrite | §7.8 | 7 | 7 | 7 |
+| `images` | to write | §7.8 | 27 | 3 | 0 |
+| `extension-authoring` | runs on the rewrite | §6.8 | 6 | 6 | 6 |
+| `extensions` | exists | §6.7, §6.8 | 9 | 6 | 0 |
+| `item-proposals` | to write | §5.4 | 5 | 2 | 0 |
+| `campaign-templates` | to write | §5.4, §6.6 | 9 | 2 | 0 |
+| `campaign-content` | to write | §7.3, §7.6 | 8 | 3 | 0 |
+| `campaign-membership` | to write | §3, §7.1, §9 | 16 | 8 | 0 |
+| `campaigns` | to write | §7.1, §12.3 | 8 | 6 | 0 |
+| `dice-pool` | exists | §6.4, §7.5 | 7 | 7 | 0 |
+| `rules-data` | exists | §6.1, §6.6 | 6 | 4 | 0 |
+| `resources` | exists | §6.3 | 6 | 5 | 0 |
+| `characters` | to write | §7.4, §12.3 | 10 | 5 | 0 |
+| `system-authoring` | runs on the rewrite | §6.1, §6.5, §6.6 | 16 | 16 | 16 |
+| `public-contract` | runs on the rewrite | §13.3 | 1 | 1 | 1 |
 
 ### Browser journeys and other proofs
 
@@ -75,290 +75,290 @@ scenario to write.
 
 Design §3, §13.3, §14. Planned proof: scenario `identity`.
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/me` | yes | GET /session | — |
-| GET | `/me/preferences` | yes | GET /session | — |
-| PATCH | `/me/preferences` | yes | PATCH /session/preferences | — |
-| POST | `/signout` | yes | DELETE /session | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/me` | yes | GET /session | yes | — |
+| GET | `/me/preferences` | yes | GET /session | yes | — |
+| PATCH | `/me/preferences` | yes | PATCH /session/preferences | yes | — |
+| POST | `/signout` | yes | DELETE /session | yes | — |
 
 ### Scenes and paired displays
 
 Design §7.7. Planned proof: scenario `scenes-and-displays` (to write).
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| POST | `/campaigns/{campaignId}/display-codes` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/display-credentials` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/displays/{displayId}/revoke` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/scenes` | yes | documented | `knave` |
-| POST | `/campaigns/{campaignId}/scenes` | yes | documented | `knave` |
-| GET | `/displays/{id}/scenes/{sceneId}/events` | yes | to add | — |
-| GET | `/displays/{id}/scenes/{sceneId}/image` | yes | to add | — |
-| GET | `/displays/{id}/scenes/{sceneId}/tokens/{tokenId}/image` | yes | to add | — |
-| POST | `/displays/redeem` | yes | to add | — |
-| GET | `/scenes/{sceneId}` | yes | documented | `knave` |
-| PATCH | `/scenes/{sceneId}` | yes | documented | — |
-| POST | `/scenes/{sceneId}/fog-edits` | yes | documented | `knave` |
-| POST | `/scenes/{sceneId}/tokens` | yes | documented | `knave` |
-| DELETE | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | `knave` |
-| PATCH | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | `knave` |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/campaigns/{campaignId}/display-codes` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/display-credentials` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/displays/{displayId}/revoke` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/scenes` | yes | documented | — | `knave` |
+| POST | `/campaigns/{campaignId}/scenes` | yes | documented | — | `knave` |
+| GET | `/displays/{id}/scenes/{sceneId}/events` | yes | to add | — | — |
+| GET | `/displays/{id}/scenes/{sceneId}/image` | yes | to add | — | — |
+| GET | `/displays/{id}/scenes/{sceneId}/tokens/{tokenId}/image` | yes | to add | — | — |
+| POST | `/displays/redeem` | yes | to add | — | — |
+| GET | `/scenes/{sceneId}` | yes | documented | — | `knave` |
+| PATCH | `/scenes/{sceneId}` | yes | documented | — | — |
+| POST | `/scenes/{sceneId}/fog-edits` | yes | documented | — | `knave` |
+| POST | `/scenes/{sceneId}/tokens` | yes | documented | — | `knave` |
+| DELETE | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | — | `knave` |
+| PATCH | `/scenes/{sceneId}/tokens/{tokenId}` | yes | documented | — | `knave` |
 
 ### Physical dice
 
 Design §7.5. Planned proof: scenario `physical-dice` (to write).
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/campaigns/{id}/physical-rolls/events` | yes | to add | — |
-| POST | `/characters/{characterId}/physical-rolls` | yes | to add | — |
-| POST | `/characters/{characterId}/physical-rolls/{attemptId}/complete` | yes | to add | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/campaigns/{id}/physical-rolls/events` | yes | to add | — | — |
+| POST | `/characters/{characterId}/physical-rolls` | yes | to add | — | — |
+| POST | `/characters/{characterId}/physical-rolls/{attemptId}/complete` | yes | to add | — | — |
 
 ### System and extension template art
 
 Design §7.8. Planned proof: scenario `system-images`.
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/system-versions/{versionId}/templates/{templateId}/image/{fileId}` | yes | documented | `extension-authoring`, `system-images` |
-| GET | `/system-versions/{versionId}/templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | `system-images` |
-| DELETE | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | `system-images` |
-| GET | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | `system-images` |
-| PUT | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | `extension-authoring`, `knave`, `system-images` |
-| GET | `/systems/{systemId}/templates/{templateId}/image/{fileId}` | yes | documented | `system-images` |
-| GET | `/systems/{systemId}/templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | `system-images` |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/system-versions/{versionId}/templates/{templateId}/image/{fileId}` | yes | documented | yes | `extension-authoring`, `system-images` |
+| GET | `/system-versions/{versionId}/templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | yes | `system-images` |
+| DELETE | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | yes | `system-images` |
+| GET | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | yes | `system-images` |
+| PUT | `/systems/{systemId}/templates/{templateId}/image` | yes | documented | yes | `extension-authoring`, `knave`, `system-images` |
+| GET | `/systems/{systemId}/templates/{templateId}/image/{fileId}` | yes | documented | yes | `system-images` |
+| GET | `/systems/{systemId}/templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | yes | `system-images` |
 
 ### Images
 
 Design §7.8. Planned proof: scenario `images` (to write).
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/campaigns/{campaignId}/images` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/images` | yes | documented | `knave` |
-| DELETE | `/campaigns/{campaignId}/images/{fileId}` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/images/{fileId}/original` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/images/{fileId}/thumbnail` | yes | documented | — |
-| DELETE | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | — |
-| PUT | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}/thumbnail` | yes | documented | — |
-| DELETE | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | — |
-| PUT | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | `knave` |
-| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | — |
-| DELETE | `/characters/{characterId}/entries/{entryId}/image` | yes | documented | — |
-| GET | `/characters/{characterId}/entries/{entryId}/image` | yes | documented | — |
-| PUT | `/characters/{characterId}/entries/{entryId}/image` | yes | documented | — |
-| GET | `/characters/{characterId}/entries/{entryId}/image/{fileId}` | yes | documented | — |
-| GET | `/characters/{characterId}/entries/{entryId}/image/{fileId}/thumbnail` | yes | documented | — |
-| GET | `/characters/{characterId}/entries/{entryId}/image/thumbnail` | yes | documented | — |
-| DELETE | `/characters/{characterId}/portrait` | yes | documented | — |
-| GET | `/characters/{characterId}/portrait` | yes | documented | — |
-| PUT | `/characters/{characterId}/portrait` | yes | documented | `knave` |
-| GET | `/characters/{characterId}/portrait/{fileId}` | yes | documented | — |
-| GET | `/characters/{characterId}/portrait/{fileId}/thumbnail` | yes | documented | — |
-| GET | `/characters/{characterId}/portrait/thumbnail` | yes | documented | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/campaigns/{campaignId}/images` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/images` | yes | documented | — | `knave` |
+| DELETE | `/campaigns/{campaignId}/images/{fileId}` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/images/{fileId}/original` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/images/{fileId}/thumbnail` | yes | documented | — | — |
+| DELETE | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | — | — |
+| PUT | `/campaigns/{campaignId}/item-proposals/{proposalId}/image` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}/image/{fileId}/thumbnail` | yes | documented | — | — |
+| DELETE | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | — | — |
+| PUT | `/campaigns/{campaignId}/item-templates/{templateId}/image` | yes | documented | — | `knave` |
+| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/item-templates/{templateId}/image/{fileId}/thumbnail` | yes | documented | — | — |
+| DELETE | `/characters/{characterId}/entries/{entryId}/image` | yes | documented | — | — |
+| GET | `/characters/{characterId}/entries/{entryId}/image` | yes | documented | — | — |
+| PUT | `/characters/{characterId}/entries/{entryId}/image` | yes | documented | — | — |
+| GET | `/characters/{characterId}/entries/{entryId}/image/{fileId}` | yes | documented | — | — |
+| GET | `/characters/{characterId}/entries/{entryId}/image/{fileId}/thumbnail` | yes | documented | — | — |
+| GET | `/characters/{characterId}/entries/{entryId}/image/thumbnail` | yes | documented | — | — |
+| DELETE | `/characters/{characterId}/portrait` | yes | documented | — | — |
+| GET | `/characters/{characterId}/portrait` | yes | documented | — | — |
+| PUT | `/characters/{characterId}/portrait` | yes | documented | — | `knave` |
+| GET | `/characters/{characterId}/portrait/{fileId}` | yes | documented | — | — |
+| GET | `/characters/{characterId}/portrait/{fileId}/thumbnail` | yes | documented | — | — |
+| GET | `/characters/{characterId}/portrait/thumbnail` | yes | documented | — | — |
 
 ### Extension authoring
 
 Design §6.8. Planned proof: scenario `extension-authoring`.
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/extensions/{extensionId}` | yes | undocumented | `extension-authoring`, `extensions` |
-| PUT | `/extensions/{extensionId}/draft` | yes | undocumented | `extension-authoring`, `extensions` |
-| POST | `/extensions/{extensionId}/preview` | yes | undocumented | `extension-authoring`, `extensions` |
-| POST | `/extensions/{extensionId}/publish` | yes | undocumented | `extension-authoring`, `extensions` |
-| GET | `/systems/{systemId}/extensions` | yes | undocumented | `extension-authoring`, `extensions` |
-| POST | `/systems/{systemId}/extensions` | yes | undocumented | `extension-authoring`, `extensions`, `system-authoring` |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/extensions/{extensionId}` | yes | undocumented | yes | `extension-authoring`, `extensions` |
+| PUT | `/extensions/{extensionId}/draft` | yes | undocumented | yes | `extension-authoring`, `extensions` |
+| POST | `/extensions/{extensionId}/preview` | yes | undocumented | yes | `extension-authoring`, `extensions` |
+| POST | `/extensions/{extensionId}/publish` | yes | undocumented | yes | `extension-authoring`, `extensions` |
+| GET | `/systems/{systemId}/extensions` | yes | undocumented | yes | `extension-authoring`, `extensions` |
+| POST | `/systems/{systemId}/extensions` | yes | undocumented | yes | `extension-authoring`, `extensions`, `system-authoring` |
 
 ### Extensions and composition changes
 
 Design §6.7, §6.8. Planned proof: scenario `extensions`.
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| POST | `/campaigns/{campaignId}/composition` | yes | undocumented | `extensions` |
-| POST | `/campaigns/{campaignId}/composition-check` | yes | undocumented | `extensions` |
-| GET | `/campaigns/{campaignId}/composition-options` | yes | undocumented | `extensions` |
-| GET | `/campaigns/{id}/extensions` | yes | to add | — |
-| POST | `/campaigns/{id}/extensions` | yes | to add | — |
-| DELETE | `/campaigns/{id}/extensions/{extensionId}` | yes | to add | — |
-| POST | `/characters/{characterId}/composition` | yes | undocumented | `extensions` |
-| POST | `/characters/{characterId}/composition-check` | yes | undocumented | `extensions` |
-| GET | `/characters/{characterId}/composition-options` | yes | undocumented | `extensions` |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/campaigns/{campaignId}/composition` | yes | undocumented | — | `extensions` |
+| POST | `/campaigns/{campaignId}/composition-check` | yes | undocumented | — | `extensions` |
+| GET | `/campaigns/{campaignId}/composition-options` | yes | undocumented | — | `extensions` |
+| GET | `/campaigns/{id}/extensions` | yes | to add | — | — |
+| POST | `/campaigns/{id}/extensions` | yes | to add | — | — |
+| DELETE | `/campaigns/{id}/extensions/{extensionId}` | yes | to add | — | — |
+| POST | `/characters/{characterId}/composition` | yes | undocumented | — | `extensions` |
+| POST | `/characters/{characterId}/composition-check` | yes | undocumented | — | `extensions` |
+| GET | `/characters/{characterId}/composition-options` | yes | undocumented | — | `extensions` |
 
 ### Player proposals
 
 Design §5.4. Planned proof: scenario `item-proposals` (to write).
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/campaigns/{campaignId}/item-proposals` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/item-proposals` | yes | documented | `knave` |
-| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/item-proposals/{proposalId}/approve` | yes | documented | `knave` |
-| POST | `/campaigns/{campaignId}/item-proposals/{proposalId}/reject` | yes | documented | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/campaigns/{campaignId}/item-proposals` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/item-proposals` | yes | documented | — | `knave` |
+| GET | `/campaigns/{campaignId}/item-proposals/{proposalId}` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/item-proposals/{proposalId}/approve` | yes | documented | — | `knave` |
+| POST | `/campaigns/{campaignId}/item-proposals/{proposalId}/reject` | yes | documented | — | — |
 
 ### Campaign item templates
 
 Design §5.4, §6.6. Planned proof: scenario `campaign-templates` (to write).
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| POST | `/campaigns/{campaignId}/item-template-preview` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/item-templates` | yes | documented | `knave` |
-| POST | `/campaigns/{campaignId}/item-templates` | yes | documented | `knave` |
-| GET | `/campaigns/{campaignId}/item-templates/{templateId}` | yes | documented | — |
-| PATCH | `/campaigns/{campaignId}/item-templates/{templateId}` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/item-templates/{templateId}/archive` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/item-templates/{templateId}/recover` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/item-templates/{templateId}/sharing` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/item-templates/bases` | yes | documented | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/campaigns/{campaignId}/item-template-preview` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/item-templates` | yes | documented | — | `knave` |
+| POST | `/campaigns/{campaignId}/item-templates` | yes | documented | — | `knave` |
+| GET | `/campaigns/{campaignId}/item-templates/{templateId}` | yes | documented | — | — |
+| PATCH | `/campaigns/{campaignId}/item-templates/{templateId}` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/item-templates/{templateId}/archive` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/item-templates/{templateId}/recover` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/item-templates/{templateId}/sharing` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/item-templates/bases` | yes | documented | — | — |
 
 ### Campaign content
 
 Design §7.3, §7.6. Planned proof: scenario `campaign-content` (to write).
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/campaigns/{campaignId}/content` | yes | documented | `knave` |
-| POST | `/campaigns/{campaignId}/content` | yes | documented | `knave` |
-| POST | `/campaigns/{campaignId}/content-preview` | yes | documented | — |
-| DELETE | `/content/{contentId}` | yes | documented | — |
-| GET | `/content/{contentId}` | yes | documented | `knave` |
-| PATCH | `/content/{contentId}` | yes | documented | — |
-| POST | `/content/{contentId}/grants` | yes | documented | — |
-| POST | `/content/{contentId}/recover` | yes | documented | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/campaigns/{campaignId}/content` | yes | documented | — | `knave` |
+| POST | `/campaigns/{campaignId}/content` | yes | documented | — | `knave` |
+| POST | `/campaigns/{campaignId}/content-preview` | yes | documented | — | — |
+| DELETE | `/content/{contentId}` | yes | documented | — | — |
+| GET | `/content/{contentId}` | yes | documented | — | `knave` |
+| PATCH | `/content/{contentId}` | yes | documented | — | — |
+| POST | `/content/{contentId}/grants` | yes | documented | — | — |
+| POST | `/content/{contentId}/recover` | yes | documented | — | — |
 
 ### Campaign membership and characters
 
 Design §3, §7.1, §9. Planned proof: scenario `campaign-membership` (to write).
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/campaigns/{campaignId}/characters` | yes | documented | `knave` |
-| POST | `/campaigns/{campaignId}/characters` | yes | documented | `custom-dice`, `dynamic-pools`, `ember-trail`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/characters/{characterId}/adopt` | yes | documented | `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/characters/{characterId}/assign` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/characters/{characterId}/claim` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/claimable-characters` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/invitations` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/invitations` | yes | documented | `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/invitations/{invitationId}/revoke` | yes | documented | — |
-| POST | `/campaigns/{campaignId}/invitations/{invitationId}/rotate` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/members` | yes | documented | `knave` |
-| DELETE | `/campaigns/{campaignId}/members/{userId}` | yes | documented | `opposed-rolls` |
-| PATCH | `/campaigns/{campaignId}/members/{userId}` | yes | documented | — |
-| POST | `/invitations/accept` | yes | documented | `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
-| POST | `/invitations/decline` | yes | documented | — |
-| POST | `/invitations/review` | yes | documented | `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/campaigns/{campaignId}/characters` | yes | documented | — | `knave` |
+| POST | `/campaigns/{campaignId}/characters` | yes | documented | — | `custom-dice`, `dynamic-pools`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/characters/{characterId}/adopt` | yes | documented | — | `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/characters/{characterId}/assign` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/characters/{characterId}/claim` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/claimable-characters` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/invitations` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/invitations` | yes | documented | — | `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/invitations/{invitationId}/revoke` | yes | documented | — | — |
+| POST | `/campaigns/{campaignId}/invitations/{invitationId}/rotate` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/members` | yes | documented | — | `knave` |
+| DELETE | `/campaigns/{campaignId}/members/{userId}` | yes | documented | — | `opposed-rolls` |
+| PATCH | `/campaigns/{campaignId}/members/{userId}` | yes | documented | — | — |
+| POST | `/invitations/accept` | yes | documented | — | `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
+| POST | `/invitations/decline` | yes | documented | — | — |
+| POST | `/invitations/review` | yes | documented | — | `card-decks`, `dice-pool`, `ember-trail`, `knave`, `opposed-rolls` |
 
 ### Campaigns
 
 Design §7.1, §12.3. Planned proof: scenario `campaigns` (to write).
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/campaigns` | yes | documented | `campaign-isolation`, `knave` |
-| POST | `/campaigns` | yes | documented | `campaign-isolation`, `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
-| GET | `/campaigns/{campaignId}` | yes | documented | `campaign-isolation`, `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
-| PATCH | `/campaigns/{campaignId}` | yes | documented | — |
-| GET | `/campaigns/{campaignId}/activity` | yes | documented | `dice-pool`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/archive` | yes | documented | `knave` |
-| POST | `/campaigns/{campaignId}/exports` | yes | documented | `card-decks`, `custom-dice`, `dynamic-pools`, `knave`, `opposed-rolls` |
-| POST | `/campaigns/{campaignId}/recover` | yes | documented | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/campaigns` | yes | documented | — | `campaign-isolation` |
+| POST | `/campaigns` | yes | documented | — | `campaign-isolation`, `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
+| GET | `/campaigns/{campaignId}` | yes | documented | — | `campaign-isolation`, `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls` |
+| PATCH | `/campaigns/{campaignId}` | yes | documented | — | — |
+| GET | `/campaigns/{campaignId}/activity` | yes | documented | — | `dice-pool`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/archive` | yes | documented | — | `knave` |
+| POST | `/campaigns/{campaignId}/exports` | yes | documented | — | `card-decks`, `custom-dice`, `dynamic-pools`, `knave`, `opposed-rolls` |
+| POST | `/campaigns/{campaignId}/recover` | yes | documented | — | — |
 
 ### Character rolls, pushes and decks
 
 Design §6.4, §7.5. Planned proof: scenario `dice-pool`.
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| POST | `/characters/{characterId}/actions/{actionId}` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes` |
-| GET | `/characters/{characterId}/actions/{actionId}/roll-options` | yes | documented | `opposed-rolls` |
-| GET | `/characters/{characterId}/applicable-rolls` | yes | documented | `ember-trail` |
-| GET | `/characters/{characterId}/decks` | yes | documented | `card-decks` |
-| GET | `/characters/{characterId}/rolls/{rollId}` | yes | documented | `dice-pool` |
-| POST | `/characters/{characterId}/rolls/{rollId}/push` | yes | documented | `dice-pool`, `rules-outcomes` |
-| GET | `/characters/{characterId}/rolls/{rollId}/push-options` | yes | documented | `dice-pool` |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/characters/{characterId}/actions/{actionId}` | yes | documented | — | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes` |
+| GET | `/characters/{characterId}/actions/{actionId}/roll-options` | yes | documented | — | `opposed-rolls` |
+| GET | `/characters/{characterId}/applicable-rolls` | yes | documented | — | `ember-trail` |
+| GET | `/characters/{characterId}/decks` | yes | documented | — | `card-decks` |
+| GET | `/characters/{characterId}/rolls/{rollId}` | yes | documented | — | `dice-pool` |
+| POST | `/characters/{characterId}/rolls/{rollId}/push` | yes | documented | — | `dice-pool`, `rules-outcomes` |
+| GET | `/characters/{characterId}/rolls/{rollId}/push-options` | yes | documented | — | `dice-pool` |
 
 ### Character entries and reference data
 
 Design §6.1, §6.6. Planned proof: scenario `rules-data`.
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| POST | `/characters/{characterId}/entries` | yes | documented | `ember-trail`, `extensions`, `knave`, `rules-data`, `rules-outcomes` |
-| DELETE | `/characters/{characterId}/entries/{entryId}` | yes | documented | — |
-| PATCH | `/characters/{characterId}/entries/{entryId}` | yes | documented | `ember-trail`, `rules-data`, `rules-outcomes` |
-| GET | `/characters/{characterId}/reference-data` | yes | documented | `ember-trail` |
-| GET | `/characters/{characterId}/reference-data/{datasetId}` | yes | documented | — |
-| GET | `/characters/{characterId}/templates` | yes | documented | `knave` |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/characters/{characterId}/entries` | yes | documented | — | `ember-trail`, `extensions`, `knave`, `rules-data`, `rules-outcomes` |
+| DELETE | `/characters/{characterId}/entries/{entryId}` | yes | documented | — | — |
+| PATCH | `/characters/{characterId}/entries/{entryId}` | yes | documented | — | `ember-trail`, `rules-data`, `rules-outcomes` |
+| GET | `/characters/{characterId}/reference-data` | yes | documented | — | `ember-trail` |
+| GET | `/characters/{characterId}/reference-data/{datasetId}` | yes | documented | — | — |
+| GET | `/characters/{characterId}/templates` | yes | documented | — | `knave` |
 
 ### Fields and resources
 
 Design §6.3. Planned proof: scenario `resources`.
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| POST | `/characters/{characterId}/fields/{fieldId}/set` | yes | documented | `dice-pool`, `rules-data`, `rules-outcomes` |
-| PUT | `/characters/{characterId}/resources/{resourceId}` | — | documented | `resources`, `rules-data` |
-| POST | `/characters/{characterId}/resources/{resourceId}/adjust` | yes | documented | `ember-trail`, `resources` |
-| POST | `/characters/{characterId}/resources/{resourceId}/apply-roll` | yes | documented | `ember-trail` |
-| POST | `/characters/{characterId}/resources/{resourceId}/bump` | yes | documented | `knave` |
-| POST | `/characters/{characterId}/resources/{resourceId}/set` | yes | to add | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/characters/{characterId}/fields/{fieldId}/set` | yes | documented | — | `dice-pool`, `rules-data`, `rules-outcomes` |
+| PUT | `/characters/{characterId}/resources/{resourceId}` | — | documented | — | `resources`, `rules-data` |
+| POST | `/characters/{characterId}/resources/{resourceId}/adjust` | yes | documented | — | `ember-trail`, `resources` |
+| POST | `/characters/{characterId}/resources/{resourceId}/apply-roll` | yes | documented | — | `ember-trail` |
+| POST | `/characters/{characterId}/resources/{resourceId}/bump` | yes | documented | — | `knave` |
+| POST | `/characters/{characterId}/resources/{resourceId}/set` | yes | to add | — | — |
 
 ### Characters
 
 Design §7.4, §12.3. Planned proof: scenario `characters` (to write).
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/characters` | yes | documented | — |
-| POST | `/characters` | yes | documented | `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `resources`, `rules-data`, `rules-grammar`, `rules-outcomes` |
-| GET | `/characters/{characterId}` | yes | documented | `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `resources`, `rules-data` |
-| PATCH | `/characters/{characterId}` | yes | documented | `opposed-rolls` |
-| GET | `/characters/{characterId}/activity` | yes | documented | `card-decks`, `custom-dice`, `dynamic-pools`, `knave`, `opposed-rolls`, `resources`, `rules-outcomes` |
-| POST | `/characters/{characterId}/duplicate` | yes | documented | — |
-| POST | `/characters/{characterId}/exports` | yes | documented | — |
-| POST | `/characters/{characterId}/ownership-transfer` | yes | documented | — |
-| GET | `/characters/creation-options` | yes | documented | `extensions`, `knave` |
-| GET | `/characters/creation-versions` | yes | documented | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/characters` | yes | documented | — | — |
+| POST | `/characters` | yes | documented | — | `card-decks`, `dice-pool`, `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `resources`, `rules-data`, `rules-grammar`, `rules-outcomes` |
+| GET | `/characters/{characterId}` | yes | documented | — | `ember-trail`, `extensions`, `knave`, `opposed-rolls`, `resources`, `rules-data` |
+| PATCH | `/characters/{characterId}` | yes | documented | — | `opposed-rolls` |
+| GET | `/characters/{characterId}/activity` | yes | documented | — | `card-decks`, `custom-dice`, `dynamic-pools`, `knave`, `opposed-rolls`, `resources`, `rules-outcomes` |
+| POST | `/characters/{characterId}/duplicate` | yes | documented | — | — |
+| POST | `/characters/{characterId}/exports` | yes | documented | — | — |
+| POST | `/characters/{characterId}/ownership-transfer` | yes | documented | — | — |
+| GET | `/characters/creation-options` | yes | documented | — | `extensions`, `knave` |
+| GET | `/characters/creation-versions` | yes | documented | — | — |
 
 ### Systems, versions and templates
 
 Design §6.1, §6.5, §6.6. Planned proof: scenario `system-authoring`.
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| PATCH | `/system-versions/{versionId}` | yes | documented | `system-authoring` |
-| GET | `/system-versions/{versionId}/export` | yes | documented | `ember-trail`, `system-authoring`, `system-images` |
-| GET | `/system-versions/{versionId}/reference-data` | — | documented | `system-authoring` |
-| GET | `/system-versions/{versionId}/reference-data/{datasetId}` | — | documented | `ember-trail`, `system-authoring` |
-| GET | `/systems` | yes | documented | `extension-authoring`, `system-authoring` |
-| POST | `/systems` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
-| DELETE | `/systems/{systemId}` | yes | documented | `extension-authoring`, `system-authoring`, `system-images` |
-| GET | `/systems/{systemId}` | yes | documented | `extension-authoring`, `knave`, `system-authoring`, `system-images` |
-| PATCH | `/systems/{systemId}` | yes | documented | `extension-authoring`, `extensions`, `system-authoring` |
-| PUT | `/systems/{systemId}/draft` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
-| POST | `/systems/{systemId}/preview` | yes | documented | `system-authoring` |
-| POST | `/systems/{systemId}/publish` | yes | documented | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
-| PUT | `/systems/{systemId}/sharing` | — | documented | `card-decks`, `dice-pool`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `system-authoring`, `system-images` |
-| GET | `/systems/{systemId}/versions` | yes | documented | `system-authoring` |
-| POST | `/systems/validate` | — | documented | `ember-trail`, `knave`, `system-authoring` |
-| GET | `/templates` | yes | documented | `extension-authoring`, `system-authoring` |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| PATCH | `/system-versions/{versionId}` | yes | documented | yes | `system-authoring` |
+| GET | `/system-versions/{versionId}/export` | yes | documented | yes | `ember-trail`, `system-authoring`, `system-images` |
+| GET | `/system-versions/{versionId}/reference-data` | — | documented | yes | `system-authoring` |
+| GET | `/system-versions/{versionId}/reference-data/{datasetId}` | — | documented | yes | `ember-trail`, `system-authoring` |
+| GET | `/systems` | yes | documented | yes | `extension-authoring`, `system-authoring` |
+| POST | `/systems` | yes | documented | yes | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
+| DELETE | `/systems/{systemId}` | yes | documented | yes | `extension-authoring`, `system-authoring`, `system-images` |
+| GET | `/systems/{systemId}` | yes | documented | yes | `extension-authoring`, `knave`, `system-authoring`, `system-images` |
+| PATCH | `/systems/{systemId}` | yes | documented | yes | `extension-authoring`, `extensions`, `system-authoring` |
+| PUT | `/systems/{systemId}/draft` | yes | documented | yes | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
+| POST | `/systems/{systemId}/preview` | yes | documented | yes | `system-authoring` |
+| POST | `/systems/{systemId}/publish` | yes | documented | yes | `card-decks`, `custom-dice`, `dice-pool`, `dynamic-pools`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `rules-data`, `rules-grammar`, `rules-outcomes`, `system-authoring`, `system-images` |
+| PUT | `/systems/{systemId}/sharing` | — | documented | yes | `card-decks`, `dice-pool`, `ember-trail`, `extension-authoring`, `extensions`, `knave`, `opposed-rolls`, `system-authoring`, `system-images` |
+| GET | `/systems/{systemId}/versions` | yes | documented | yes | `system-authoring` |
+| POST | `/systems/validate` | — | documented | yes | `ember-trail`, `knave`, `system-authoring` |
+| GET | `/templates` | yes | documented | yes | `extension-authoring`, `system-authoring` |
 
 ### API contract
 
-Design §13.3. Planned proof: scenario `public-contract` (to write).
+Design §13.3. Planned proof: scenario `public-contract`.
 
-| Method | Path | Browser API | `/api/v1` | Proved today by |
-| --- | --- | --- | --- | --- |
-| GET | `/openapi.json` | — | documented | — |
+| Method | Path | Browser API | `/api/v1` | Rewrite | Proved today by |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/openapi.json` | — | documented | yes | `public-contract` |
 
 ## Routes outside the OpenAPI files
 
@@ -390,17 +390,18 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `dice-pool` | 1 | old | §6.4 |
 | `dynamic-pools` | 1 | old | §6.4 |
 | `ember-trail` | 1 | old | §16.2 |
-| `extension-authoring` | 2 | old | §6.8 |
+| `extension-authoring` | 2 | old, next | §6.8 |
 | `extensions` | 1 | old | §6.8 |
 | `identity` | 1 | next | §3, §13.3 |
 | `knave` | 1 | old | §16.2 |
-| `opposed-rolls` | 1 | old | §7.5 |
+| `opposed-rolls` | 1 |  | §7.5 |
+| `public-contract` | 1 | old, next | §13.3 |
 | `resources` | 1 | old | §6.3 |
 | `rules-data` | 1 | old | §6.1 |
 | `rules-grammar` | 1 | old | §6.4 |
 | `rules-outcomes` | 2 | old | §6.4 |
-| `system-authoring` | 4 | old | §6.5, §6.6 |
-| `system-images` | 2 | old | §7.8 |
+| `system-authoring` | 4 | old, next | §6.5, §6.6 |
+| `system-images` | 2 | old, next | §7.8 |
 
 ## Browser tests
 

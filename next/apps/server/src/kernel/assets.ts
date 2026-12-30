@@ -1,16 +1,16 @@
 import type { PoolClient } from "pg";
+import type { Queryable } from "../platform/database.ts";
+import type { ImageMediaType } from "../platform/images.ts";
 
 // One way to store and release images. An asset is owned by the user who
 // uploaded it and counts against that user's quota. Holders reference assets
-// through named slots; replacing or clearing a slot never deletes the asset
-// directly. The sweep removes assets that nothing has referenced for a while,
-// which also covers uploads whose attaching command never arrived.
-
-export type AssetMediaType = "image/png" | "image/jpeg" | "image/webp";
+// through named slots. A command that drops an asset releases it after its
+// commit; the sweep removes whatever nothing has referenced for a while, which
+// also covers uploads whose attaching command never arrived.
 
 export type NewAsset = {
   readonly ownerId: string;
-  readonly mediaType: AssetMediaType;
+  readonly mediaType: ImageMediaType;
   readonly sizeBytes: number;
   readonly thumbnailBytes: number;
   readonly width: number;
@@ -28,14 +28,15 @@ export const DEFAULT_ASSET_QUOTA: AssetQuota = { maxBytes: 100 * 1024 * 1024, ma
 /** How long an unreferenced asset is kept, so an upload can be attached by a later command. */
 export const ASSET_GRACE_MS = 24 * 60 * 60 * 1000;
 
-export type AssetSlot = { readonly holderType: string; readonly holderId: string; readonly slot: string };
+export type AssetHolder = { readonly holderType: string; readonly holderId: string };
+export type AssetSlot = AssetHolder & { readonly slot: string };
 
 export type AssetUsage = { readonly bytes: number; readonly count: number };
 
 type AssetRow = {
   id: string;
   owner_id: string;
-  media_type: AssetMediaType;
+  media_type: ImageMediaType;
   size_bytes: number;
   thumbnail_bytes: number;
   width: number;
@@ -141,13 +142,76 @@ export async function clearAssetRef(tx: PoolClient, slot: AssetSlot): Promise<st
   return rows[0]?.asset_id;
 }
 
-/** Clears every slot of a holder that is being deleted. */
-export async function clearHolderRefs(tx: PoolClient, holderType: string, holderId: string): Promise<number> {
-  const result = await tx.query("DELETE FROM asset_refs WHERE holder_type = $1 AND holder_id = $2", [
-    holderType,
-    holderId,
-  ]);
-  return result.rowCount ?? 0;
+/** Clears every slot of a holder that is being deleted and returns the assets it referred to. */
+export function clearHolderRefs(tx: Queryable, holder: AssetHolder): Promise<string[]> {
+  return replaceHolderRefs(tx, holder, new Map());
+}
+
+/** One holder's assets, by slot. */
+export async function holderAssets(tx: Queryable, holder: AssetHolder): Promise<Map<string, Asset>> {
+  const { rows } = await tx.query<AssetRow & { slot: string }>(
+    `SELECT r.slot, a.* FROM asset_refs r JOIN assets a ON a.id = r.asset_id
+     WHERE r.holder_type = $1 AND r.holder_id = $2`,
+    [holder.holderType, holder.holderId],
+  );
+  return new Map(rows.map((row) => [row.slot, toAsset(row)]));
+}
+
+/** Those of the assets that this user owns, held in place until the transaction ends. */
+export async function lockOwnedAssets(
+  tx: Queryable,
+  ownerId: string,
+  ids: readonly string[],
+): Promise<Map<string, Asset>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await tx.query<AssetRow>(
+    "SELECT * FROM assets WHERE owner_id = $1 AND id = ANY($2) FOR KEY SHARE",
+    [ownerId, ids],
+  );
+  return new Map(rows.map((row) => [row.id, toAsset(row)]));
+}
+
+/**
+ * Makes `slots` the only slots of a holder and returns the assets that it no
+ * longer refers to, so that the caller can release them after the commit.
+ */
+export async function replaceHolderRefs(
+  tx: Queryable,
+  holder: AssetHolder,
+  slots: ReadonlyMap<string, string>,
+): Promise<string[]> {
+  const { rows } = await tx.query<{ asset_id: string }>(
+    `DELETE FROM asset_refs WHERE holder_type = $1 AND holder_id = $2
+       AND NOT EXISTS (SELECT 1 FROM unnest($3::text[], $4::uuid[]) AS kept(slot, asset_id)
+                       WHERE kept.slot = asset_refs.slot AND kept.asset_id = asset_refs.asset_id)
+     RETURNING asset_id`,
+    [holder.holderType, holder.holderId, [...slots.keys()], [...slots.values()]],
+  );
+  await tx.query(
+    `INSERT INTO asset_refs (holder_type, holder_id, slot, asset_id)
+     SELECT $1, $2, slot, asset_id FROM unnest($3::text[], $4::uuid[]) AS added(slot, asset_id)
+     ON CONFLICT (holder_type, holder_id, slot) DO NOTHING`,
+    [holder.holderType, holder.holderId, [...slots.keys()], [...slots.values()]],
+  );
+  return rows.map((row) => row.asset_id);
+}
+
+/**
+ * Deletes those of the assets that nothing refers to and returns their
+ * storage keys, so the caller can delete the stored bytes after commit. An
+ * asset that a command is attaching right now is locked by it and skipped.
+ */
+export async function releaseAssets(tx: PoolClient, ids: readonly string[]): Promise<string[]> {
+  const { rows } = await tx.query<{ storage_key: string }>(
+    `DELETE FROM assets WHERE id IN (
+       SELECT a.id FROM assets a
+       WHERE a.id = ANY($1) AND NOT EXISTS (SELECT 1 FROM asset_refs r WHERE r.asset_id = a.id)
+       FOR UPDATE SKIP LOCKED
+     )
+     RETURNING storage_key`,
+    [ids],
+  );
+  return rows.map((row) => row.storage_key);
 }
 
 /**

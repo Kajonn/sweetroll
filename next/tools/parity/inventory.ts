@@ -9,6 +9,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { nextContract } from "./contract.ts";
 import { readCoverage } from "./coverage.ts";
 import {
   API_AREAS,
@@ -90,6 +91,14 @@ export function problems(): string[] {
   return found;
 }
 
+/** The operations of the rewrite's own contract, with unnamed path parameters. */
+const rewriteRoutes = (): Set<string> =>
+  new Set(
+    Object.entries(nextContract().paths).flatMap(([path, operations]) =>
+      Object.keys(operations).map((method) => `${method.toUpperCase()} ${shape(path)}`),
+    ),
+  );
+
 const sections = (design: readonly string[]) => design.map((section) => `§${section}`).join(", ");
 const code = (text: string) => `\`${text}\``;
 const scenarioExists = (name: string) => existsSync(join(REPOSITORY, SOURCES.scenarios, `${name}.test.ts`));
@@ -105,6 +114,14 @@ export function renderInventory(): string {
   const browserTests = readBrowserTests();
   const scenarios = readScenarios();
   const proved = rows.filter((row) => row.provedBy.length > 0).length;
+  const inRewrite = rewriteRoutes();
+  const served = (row: ApiRow) =>
+    inRewrite.has(shape(row.v1.includes("/") ? row.v1 : `${row.method} ${row.path}`));
+  const stateOf = (name: string): string => {
+    const scenario = scenarios.find((entry) => entry.name === name);
+    if (scenario === undefined) return "to write";
+    return scenario.targets.includes("next") ? "runs on the rewrite" : "exists";
+  };
   const v1Count = rows.filter((row) => row.v1 === "documented" || row.v1 === "undocumented").length;
   const out: string[] = [];
   out.push(
@@ -130,7 +147,7 @@ export function renderInventory(): string {
         [
           "API operations",
           `${rows.length} (${v1Count} under \`/api/v1\`, ${rows.length - v1Count} only in the browser API)`,
-          `${proved} called by an existing scenario`,
+          `${proved} called by an existing scenario; ${rows.filter(served).length} served by the rewrite`,
         ],
         ["Routes outside the OpenAPI files", `${OTHER_ROUTES.length}`, "—"],
         [
@@ -152,15 +169,16 @@ export function renderInventory(): string {
     "### API scenarios",
     "",
     table(
-      ["Scenario", "State", "Design", "Rows", "Proved today"],
+      ["Scenario", "State", "Design", "Rows", "Proved today", "In the rewrite"],
       API_AREAS.map((area) => {
         const owned = rows.filter((row) => row.area === area);
         return [
           code(area.scenario),
-          scenarioExists(area.scenario) ? "exists" : "to write",
+          stateOf(area.scenario),
           sections(area.design),
           `${owned.length}`,
           `${owned.filter((row) => row.provedBy.length > 0).length}`,
+          `${owned.filter(served).length}`,
         ];
       }),
     ),
@@ -193,12 +211,13 @@ export function renderInventory(): string {
       `Design ${sections(area.design)}. Planned proof: scenario ${code(area.scenario)}${scenarioExists(area.scenario) ? "" : " (to write)"}.`,
       "",
       table(
-        ["Method", "Path", "Browser API", "`/api/v1`", "Proved today by"],
+        ["Method", "Path", "Browser API", "`/api/v1`", "Rewrite", "Proved today by"],
         owned.map((row) => [
           row.method,
           code(row.path),
           row.browser ? "yes" : "—",
           row.v1,
+          served(row) ? "yes" : "—",
           row.provedBy.map(code).join(", ") || "—",
         ]),
       ),

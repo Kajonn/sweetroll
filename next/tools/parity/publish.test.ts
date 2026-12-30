@@ -2,7 +2,7 @@ import { decodeSystemDocument, decodeSystemExport } from "@sweetroll/rules/packa
 import { describe, expect, it } from "vitest";
 
 import { compileDocument } from "../../packages/rules/src/language/compile-document.ts";
-import { differences, normalize, unexpected } from "./publish.ts";
+import { differences, normalize, unexpected, unintended } from "./publish.ts";
 import { type PublishCase, publishCases } from "./publish-cases.ts";
 import { currentAppPresent } from "./sources.ts";
 
@@ -28,6 +28,14 @@ describe("publish parity", () => {
       "/b/2: nothing ≠ 4",
     ]);
     expect(differences([], {})).toEqual(["/: [] ≠ {}"]);
+  });
+
+  it("allows a refusal that names the place, and nothing else", () => {
+    const refused = (path: string) => ({ published: { diagnostics: [{ path }] } });
+    const compare = (left: string, right: string) => unintended(differences(refused(left), refused(right)));
+    expect(compare("", "/expressions/0/source")).toEqual([]);
+    expect(compare("/expressions/0/source", "")).toHaveLength(1);
+    expect(compare("/expressions/0/source", "/expressions/1/source")).toHaveLength(1);
   });
 
   it("reports a reference that does not do what the fixture is there for", () => {

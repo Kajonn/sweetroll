@@ -6,17 +6,23 @@ import styles from "./Surface.module.css";
 /** A titled part of a screen. */
 export function Section({
   title,
+  label,
   aside,
   children,
 }: {
   title: string;
+  /** Its name for people who hear the page, when the title stands on the page twice. */
+  label?: string;
   /** What belongs to the whole section, such as a button that adds to it. */
   aside?: ReactNode;
   children: ReactNode;
 }) {
   const id = useId();
   return (
-    <section className={styles.section} aria-labelledby={id}>
+    <section
+      className={styles.section}
+      {...(label === undefined ? { "aria-labelledby": id } : { "aria-label": label })}
+    >
       <header>
         <h2 id={id}>{title}</h2>
         {aside}

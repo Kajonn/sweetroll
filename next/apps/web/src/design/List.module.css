@@ -73,10 +73,20 @@
   color: var(--muted);
 }
 
-.after {
+.open[aria-expanded="true"] .chevron {
+  rotate: 90deg;
+}
+
+.after,
+.handle {
   display: flex;
   flex: none;
   align-items: center;
+}
+
+/* It stands at the edge, so that the text starts close to where it does in other lists. */
+.handle {
+  margin-inline: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
 }
 
 .stats {

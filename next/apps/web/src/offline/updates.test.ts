@@ -91,3 +91,21 @@ it("leaves an app alone that cannot be kept", async () => {
   (await started()).between();
   expect(reload).not.toHaveBeenCalled();
 });
+
+it("leaves a page alone that has something unsaved", async () => {
+  const updates = await started();
+  let busy = true;
+  const release = updates.hold(() => busy);
+  workers.registration.waiting = { postMessage: asked };
+  updates.between();
+  workers.takeOver();
+  expect(asked).not.toHaveBeenCalled();
+  expect(reload).not.toHaveBeenCalled();
+  busy = false;
+  updates.between();
+  expect(reload).toHaveBeenCalledOnce();
+  busy = true;
+  release();
+  updates.between();
+  expect(reload).toHaveBeenCalledTimes(2);
+});

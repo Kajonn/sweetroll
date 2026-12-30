@@ -130,8 +130,8 @@
 }
 
 .headText {
-  /* The longest word decides whether the buttons still fit next to it. */
-  flex: 1 1 min-content;
+  /* The buttons go below when they leave the name less than this. */
+  flex: 1 1 13rem;
   min-inline-size: 0;
 }
 

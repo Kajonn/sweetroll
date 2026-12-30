@@ -76,7 +76,7 @@ export function wordsOf(command: SheetCommand, { label: name, value, field }: Su
 }
 
 /** Asks what becomes of a change that the server refused. Later ones wait until then. */
-export function Review({
+export default function Review({
   queued,
   play,
   open,

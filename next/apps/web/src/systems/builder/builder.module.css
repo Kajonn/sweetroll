@@ -1,0 +1,128 @@
+.builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.builder > * {
+  min-inline-size: 0;
+}
+
+.areas {
+  display: none;
+}
+
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  color: var(--text);
+}
+
+/* Beside the editor stands the phone of a player. */
+.phone {
+  position: sticky;
+  inset-block-start: 73px;
+  max-block-size: calc(100dvh - 97px);
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 8px solid color-mix(in srgb, var(--text) 80%, var(--surface));
+  border-radius: 28px;
+  background: var(--page);
+}
+
+.result {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: 0;
+}
+
+.result:empty {
+  display: none;
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1024px) {
+  .narrow {
+    display: none;
+  }
+
+  .builder {
+    grid-template-columns: 170px minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+
+  .areas {
+    position: sticky;
+    inset-block-start: 73px;
+    display: block;
+  }
+
+  .areas ul {
+    display: grid;
+    gap: 2px;
+  }
+
+  .areas a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+    padding-inline: 12px;
+    border-radius: var(--radius-control);
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .areas a:hover {
+    background: var(--hover);
+  }
+
+  .areas a[aria-current] {
+    background: var(--soft);
+    color: var(--accent);
+  }
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+
+.formula {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.quiet {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.choices li,
+.addChoice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+}

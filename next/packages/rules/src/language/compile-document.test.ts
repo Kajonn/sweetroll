@@ -62,6 +62,15 @@ describe("compileDocument", () => {
     expect(r.diagnostics[0]!.code).toBe("missing_reference");
   });
 
+  it("reports every wrong formula", () => {
+    const bad = structuredClone(d20Document);
+    bad.expressions[0]!.source = "fields.nope + 1";
+    bad.expressions[2]!.source = "1 +";
+    const result = compileDocument(bad, opts);
+    const ids = result.ok ? [] : result.diagnostics.map(({ path }) => path);
+    expect(ids).toEqual([bad.expressions[0]!.id, bad.expressions[2]!.id]);
+  });
+
   it("preserves the expression context in compiled expressions", () => {
     const result = compileDocument(d20Document, {
       systemId: "00000000-0000-4000-8000-000000000000",

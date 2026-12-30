@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./documents": "./src/documents/index.ts",
     "./estimate": "./src/documents/estimate.ts",
+    "./formula": "./src/language/formula.ts",
     "./language": "./src/language/index.ts",
     "./package": "./src/package/index.ts",
     "./schema": "./src/package/schema/index.ts",

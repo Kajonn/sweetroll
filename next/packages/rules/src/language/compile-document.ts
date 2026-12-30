@@ -4,6 +4,7 @@ import { namedGroups } from "./groups.ts";
 import { outputPlaceholders, placeholderProblem } from "./outcomes.ts";
 import { targetEntityIds } from "./targets.ts";
 import { validatePushPolicies } from "./push-policy.ts";
+import type { PackageDiagnostic } from "../package/diagnostics.ts";
 import type { SystemDocumentV1, SystemPackageV1, ValueType } from "../package/schema/index.ts";
 import type { UnsignedSystemPackageV1 } from "../package/schema/index.ts";
 import { signSystemPackage } from "../package/canonical.ts";
@@ -77,6 +78,8 @@ export function compileDocument(
 
   const compiled: CompiledExpressionBody[] = [];
   const deferredOutcomes: number[] = [];
+  // Every wrong formula is reported, so that an author sees them all at once.
+  const wrong: PackageDiagnostic[] = [];
 
   for (const [expressionIndex, expr] of document.expressions.entries()) {
     if (expr.context === "outcome") {
@@ -161,14 +164,14 @@ export function compileDocument(
       fallback: expr.fallback,
     });
     if (!result.ok) {
-      return {
-        ok: false,
-        diagnostics: result.diagnostics.map((d) => ({ ...d, path: expr.id })),
-      };
+      wrong.push(...result.diagnostics.map((d) => ({ ...d, path: expr.id })));
+      continue;
     }
     compiled[expressionIndex] = result.value;
     if (expr.context === "roll") rollEnvironments.set(expr.id, env);
   }
+
+  if (wrong.length > 0) return { ok: false, diagnostics: wrong };
 
   const expressionIndexes = new Map(document.expressions.map((expression, index) => [expression.id, index]));
   for (const expressionIndex of deferredOutcomes) {
@@ -220,10 +223,12 @@ export function compileDocument(
       fallback: expr.fallback,
     });
     if (!result.ok) {
-      return { ok: false, diagnostics: result.diagnostics.map((d) => ({ ...d, path: expr.id })) };
+      wrong.push(...result.diagnostics.map((d) => ({ ...d, path: expr.id })));
+      continue;
     }
     compiled[expressionIndex] = result.value;
   }
+  if (wrong.length > 0) return { ok: false, diagnostics: wrong };
   for (const { action, path } of describedActions) {
     const env = rollEnvironments.get(action.expressionId);
     if (env === undefined) continue;

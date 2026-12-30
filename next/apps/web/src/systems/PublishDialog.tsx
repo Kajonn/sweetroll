@@ -41,8 +41,7 @@ export type VersionRequest = {
   acknowledgeBreaking: boolean;
 };
 
-/** Asks for the number and the news of the next version, and says what it would break. */
-export function PublishDialog(props: {
+export type PublishProps = {
   name: string;
   latest: string | undefined;
   open: boolean;
@@ -50,7 +49,10 @@ export function PublishDialog(props: {
   onClose: () => void;
   /** What someone can do with the new version. */
   next?: (versionId: string) => ReactNode;
-}) {
+};
+
+/** Asks for the number and the news of the next version, and says what it would break. */
+export default function PublishDialog(props: PublishProps) {
   const { name, open, onClose } = props;
   return (
     <Dialog title={t("title", { name })} open={open} onClose={onClose}>
@@ -73,7 +75,7 @@ function Form({
       {t("tryIt")}
     </LinkButton>
   ),
-}: Parameters<typeof PublishDialog>[0]) {
+}: PublishProps) {
   const [step, setStep] = useState<Step | "other">("minor");
   const [number, setNumber] = useState(() => nextVersion(latest, "minor"));
   const [notes, setNotes] = useState("");

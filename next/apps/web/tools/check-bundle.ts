@@ -17,12 +17,13 @@ export type Manifest = Record<string, Chunk>;
 export const BUDGETS: Readonly<Record<string, number>> = {
   "index.html": 95,
   "src/account/Account.tsx": 110,
-  "src/characters/Character.tsx": 118,
+  "src/characters/Character.tsx": 119,
   "src/characters/Library.tsx": 110,
   "src/characters/Create.tsx": 110,
   "src/characters/Activity.tsx": 110,
   "src/systems/Library.tsx": 110,
   "src/systems/New.tsx": 110,
+  "src/systems/builder/Builder.tsx": 120,
   "src/systems/Versions.tsx": 110,
   "src/systems/Extensions.tsx": 110,
 };

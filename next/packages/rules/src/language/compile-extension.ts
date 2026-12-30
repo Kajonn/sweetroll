@@ -70,6 +70,7 @@ export function compileExtensionDocument(
   if (!owners.ok) return owners;
 
   const compiled: CompiledExpressionBody[] = [];
+  const wrong: PackageDiagnostic[] = [];
   for (const [index, expression] of document.expressions.entries()) {
     const result = compileExpression(expression.source, {
       env: environmentFor(owners.value.get(expression.id), base),
@@ -78,16 +79,14 @@ export function compileExtensionDocument(
       fallback: expression.fallback,
     });
     if (!result.ok) {
-      return {
-        ok: false,
-        diagnostics: result.diagnostics.map((diagnostic) => ({
-          ...diagnostic,
-          path: `/expressions/${index}`,
-        })),
-      };
+      wrong.push(
+        ...result.diagnostics.map((diagnostic) => ({ ...diagnostic, path: `/expressions/${index}` })),
+      );
+      continue;
     }
     compiled.push(result.value);
   }
+  if (wrong.length > 0) return { ok: false, diagnostics: wrong };
 
   const compiledById = new Map(
     document.expressions.map((expression, index) => [expression.id, compiled[index]!]),

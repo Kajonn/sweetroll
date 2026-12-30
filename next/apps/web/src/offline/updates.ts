@@ -10,6 +10,8 @@ export type Updates = {
   install(): Promise<void>;
   /** Someone went to another screen: the page starts again if a new version is ready. */
   between(): void;
+  /** Keeps the page as it is for as long as this says so. Gives back how to stop asking it. */
+  hold(busy: () => boolean): () => void;
 };
 
 export function createUpdates({
@@ -25,6 +27,8 @@ export function createUpdates({
   let movedAt = Number.NEGATIVE_INFINITY;
   /** The new version is in charge, and this page is still of the old one. */
   let outdated = false;
+  const holds = new Set<() => boolean>();
+  const isHeld = () => [...holds].some((busy) => busy());
 
   let controlled = workers !== undefined && workers.controller !== null;
   workers?.addEventListener("controllerchange", () => {
@@ -32,7 +36,7 @@ export function createUpdates({
     outdated = controlled;
     controlled = true;
     // The browser may take its time, or another tab asked for it: then the next screen has to do.
-    if (outdated && performance.now() - movedAt < STILL_BETWEEN_MS) reload();
+    if (outdated && performance.now() - movedAt < STILL_BETWEEN_MS && !isHeld()) reload();
   });
 
   return {
@@ -51,7 +55,12 @@ export function createUpdates({
         registration?.update().catch(() => {});
       });
     },
+    hold(busy) {
+      holds.add(busy);
+      return () => holds.delete(busy);
+    },
     between() {
+      if (isHeld()) return;
       if (outdated) return reload();
       movedAt = performance.now();
       registration?.waiting?.postMessage("activate");

@@ -9,7 +9,7 @@ import { useThumbnail } from "../pictures/pictures.ts";
 import { outcomeText } from "../rolls/describe.ts";
 import { DebugOnly } from "../session/debug.tsx";
 import { linkTo } from "../shell/links.tsx";
-import { page, Show } from "../shell/pages.ts";
+import { Part, page, Show } from "../shell/pages.ts";
 import { Problem } from "../shell/Problem.tsx";
 import { Loading, Screen } from "../shell/Screen.tsx";
 import type { CharacterState, CharacterSync } from "../sync/character-sync.ts";
@@ -17,7 +17,6 @@ import { useOnline } from "../sync/online.ts";
 import { useCharacter } from "../sync/SyncContext.ts";
 import styles from "./Character.module.css";
 import { actionTitle } from "./names.ts";
-import { Review } from "./Review.tsx";
 import { SheetNotices } from "./SheetNotices.tsx";
 import { LatestResult, type Result } from "./sheet/LatestResult.tsx";
 import { Play } from "./sheet/Play.tsx";
@@ -35,6 +34,8 @@ const t = texts("character", {
   debug: "Character {id}, revision {revision}, rules {rules}",
 });
 
+/** Rarely needed, and only after an answer of the server. */
+const REVIEW = page(() => import("./Review.tsx"));
 const MANAGING = page(() => import("./manage/Managing.tsx"));
 /** Manage, and what opens from there. Every other address shows the sheet. */
 const MANAGED = ["manage", "activity", "rules", "texts"];
@@ -151,14 +152,17 @@ function Shown({
         <div role="status">
           <Unseen>{result && spoken(result)}</Unseen>
         </div>
-        <Review
-          queued={state.review}
-          play={play}
-          open={asked}
-          onRetry={(id) => void sync.retry(id)}
-          onDiscard={(id) => void sync.discard(id)}
-          onClose={() => setAsked(false)}
-        />
+        {state.review?.refused && (
+          <Part
+            page={REVIEW}
+            queued={state.review}
+            play={play}
+            open={asked}
+            onRetry={(id) => void sync.retry(id)}
+            onDiscard={(id) => void sync.discard(id)}
+            onClose={() => setAsked(false)}
+          />
+        )}
       </div>
     </SheetProvider>
   );

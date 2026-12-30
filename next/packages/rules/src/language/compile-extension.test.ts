@@ -101,6 +101,18 @@ function compileExtension(
 }
 
 describe("compileExtensionDocument", () => {
+  it("reports every wrong formula", () => {
+    const document = extensionDocument();
+    for (const expression of document.expressions) expression.source += " + fields.nope";
+    const result = compileExtensionDocument(document, basePackage(), {
+      extensionId: EXT_A,
+      versionId: EXT_B,
+      semanticVersion: "1.0.0",
+    });
+    const paths = result.ok ? [] : result.diagnostics.map(({ path }) => path);
+    expect(paths).toEqual(["/expressions/0", "/expressions/1"]);
+  });
+
   it("compiles templates against the base and signs a decodable package", () => {
     const base = basePackage();
     const result = compileExtensionDocument(extensionDocument(), base, {

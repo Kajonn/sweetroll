@@ -5,7 +5,7 @@ import type { CharacterState, CharacterSync } from "../sync/character-sync.ts";
 import type { SheetCommand } from "../sync/commands.ts";
 import type { Queued } from "../sync/record.ts";
 import { PLAY, roll, SheetHarness, testMight } from "../testing/sheet.tsx";
-import { Review } from "./Review.tsx";
+import Review from "./Review.tsx";
 import { SheetNotices } from "./SheetNotices.tsx";
 import { ActionOptions } from "./sheet/ActionOptions.tsx";
 import { Picker } from "./sheet/Picker.tsx";

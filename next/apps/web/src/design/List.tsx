@@ -21,6 +21,8 @@ type RowProps = {
   mark?: ReactNode;
   /** A button at the end of the row that works apart from the row itself. */
   after?: ReactNode;
+  /** What moves the row to another place in its list. */
+  handle?: ReactNode;
   children?: ReactNode;
 };
 
@@ -31,6 +33,7 @@ export function Row({
   before,
   mark,
   after,
+  handle,
   children,
   open,
 }: RowProps & { open?: (content: ReactNode, className: string) => ReactNode }) {
@@ -50,6 +53,7 @@ export function Row({
   return (
     <li className={styles.row}>
       <div className={styles.line}>
+        {handle && <div className={styles.handle}>{handle}</div>}
         {open ? open(text, classes(styles.main, styles.open)) : <div className={styles.main}>{text}</div>}
         {after && <div className={styles.after}>{after}</div>}
       </div>

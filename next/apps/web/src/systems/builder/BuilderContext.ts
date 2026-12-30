@@ -1,0 +1,32 @@
+import { createContext, useContext } from "react";
+import type { SystemDocument, Template } from "../document/types.ts";
+import type { Finding } from "./places.ts";
+
+/** What every part of the builder needs to show the draft and to change it. */
+export type Builder = {
+  /** The system or the extension that is edited. */
+  readonly id: string;
+  /** Where the builder is; the address of an area follows it. */
+  readonly home: string;
+  /**
+   * The draft. An extension has only items of its own; everything else in here
+   * is what its system has, so that its formulas can speak of it.
+   */
+  readonly document: SystemDocument;
+  readonly isExtension: boolean;
+  /** For an extension: the items of its system. */
+  readonly base?: readonly Template[] | undefined;
+  /** What is wrong with the draft as it was last saved. */
+  readonly findings: readonly Finding[];
+  /** Changes the draft. `about` names what someone types, so that undo takes back the whole word. */
+  edit(change: (document: SystemDocument) => SystemDocument, about?: string): void;
+};
+
+const BuilderContext = createContext<Builder | undefined>(undefined);
+export const BuilderProvider = BuilderContext.Provider;
+
+export function useBuilder(): Builder {
+  const builder = useContext(BuilderContext);
+  if (builder === undefined) throw new Error("There is no BuilderProvider.");
+  return builder;
+}

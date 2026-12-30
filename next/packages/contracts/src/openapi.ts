@@ -6,9 +6,15 @@ import {
   SystemExportV1Schema,
   SystemPackageV1Schema,
 } from "@sweetroll/rules/schema";
+import { CharacterViewV1Schema } from "@sweetroll/rules/documents";
 import type { TObject, TSchema } from "@sinclair/typebox";
 
-import { Diagnostic, ErrorResponse } from "./common.ts";
+import * as edits from "./character-edits.ts";
+import * as images from "./character-images.ts";
+import * as rolls from "./character-rolls.ts";
+import * as characters from "./characters.ts";
+import { Diagnostic, ErrorResponse, ImageState } from "./common.ts";
+import * as compositions from "./compositions.ts";
 import * as extensions from "./extensions.ts";
 import * as identity from "./identity.ts";
 import { apiRoutes, DEFAULT_BODY_LIMIT } from "./routes.ts";
@@ -36,7 +42,7 @@ const COMPONENTS: Readonly<Record<string, TSchema>> = {
   StarterTemplates: systems.StarterTemplates,
   ReferenceDataList: systems.ReferenceDataList,
   ReferenceDataset: systems.ReferenceDataset,
-  ImageState: systems.ImageState,
+  ImageState: ImageState,
   ImageDescriptor: ImageDescriptorSchema,
   SystemDocument: SystemDocumentV1Schema,
   SystemPackage: SystemPackageV1Schema,
@@ -49,6 +55,29 @@ const COMPONENTS: Readonly<Record<string, TSchema>> = {
   ExtensionPublication: extensions.ExtensionPublication,
   ExtensionDocument: ExtensionDocumentV1Schema,
   ExtensionPackage: ExtensionPackageV1Schema,
+  CreationVersions: characters.CreationVersions,
+  CreationOptions: characters.CreationOptions,
+  CharacterSummary: characters.CharacterSummary,
+  CharacterPage: characters.CharacterPage,
+  CharacterSheet: characters.CharacterSheet,
+  CharacterMutation: characters.CharacterMutation,
+  CharacterExport: characters.CharacterExport,
+  EntryTemplates: edits.EntryTemplates,
+  CharacterView: CharacterViewV1Schema,
+  CharacterPlay: rolls.CharacterPlay,
+  CharacterCommandResult: rolls.CharacterCommandResult,
+  Roll: rolls.Roll,
+  PushOptions: rolls.PushOptions,
+  ApplicableRolls: rolls.ApplicableRolls,
+  CharacterDecks: rolls.CharacterDecks,
+  CharacterActivity: rolls.CharacterActivity,
+  PortraitState: images.PortraitState,
+  Composition: compositions.Composition,
+  VersionChoice: compositions.VersionChoice,
+  ExtensionChoice: compositions.ExtensionChoice,
+  CompositionDescription: compositions.CompositionDescription,
+  CompositionOptions: compositions.CompositionOptions,
+  CharacterCompositionCheck: compositions.CharacterCompositionCheck,
 };
 
 const ERRORS: Readonly<Record<string, string>> = {

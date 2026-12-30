@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type pg from "pg";
+import { createCharacterServices } from "../features/characters/services.ts";
 import { createSystemServices, type SystemServices } from "../features/systems/services.ts";
 import { registerApi } from "../http/api.ts";
 import { buildApp } from "../http/app.ts";
@@ -24,6 +25,8 @@ export const TEST_AUTH: AuthSettings = {
   allowedOrigins: [],
   personalTokens: true,
 };
+
+export const TEST_ROLL_SECRET = "test-roll-secret-of-at-least-32-bytes";
 
 /** The Origin a browser sends for this test host (inject uses `localhost:80`). */
 export const SAME_ORIGIN = "http://localhost";
@@ -57,6 +60,7 @@ export async function buildTestApi(
       kernel: { pool },
       pool,
       systems,
+      characters: createCharacterServices({ systems, rollSecret: TEST_ROLL_SECRET }),
       checkResponses: true,
       ...(options.rateLimits && { rateLimits: options.rateLimits }),
     }),

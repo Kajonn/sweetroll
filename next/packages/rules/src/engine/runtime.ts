@@ -34,22 +34,24 @@ import { pushOptions } from "./push.ts";
 import { resolveCharacter } from "./resolve-character.ts";
 import { decodeRuntimeState } from "./state.ts";
 
-export function createSystemRuntime(input: {
-  loadPackage: PublishedPackageLoader;
-  /** Design 6.8: required to resolve characters built with extensions. */
-  loadExtensionPackage?: PublishedExtensionLoader;
-  authoritativeRollSecret: string;
-  /** Design 11.4: reports unexpected package-load failures. */
-  reportError?: ErrorReporter;
-}): SystemRuntime {
+/** Published packages by version, or a loader that already puts extensions on their base version. */
+type PackageSource =
+  | { loadEffective: EffectivePackageLoader }
+  | {
+      loadPackage: PublishedPackageLoader;
+      /** Required to resolve characters built with extensions. */
+      loadExtensionPackage?: PublishedExtensionLoader;
+      /** Reports unexpected package-load failures. */
+      reportError?: ErrorReporter;
+    };
+
+export function createSystemRuntime(
+  input: PackageSource & { authoritativeRollSecret: string },
+): SystemRuntime {
   if (Buffer.byteLength(input.authoritativeRollSecret, "utf8") < 32) {
     throw new Error("Authoritative roll secret must be at least 32 UTF-8 bytes.");
   }
-  const loadEffective = createEffectivePackageLoader({
-    loadPackage: input.loadPackage,
-    ...(input.loadExtensionPackage === undefined ? {} : { loadExtensionPackage: input.loadExtensionPackage }),
-    ...(input.reportError === undefined ? {} : { reportError: input.reportError }),
-  });
+  const loadEffective = "loadEffective" in input ? input.loadEffective : createEffectivePackageLoader(input);
 
   const runtime: SystemRuntime = {
     async checkVersionChange(checkInput) {

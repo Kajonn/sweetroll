@@ -105,7 +105,7 @@ export async function createAsset(
   return { ok: true, asset: toAsset(rows[0] as AssetRow) };
 }
 
-export async function findAsset(tx: PoolClient, id: string): Promise<Asset | undefined> {
+export async function findAsset(tx: Queryable, id: string): Promise<Asset | undefined> {
   const { rows } = await tx.query<AssetRow>("SELECT * FROM assets WHERE id = $1", [id]);
   const row = rows[0];
   return row && toAsset(row);

@@ -1,16 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readdir } from "node:fs/promises";
 import type { ImageState, Publication, Workspace } from "@sweetroll/contracts";
 import { d20Document } from "@sweetroll/rules/fixtures";
 import type { FastifyInstance } from "fastify";
-import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createAssetStore } from "../../kernel/asset-store.ts";
-import { createAssetFiles } from "../../platform/asset-files.ts";
 import { buildTestApi, clientFor, GENEROUS_LIMITS, key, type TestClient } from "../../testing/api.ts";
 import { createTestDatabase, hasTestDatabase, type TestDatabase } from "../../testing/database.ts";
+import { createTestAssets, picture, type TestAssets } from "../../testing/images.ts";
 
 type Failure = { error: { code: string; details?: { diagnostics?: { code: string; path: string }[] } } };
 
@@ -20,40 +16,29 @@ const document = { ...d20Document, templates: [item("lamp"), item("rope")] };
 describe.skipIf(!hasTestDatabase)("item art", () => {
   let db: TestDatabase;
   let app: FastifyInstance;
-  let directory: string;
-  let verdict: () => Promise<"clean" | "infected">;
+  let assets: TestAssets;
   let ada: TestClient;
   let bob: TestClient;
   let systemId: string;
 
   beforeAll(async () => {
     db = await createTestDatabase();
-    directory = await mkdtemp(join(tmpdir(), "sweetroll-art-"));
-    const assets = createAssetStore({
-      pool: db.pool,
-      files: createAssetFiles(directory),
-      scan: () => verdict(),
-      quota: { maxBytes: 100 * 1024 * 1024, maxCount: 3 },
-    });
-    ({ app } = await buildTestApi(db.pool, { rateLimits: GENEROUS_LIMITS, assets }));
+    assets = await createTestAssets(db.pool, 3);
+    ({ app } = await buildTestApi(db.pool, { rateLimits: GENEROUS_LIMITS, assets: assets.store }));
   });
   afterAll(async () => {
     await app?.close();
     await db?.drop();
-    if (directory) await rm(directory, { recursive: true, force: true });
+    await assets?.remove();
   });
   beforeEach(async () => {
-    verdict = async () => "clean";
+    assets.setVerdict(async () => "clean");
     [ada, bob] = await Promise.all([clientFor(app, "ada"), clientFor(app, "bob")]);
     const { body } = await ada.call<Workspace>("POST", "/systems", { name: "Art", ...key() });
     systemId = body.system.systemId;
     await save(document, 1);
   });
 
-  const picture = (color: string) =>
-    sharp({ create: { width: 40, height: 30, channels: 3, background: color } })
-      .png()
-      .toBuffer();
   const save = (draft: unknown, expectedRevision: number, client = ada, id = systemId) =>
     client.call<Workspace & Failure>("PUT", `/systems/${id}/draft`, { document: draft, expectedRevision });
   const art = (templateId: string) => `/systems/${systemId}/templates/${templateId}/image`;
@@ -70,11 +55,7 @@ describe.skipIf(!hasTestDatabase)("item art", () => {
         ...key(),
       })
     ).body.versionId;
-  /** How many images the person has, in the database. */
-  const kept = async (client = ada) => {
-    const { rows } = await db.pool.query("SELECT 1 FROM assets WHERE owner_id = $1", [client.userId]);
-    return rows.length;
-  };
+  const kept = (client = ada) => assets.kept(client);
 
   it("uploads, shows and downloads the art of a draft", async () => {
     expect((await ada.call("GET", art("lamp"))).body).toEqual({ revision: 2, image: null });
@@ -144,15 +125,15 @@ describe.skipIf(!hasTestDatabase)("item art", () => {
     expect((await upload("lamp", 2, { description: "   " })).status).toBe(400);
     expect((await upload("lamp", 2, { dataBase64: "not base64" })).status).toBe(400);
     expect((await upload("lamp", 2, { contentType: "image/jpeg" })).status).toBe(422);
-    verdict = async () => "infected";
+    assets.setVerdict(async () => "infected");
     expect((await upload("lamp", 2)).status).toBe(422);
-    verdict = async () => {
+    assets.setVerdict(async () => {
       throw new Error("down");
-    };
+    });
     const unavailable = await upload("lamp", 2);
     expect([unavailable.status, unavailable.body.error.code]).toEqual([503, "temporarily_unavailable"]);
     expect(unavailable.headers["retry-after"]).toBeDefined();
-    verdict = async () => "clean";
+    assets.setVerdict(async () => "clean");
     await ada.call("PATCH", `/systems/${systemId}`, { lifecycle: "archived" });
     expect((await upload("lamp", 2)).status).toBe(409);
     expect(await kept()).toBe(0);
@@ -236,7 +217,7 @@ describe.skipIf(!hasTestDatabase)("item art", () => {
     for (const images of [undefined, [], [other], [exported.images[0], extra]]) {
       expect((await importing({ ...exported, images })).status).toBe(422);
     }
-    verdict = async () => "infected";
+    assets.setVerdict(async () => "infected");
     expect((await importing(exported)).status).toBe(422);
     expect(await kept(bob)).toBe(1);
   });
@@ -254,6 +235,6 @@ describe.skipIf(!hasTestDatabase)("item art", () => {
     expect((await ada.call("GET", file)).status).toBe(200);
     await ada.call("DELETE", `/systems/${clone.body.system.systemId}`);
     expect(await kept()).toBe(0);
-    expect(await readdir(directory)).not.toContain(image?.fileId);
+    expect(await readdir(assets.directory)).not.toContain(image?.fileId);
   });
 });

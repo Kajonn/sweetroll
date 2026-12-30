@@ -34,6 +34,30 @@ export const INTENDED: readonly { operations: RegExp; path: RegExp; decision: st
     decision: "W22",
     why: "A draft save accepts a key",
   },
+  {
+    operations: /Roll|Action|Activity/,
+    path: /\/rollId(\/|$)/,
+    decision: "W26",
+    why: "Every roll has an ID",
+  },
+  {
+    operations: /Roll|Action|Activity/,
+    path: /\/schemaVersion$/,
+    decision: "W14",
+    why: "A roll carries the version of its document",
+  },
+  {
+    operations: /^manageCharacter$/,
+    path: /^\/response\/properties\/(roll|nominal)\//,
+    decision: "W25",
+    why: "Managing a character answers no roll, and the contract says so",
+  },
+  {
+    operations: /^exportCharacter$/,
+    path: /^\/response\/properties\/extensions$/,
+    decision: "W25",
+    why: "The contract names the extensions that both apps export",
+  },
 ];
 
 const IGNORED = new Set(["description", "example", "examples", "title", "$id"]);

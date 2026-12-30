@@ -1,3 +1,4 @@
+import { createCharacterServices } from "./features/characters/services.ts";
 import { createSystemServices } from "./features/systems/services.ts";
 import { registerApi } from "./http/api.ts";
 import { buildApp } from "./http/app.ts";
@@ -29,6 +30,7 @@ const identity = createIdentity({
   provider: devSignInProvider(),
   sessionTtlMs: config.auth.sessionTtlDays * 86_400_000,
 });
+const systems = createSystemServices({ pool, assets, reportError });
 const app = await buildApp({
   logger,
   database: pool,
@@ -38,7 +40,8 @@ const app = await buildApp({
     auth: config.auth,
     kernel: { pool },
     pool,
-    systems: createSystemServices({ pool, assets, reportError }),
+    systems,
+    characters: createCharacterServices({ systems, rollSecret: config.rollSecret }),
     checkResponses: config.nodeEnv !== "production",
   }),
 });

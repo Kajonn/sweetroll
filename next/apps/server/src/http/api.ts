@@ -2,11 +2,15 @@ import { contractRoutes } from "@sweetroll/contracts";
 import { openApiDocument } from "@sweetroll/contracts/openapi";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
+import type { CharacterServices } from "../features/characters/services.ts";
 import type { SystemServices } from "../features/systems/services.ts";
 import type { Identity } from "../identity/identity.ts";
 import type { Kernel } from "../kernel/command.ts";
 import type { AuthSettings } from "../platform/config.ts";
 import { isStorable } from "../platform/storable-text.ts";
+import { registerCharacterImageRoutes } from "./character-image-routes.ts";
+import { registerCharacterPlayRoutes } from "./character-play-routes.ts";
+import { registerCharacterRoutes } from "./character-routes.ts";
 import { HttpError } from "./errors.ts";
 import { registerExtensionRoutes } from "./extension-routes.ts";
 import { registerDevelopmentRoutes, registerIdentityRoutes } from "./identity-routes.ts";
@@ -22,6 +26,7 @@ export type ApiDependencies = {
   kernel: Kernel;
   pool: Pool;
   systems: SystemServices;
+  characters: CharacterServices;
   rateLimits?: RateLimits;
   /** Checks every answer against its contract. On in tests and development. */
   checkResponses?: boolean;
@@ -53,5 +58,8 @@ export function registerApi(deps: ApiDependencies) {
     registerIdentityRoutes(mount, deps);
     registerSystemRoutes(mount, deps.systems);
     registerExtensionRoutes(mount, deps.systems);
+    registerCharacterRoutes(mount, deps.characters);
+    registerCharacterPlayRoutes(mount, deps.characters);
+    registerCharacterImageRoutes(mount, deps.characters);
   };
 }

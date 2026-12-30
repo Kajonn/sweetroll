@@ -25,3 +25,5 @@ export {
   PublishedPackageCorruptError,
 } from "./engine/package-loader.ts";
 export * from "./engine/runtime.ts";
+export { campaignRollRequirements } from "./engine/roll-context.ts";
+export { unqualifiedId } from "./language/compose.ts";

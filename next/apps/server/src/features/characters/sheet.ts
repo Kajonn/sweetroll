@@ -1,0 +1,136 @@
+import type { CharacterPlay, CharacterSheet, ImageState } from "@sweetroll/contracts";
+import type { RuntimeResolution } from "@sweetroll/rules";
+import type { CharacterViewV1 } from "@sweetroll/rules/documents";
+import type { CommandResult } from "../../kernel/command.ts";
+import type { Principal } from "../../kernel/principal.ts";
+import type { Queryable } from "../../platform/database.ts";
+import { type CharacterRights, characterRights } from "../../policy/characters.ts";
+import { notFound } from "../systems/services.ts";
+import { applicableRolls, characterRules, readDecks } from "./library.ts";
+import { type CharacterRecord, findCharacter } from "./records.ts";
+import { type CharacterServices, rulesFailure } from "./services.ts";
+
+// Reading a character. What the rules derive is worked out on every read and
+// never stored.
+
+/** The character, when the person has this right to it. */
+export async function openCharacter(
+  tx: Queryable,
+  principal: Principal,
+  characterId: string,
+  right: keyof CharacterRights = "read",
+): Promise<CharacterRecord | undefined> {
+  const character = await findCharacter(tx, characterId);
+  return character && characterRights(principal, character)[right] ? character : undefined;
+}
+
+async function observe(
+  services: CharacterServices,
+  character: CharacterRecord,
+): Promise<CommandResult<RuntimeResolution>> {
+  const { composition, entityDefinitionId, state } = character;
+  const resolved = await services.runtime.resolve({
+    versionId: composition.systemVersionId,
+    extensions: composition.extensions,
+    entityId: entityDefinitionId,
+    state,
+    intent: { kind: "observe" },
+  });
+  return resolved.ok ? { ok: true, replayed: false, result: resolved.value } : rulesFailure(resolved.error);
+}
+
+/** The computed fields of each entry, which the rules give with the slot that shows it. */
+function derivedEntryValues(view: CharacterViewV1): Map<string, CharacterSheet["derivedValues"]> {
+  const elements = view.sheets.flatMap((sheet) => sheet.sections.flatMap((section) => section.elements));
+  return new Map(
+    elements
+      .flatMap((element) => (element.kind === "slot" ? element.entries : []))
+      .flatMap(({ entryId, derived }) =>
+        derived === undefined
+          ? []
+          : [[entryId, Object.fromEntries(derived.map(({ id, value }) => [id, value]))]],
+      ),
+  );
+}
+
+function sheetJson(character: CharacterRecord, resolved: RuntimeResolution): CharacterSheet {
+  const { composition, state } = character;
+  const derived = derivedEntryValues(resolved.projection);
+  return {
+    characterId: character.characterId,
+    name: character.name,
+    systemVersionId: composition.systemVersionId,
+    entityDefinitionId: character.entityDefinitionId,
+    revision: character.revision,
+    lifecycle: character.lifecycle,
+    createdAt: character.createdAt,
+    updatedAt: character.updatedAt,
+    ownerId: character.ownerId,
+    campaign: null,
+    extensions: composition.extensions,
+    values: state.values,
+    entries: Object.values(state.entries).map((entry) => {
+      const { image: _image, snapshot: _snapshot, values, ...shown } = entry;
+      const derivedValues = derived.get(entry.entryId);
+      return {
+        ...shown,
+        values: values as CharacterSheet["values"],
+        ...(derivedValues && { derivedValues }),
+      };
+    }),
+    derivedValues: resolved.derivedValues,
+    validations: resolved.validations,
+  };
+}
+
+export async function readSheet(
+  services: CharacterServices,
+  principal: Principal,
+  characterId: string,
+): Promise<CommandResult<CharacterSheet>> {
+  const character = await openCharacter(services.pool, principal, characterId);
+  if (character === undefined) return notFound;
+  const observed = await observe(services, character);
+  return observed.ok ? { ...observed, result: sheetJson(character, observed.result) } : observed;
+}
+
+/** The picture an entry shows: its own, or the one its template had when it was added. */
+export function entryImage({ art, state }: CharacterRecord, entryId: string): ImageState | undefined {
+  const entry = Object.hasOwn(state.entries, entryId) ? state.entries[entryId] : undefined;
+  return entry && (art.entries[entryId] ?? { revision: 0, image: entry.image ?? null });
+}
+
+/** Everything a client needs to draw the sheet, in one read. */
+export async function readPlay(
+  services: CharacterServices,
+  principal: Principal,
+  characterId: string,
+): Promise<CommandResult<CharacterPlay>> {
+  const character = await openCharacter(services.pool, principal, characterId);
+  if (character === undefined) return notFound;
+  const [observed, rules, rolls] = await Promise.all([
+    observe(services, character),
+    characterRules(services, character),
+    applicableRolls(services.pool, characterId),
+  ]);
+  if (!observed.ok) return observed;
+  if (!rules.ok) return rules;
+  const { portrait } = character.art;
+  return {
+    ok: true,
+    replayed: false,
+    result: {
+      character: sheetJson(character, observed.result),
+      view: observed.result.projection,
+      portrait: { revision: portrait.revision, portrait: portrait.image },
+      entryImages: Object.keys(character.state.entries).flatMap((entryId) => {
+        const shown = entryImage(character, entryId);
+        return shown === undefined || (shown.revision === 0 && shown.image === null)
+          ? []
+          : [{ entryId, ...shown }];
+      }),
+      decks: await readDecks(services.pool, rules.result, characterId),
+      applicableRolls: rolls,
+    },
+  };
+}

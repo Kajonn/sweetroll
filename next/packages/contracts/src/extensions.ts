@@ -5,6 +5,7 @@ import {
   DateTime,
   IdempotencyKey,
   literals,
+  Name,
   nullable,
   object,
   pageQuery,
@@ -13,7 +14,7 @@ import {
   Uuid,
 } from "./common.ts";
 import { publishedAs, route } from "./route.ts";
-import { Access, Lifecycle, Name, publishFields } from "./systems.ts";
+import { Access, Lifecycle, publishFields } from "./systems.ts";
 
 /** An extension's finding; the path is a JSON Pointer into its document, or an ID the extension uses. */
 export const ExtensionFinding = object({ code: Text, path: Text, message: Text });

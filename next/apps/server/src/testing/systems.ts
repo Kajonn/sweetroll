@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { compileDocument, compileExtensionDocument } from "@sweetroll/rules/authoring";
 import { d20Document } from "@sweetroll/rules/fixtures";
-import type { ExtensionPackageV1, SystemDocumentV1, SystemPackageV1 } from "@sweetroll/rules/package";
+import type {
+  ExtensionDocumentV1,
+  ExtensionPackageV1,
+  SystemDocumentV1,
+  SystemPackageV1,
+} from "@sweetroll/rules/package";
 import type { Queryable } from "../platform/database.ts";
 
 // Rows for tests that need a published system without going through the API.
@@ -37,25 +42,23 @@ export function compiledPackage(
 }
 
 /** An extension with one item. */
-export function compiledExtension(extensionId: string, base: SystemPackageV1): ExtensionPackageV1 {
-  const compiled = compileExtensionDocument(
-    {
-      schemaVersion: "2.0",
-      metadata: { name: "Test pack", description: "", language: "en" },
-      expressions: [],
-      templates: [
-        {
-          id: "frost_pack_cloak",
-          kind: "item",
-          label: "Frost cloak",
-          fields: [],
-          grantedActions: [],
-        },
-      ],
-    },
-    base,
-    { extensionId, versionId: randomUUID(), semanticVersion: "1.0.0" },
-  );
+export const packDocument: ExtensionDocumentV1 = {
+  schemaVersion: "2.0",
+  metadata: { name: "Test pack", description: "", language: "en" },
+  expressions: [],
+  templates: [{ id: "frost_pack_cloak", kind: "item", label: "Frost cloak", fields: [], grantedActions: [] }],
+};
+
+export function compiledExtension(
+  extensionId: string,
+  base: SystemPackageV1,
+  document: ExtensionDocumentV1 = packDocument,
+): ExtensionPackageV1 {
+  const compiled = compileExtensionDocument(document, base, {
+    extensionId,
+    versionId: randomUUID(),
+    semanticVersion: "1.0.0",
+  });
   if (!compiled.ok) throw new Error(compiled.diagnostics[0]?.message);
   return compiled.value.package;
 }

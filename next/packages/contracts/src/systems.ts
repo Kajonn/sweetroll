@@ -1,6 +1,5 @@
 import {
   DefinitionIdSchema,
-  ImageDescriptorSchema,
   SystemDocumentV1Schema,
   SystemExportV1Schema,
   SystemPackageV1Schema,
@@ -11,11 +10,16 @@ import {
   DateTime,
   Diagnostic,
   IdempotencyKey,
+  IMAGE_BODY_LIMIT,
+  ImageState,
+  imageUpload,
   literals,
+  Name,
   nullable,
   object,
   pageQuery,
   Revision,
+  revisionCommand,
   Text,
   Uuid,
 } from "./common.ts";
@@ -24,8 +28,6 @@ import { publishedAs, route } from "./route.ts";
 /** A document may be 5 MiB; the rest leaves room for the command's own fields. */
 const DOCUMENT_BODY_LIMIT = 5 * 1024 * 1024 + 64 * 1024;
 const IMPORT_MAX_LENGTH = 16 * 1024 * 1024;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_IMAGE_BASE64 = Math.ceil(MAX_IMAGE_BYTES / 3) * 4;
 
 export const Access = literals("private", "link", "public");
 export type Access = Static<typeof Access>;
@@ -105,20 +107,12 @@ export const ReferenceDataset = object({
   }),
 });
 
-export const ImageState = object({
-  revision: Type.Integer({ minimum: 0, maximum: 2_147_483_647 }),
-  image: nullable(ImageDescriptorSchema),
-});
-export type ImageState = Static<typeof ImageState>;
-
-export const Name = Type.String({ minLength: 1, maxLength: 120, pattern: "\\S" });
 export const SemanticVersion = Type.String({
   maxLength: 32,
   pattern: "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
 });
 export const publishFields = {
-  expectedRevision: Revision,
-  idempotencyKey: IdempotencyKey,
+  ...revisionCommand,
   semanticVersion: SemanticVersion,
   releaseNotes: Type.Optional(Type.String({ maxLength: 10_000 })),
   acknowledgeBreaking: Type.Optional(Type.Boolean()),
@@ -335,15 +329,9 @@ export const systemRoutes = {
     description: "Upload or replace the art of a draft template. Published versions keep theirs.",
     access: "systems:write",
     params: templateParams,
-    body: object({
-      expectedRevision: Revision,
-      idempotencyKey: IdempotencyKey,
-      description: Type.String({ minLength: 1, maxLength: 500 }),
-      contentType: ImageDescriptorSchema.properties.contentType,
-      dataBase64: Type.String({ minLength: 1, maxLength: MAX_IMAGE_BASE64 }),
-    }),
+    body: object({ ...revisionCommand, ...imageUpload }),
     success: { status: 200, schema: ImageState },
-    bodyLimit: MAX_IMAGE_BASE64 + 16 * 1024,
+    bodyLimit: IMAGE_BODY_LIMIT,
     bucket: "upload",
   }),
   removeSystemItemImage: route({
@@ -353,7 +341,7 @@ export const systemRoutes = {
     description: "Remove the art of a draft template. Published versions keep theirs.",
     access: "systems:write",
     params: templateParams,
-    body: object({ expectedRevision: Revision, idempotencyKey: IdempotencyKey }),
+    body: object(revisionCommand),
     success: { status: 200, schema: ImageState },
   }),
   downloadSystemDraftImage: route({

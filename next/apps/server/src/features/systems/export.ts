@@ -3,10 +3,11 @@ import type { SystemExportV1 } from "@sweetroll/rules/package";
 import type { ImageDescriptor, SystemImageManifestSchema } from "@sweetroll/rules/schema";
 import { holderAssets } from "../../kernel/assets.ts";
 import { type CommandFailure, type CommandResult, failure } from "../../kernel/command.ts";
+import { describeAsset } from "../../kernel/image-commands.ts";
 import type { Principal } from "../../kernel/principal.ts";
 import { decodeBase64, sha256 } from "../../platform/images.ts";
 import { systemRights } from "../../policy/systems.ts";
-import { describeAsset, versionArt } from "./art.ts";
+import { versionArt } from "./art.ts";
 import { findVersion } from "./records.ts";
 import { notFound, type SystemServices } from "./services.ts";
 

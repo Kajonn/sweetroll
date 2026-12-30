@@ -89,27 +89,6 @@ CREATE TABLE audit_log (
 );
 CREATE INDEX audit_log_scope_idx ON audit_log (scope_type, scope_id, occurred_at DESC, id DESC);
 
--- Activity: what people at the table see happen. A row belongs to a
--- campaign, a character, or both, and states its audience.
-CREATE TABLE activity (
-  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  occurred_at       timestamptz NOT NULL DEFAULT now(),
-  actor_id          uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-  campaign_id       uuid,
-  character_id      uuid,
-  kind              text NOT NULL CHECK (kind ~ '^[a-z_.]{1,80}$'),
-  audience          text NOT NULL CHECK (audience IN ('gm', 'players', 'selected', 'owner')),
-  audience_user_ids uuid[] NOT NULL DEFAULT '{}',
-  payload           jsonb NOT NULL DEFAULT '{}',
-  request_id        text NOT NULL,
-  CHECK (campaign_id IS NOT NULL OR character_id IS NOT NULL),
-  CHECK ((audience = 'selected') = (cardinality(audience_user_ids) > 0))
-);
-CREATE INDEX activity_campaign_page_idx ON activity (campaign_id, occurred_at DESC, id DESC)
-  WHERE campaign_id IS NOT NULL;
-CREATE INDEX activity_character_page_idx ON activity (character_id, occurred_at DESC, id DESC)
-  WHERE character_id IS NOT NULL;
-
 -- Assets: every uploaded image. A holder (a character portrait, an item, a
 -- scene background) points at an asset through one named slot. An asset with
 -- no references is released and removed by the sweep after a grace period.
@@ -206,6 +185,88 @@ CREATE TABLE system_drafts (
   updated_at      timestamptz NOT NULL
 );
 CREATE INDEX system_drafts_base_idx ON system_drafts (base_version_id) WHERE base_version_id IS NOT NULL;
+
+-- Characters. `state` is the stored character document of the rules package.
+-- The rules are a system version with extension versions; the ones before the
+-- last change are kept, so that the change can be taken back. `art` names the
+-- portrait and the pictures that entries have instead of their template's.
+CREATE TABLE characters (
+  id                   uuid PRIMARY KEY,
+  owner_id             uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  name                 text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
+  system_version_id    uuid NOT NULL REFERENCES system_versions(id) ON DELETE RESTRICT,
+  extensions           jsonb NOT NULL CHECK (jsonb_typeof(extensions) = 'array'),
+  previous_composition jsonb CHECK (jsonb_typeof(previous_composition) = 'object'),
+  entity_id            text NOT NULL,
+  state                jsonb NOT NULL CHECK (jsonb_typeof(state) = 'object'),
+  art                  jsonb NOT NULL CHECK (jsonb_typeof(art) = 'object'),
+  revision             integer NOT NULL CHECK (revision >= 1),
+  lifecycle            text NOT NULL CHECK (lifecycle IN ('active', 'archived')),
+  created_at           timestamptz NOT NULL,
+  updated_at           timestamptz NOT NULL
+);
+CREATE INDEX characters_owner_page_idx ON characters (owner_id, updated_at DESC, id DESC);
+
+-- Every version that a character's rules name, now or before the last change.
+-- The rows keep those versions, and with them their systems, from deletion.
+CREATE TABLE character_versions (
+  character_id uuid NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  version_id   uuid NOT NULL REFERENCES system_versions(id) ON DELETE RESTRICT,
+  PRIMARY KEY (character_id, version_id)
+);
+CREATE INDEX character_versions_version_idx ON character_versions (version_id);
+
+-- Rolls: the result of an action, a push or a card draw. A roll never changes.
+-- A pushed roll is the parent of the next one, once.
+CREATE TABLE rolls (
+  id           uuid PRIMARY KEY,
+  character_id uuid NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  actor_id     uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  audience     text NOT NULL CHECK (audience IN ('owner_only', 'gm_only', 'campaign')),
+  parent_id    uuid UNIQUE REFERENCES rolls(id) ON DELETE CASCADE,
+  total        double precision NOT NULL,
+  result       jsonb NOT NULL CHECK (jsonb_typeof(result) = 'object'),
+  -- What a push needs of the rules the roll was made with; null when its action allows none.
+  push_context jsonb CHECK (jsonb_typeof(push_context) = 'object'),
+  created_at   timestamptz NOT NULL
+);
+CREATE INDEX rolls_character_idx ON rolls (character_id, created_at DESC, id DESC);
+
+-- The cards left in a character's decks, in the order they are drawn. A deck
+-- without a row is full and not yet shuffled.
+CREATE TABLE deck_states (
+  character_id uuid NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  deck_id      text NOT NULL,
+  shuffle_id   uuid NOT NULL,
+  remaining    jsonb NOT NULL CHECK (jsonb_typeof(remaining) = 'array'),
+  PRIMARY KEY (character_id, deck_id)
+);
+
+-- Activity: what people at the table see happen. A row belongs to a
+-- campaign, a character, or both, and states its audience. The time is taken
+-- when the row is written, which is under the lock of what changed.
+CREATE TABLE activity (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  occurred_at        timestamptz NOT NULL DEFAULT clock_timestamp(),
+  actor_id           uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  campaign_id        uuid,
+  character_id       uuid,
+  character_revision integer CHECK (character_revision >= 1),
+  roll_id            uuid REFERENCES rolls(id) ON DELETE CASCADE,
+  kind               text NOT NULL CHECK (kind ~ '^[a-z_.]{1,80}$'),
+  audience           text NOT NULL CHECK (audience IN ('gm', 'players', 'selected', 'owner')),
+  audience_user_ids  uuid[] NOT NULL DEFAULT '{}',
+  payload            jsonb NOT NULL DEFAULT '{}',
+  request_id         text NOT NULL,
+  CHECK (campaign_id IS NOT NULL OR character_id IS NOT NULL),
+  CHECK (character_id IS NOT NULL OR (character_revision IS NULL AND roll_id IS NULL)),
+  CHECK ((audience = 'selected') = (cardinality(audience_user_ids) > 0))
+);
+CREATE INDEX activity_campaign_page_idx ON activity (campaign_id, occurred_at DESC, id DESC)
+  WHERE campaign_id IS NOT NULL;
+CREATE INDEX activity_character_page_idx ON activity (character_id, occurred_at DESC, id DESC)
+  WHERE character_id IS NOT NULL;
+CREATE INDEX activity_roll_idx ON activity (roll_id) WHERE roll_id IS NOT NULL;
 
 -- Write budgets per user and minute, shared by every server process. Reads
 -- are limited in each process instead and never write here.

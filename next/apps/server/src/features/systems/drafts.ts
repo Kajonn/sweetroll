@@ -1,9 +1,9 @@
 import type { ImageState } from "@sweetroll/contracts";
 import { documentChecksum } from "@sweetroll/rules/authoring";
 import type { SystemDocumentV1 } from "@sweetroll/rules/package";
-import type { ImageDescriptor } from "@sweetroll/rules/schema";
 import type { PoolClient } from "pg";
 import type { Feature } from "../../kernel/command.ts";
+import type { ImageChange } from "../../kernel/image-commands.ts";
 import type { Principal } from "../../kernel/principal.ts";
 import { systemRights } from "../../policy/systems.ts";
 import { attachArt, checkArt, draftArt, type Finding } from "./art.ts";
@@ -108,17 +108,7 @@ export function saveDraft(dropped: string[]): Feature<SaveDraft, OpenDraftWithAr
   };
 }
 
-export type ChangeArt = {
-  readonly systemId: string;
-  readonly templateId: string;
-  /** What the person sent, so that a retry is recognized. Null removes the art. */
-  readonly upload: {
-    readonly description: string;
-    readonly contentType: string;
-    readonly sha256: string;
-  } | null;
-  readonly image: ImageDescriptor | null;
-};
+export type ChangeArt = { readonly systemId: string; readonly templateId: string } & ImageChange;
 
 /** Sets or removes the art of one template of a draft. */
 export function changeArt(dropped: string[]): Feature<ChangeArt, OpenDraftWithArt, DraftChange, ImageState> {

@@ -8,6 +8,7 @@ import {
   lockOwnedAssets,
   replaceHolderRefs,
 } from "../../kernel/assets.ts";
+import { describeAsset } from "../../kernel/image-commands.ts";
 import type { Queryable } from "../../platform/database.ts";
 
 // The art of item templates. A document names its art by descriptor; the
@@ -31,16 +32,6 @@ export const versionArt = (versionId: string): AssetHolder => ({
 
 const artSlots = (document: Illustrated): Map<string, string> =>
   new Map(document.templates.flatMap(({ id, image }) => (image === undefined ? [] : [[id, image.fileId]])));
-
-export const describeAsset = (asset: Asset, description: string): ImageDescriptor => ({
-  fileId: asset.id,
-  description,
-  contentType: asset.mediaType,
-  width: asset.width,
-  height: asset.height,
-  sizeBytes: asset.sizeBytes,
-  checksum: asset.sha256,
-});
 
 function describes(image: ImageDescriptor, asset: Asset | undefined): boolean {
   if (asset === undefined || image.description.trim() === "") return false;

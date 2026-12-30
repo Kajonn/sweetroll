@@ -104,8 +104,12 @@ export function failure(code: CommandFailureCode, message: string, details?: unk
 }
 
 /** The refusal of a command that names a revision someone else has moved. */
-export const staleRevision = (latestRevision: number | null): CommandFailure =>
-  failure("conflict", "Someone else changed this first. Reload and try again.", { latestRevision });
+export const staleRevision = (latestRevision: number | null): Rejection => ({
+  ok: false,
+  code: "conflict",
+  message: "Someone else changed this first. Reload and try again.",
+  details: { latestRevision },
+});
 
 /** Carries a rejection out of the transaction, so that it rolls back. */
 class Rejected extends Error {

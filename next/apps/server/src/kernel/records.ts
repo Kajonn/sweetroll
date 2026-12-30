@@ -23,6 +23,9 @@ export type ActivityEntry = {
   readonly kind: string;
   readonly campaignId?: string;
   readonly characterId?: string;
+  /** The character's revision after what happened. */
+  readonly characterRevision?: number;
+  readonly rollId?: string;
   readonly audience: Audience;
   readonly payload?: Readonly<Record<string, unknown>>;
 };
@@ -62,17 +65,21 @@ export async function appendActivity(
     kind: entry.kind,
     campaign_id: entry.campaignId ?? null,
     character_id: entry.characterId ?? null,
+    character_revision: entry.characterRevision ?? null,
+    roll_id: entry.rollId ?? null,
     audience: entry.audience.kind,
     audience_user_ids: entry.audience.kind === "selected" ? entry.audience.userIds : [],
     payload: entry.payload ?? {},
   }));
   await tx.query(
     `INSERT INTO activity
-       (actor_id, request_id, kind, campaign_id, character_id, audience, audience_user_ids, payload)
-     SELECT $1, $2, r.kind, r.campaign_id, r.character_id, r.audience,
-            ARRAY(SELECT jsonb_array_elements_text(r.audience_user_ids))::uuid[], r.payload
+       (actor_id, request_id, kind, campaign_id, character_id, character_revision, roll_id,
+        audience, audience_user_ids, payload)
+     SELECT $1, $2, r.kind, r.campaign_id, r.character_id, r.character_revision, r.roll_id,
+            r.audience, ARRAY(SELECT jsonb_array_elements_text(r.audience_user_ids))::uuid[], r.payload
      FROM jsonb_to_recordset($3::jsonb)
-       AS r(kind text, campaign_id uuid, character_id uuid, audience text, audience_user_ids jsonb, payload jsonb)`,
+       AS r(kind text, campaign_id uuid, character_id uuid, character_revision integer, roll_id uuid,
+            audience text, audience_user_ids jsonb, payload jsonb)`,
     [principal.userId, requestId, JSON.stringify(rows)],
   );
 }

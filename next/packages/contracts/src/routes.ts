@@ -1,5 +1,10 @@
 import { Type } from "@sinclair/typebox";
 
+import { characterEditRoutes } from "./character-edits.ts";
+import { characterImageRoutes } from "./character-images.ts";
+import { characterRollRoutes } from "./character-rolls.ts";
+import { characterRoutes } from "./characters.ts";
+import { characterCompositionRoutes } from "./compositions.ts";
 import { extensionRoutes } from "./extensions.ts";
 import { identityRoutes } from "./identity.ts";
 import { type RouteContract, route } from "./route.ts";
@@ -25,4 +30,9 @@ export const apiRoutes: readonly RouteContract[] = [
   ...Object.values(identityRoutes),
   ...Object.values(systemRoutes),
   ...Object.values(extensionRoutes),
+  ...Object.values(characterRoutes),
+  ...Object.values(characterEditRoutes),
+  ...Object.values(characterRollRoutes),
+  ...Object.values(characterImageRoutes),
+  ...Object.values(characterCompositionRoutes),
 ];

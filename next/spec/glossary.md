@@ -4,7 +4,7 @@ Status: **draft for owner approval (P0.6).** Once approved, this list is the
 single source of user-facing terms (decision
 [W13](decisions/W13-task-first-screens.md)); translations and screens use these
 words. The "Open" column marks terms where the current app differs or a choice
-is needed.
+is needed. Section 3 recommends an answer for each open term.
 
 ## 1. User-facing terms
 
@@ -77,3 +77,21 @@ is needed.
 | Controller | A member who may play a campaign character |
 | Designation | A GM's assignment that lets a member claim a character |
 | Generation | A counter that grows each time a membership ends |
+
+## 3. Recommended answers to the open terms
+
+Until the owner decides, new screens use these words.
+
+| Open term | Recommendation | Why |
+|---|---|---|
+| Template (a system to start from) | **Starter system** | "Template" then has one meaning less, and the words say what it is |
+| Template (an item in the creator) | **Item**, in the creator's area **Items** | Creators make items; that they are copied is an internal matter |
+| Creator area "Sections" | **Sheet** | It is where the sheet is laid out |
+| Play, Manage | Keep both | They name what a person is about to do |
+| Personal item, Campaign item | Keep both | They say whom the item belongs to |
+| Game Master (GM) | **GM** everywhere; "Game Master (GM)" where someone meets the word for the first time, such as an invitation | One short word, explained once |
+| Content | **Notes**, holding notes and handouts | "Content" says nothing about what is inside |
+| Reveal, Hide (a note) | **Reveal** shows a GM-only note to all players, **Hide** makes it GM only again | Today "Hide" deletes, which is not what a GM expects in a session |
+| Hide, Recover (a deleted note) | **Delete** and **Recover** | Same words as for other things that can come back |
+| Owner only | **Only you**, for rolls too | One audience, one name |
+| Campaign (roll audience) | **Everyone in the campaign** | Not the same word as the campaign itself |

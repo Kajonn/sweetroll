@@ -86,6 +86,8 @@ export function accessibilityProblems(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
     const { violations } = await window.axe.run(document, {
       runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"],
+      // `layoutProblems` asks for larger targets, and what lies under the fixed bars is in reach by scrolling.
+      rules: { "target-size": { enabled: false } },
       resultTypes: ["violations"],
     });
     return violations.flatMap(({ id, nodes }) =>

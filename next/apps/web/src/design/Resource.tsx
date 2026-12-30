@@ -6,10 +6,12 @@ import { classes } from "./classes.ts";
 import { NumberField } from "./Field.tsx";
 import { readNumber } from "./numbers.ts";
 import styles from "./Resource.module.css";
+import { Unseen } from "./Unseen.tsx";
 
 const t = texts("resource", {
   less: "{name}: {step} less",
   more: "{name}: {step} more",
+  change: "Change {name}",
   value: "{name}: {current}/{max}. Change",
   amount: "Amount",
   subtract: "Subtract",
@@ -35,6 +37,8 @@ export type ResourceProps = {
   /** The value counts changes that the server has not confirmed. */
   estimated?: boolean;
   readOnly?: boolean;
+  /** Takes half a row of a phone, for a list of characters. */
+  dense?: boolean;
   /** Rolls that can be subtracted or added. */
   extra?: ReactNode;
 };
@@ -44,25 +48,38 @@ export type ResourceProps = {
  * opens the rarer ways to change it.
  */
 export function Resource(props: ResourceProps) {
-  const { name, current, min, max, step, onAdjust, estimated = false, readOnly = false } = props;
+  const {
+    name,
+    current,
+    min,
+    max,
+    step,
+    onAdjust,
+    estimated = false,
+    readOnly = false,
+    dense = false,
+  } = props;
   const [open, setOpen] = useState(false);
   const panel = useId();
   const share = max > min ? Math.min(1, Math.max(0, (current - min) / (max - min))) : 0;
   const value = (
-    <>
+    <span>
+      {dense && <small>{name} </small>}
       <span>
         <b>{formatNumber(current)}</b>/{formatNumber(max)}
       </span>
-    </>
+    </span>
   );
 
   return (
-    <div className={styles.resource}>
+    <div className={classes(styles.resource, dense && styles.dense)}>
       <div className={styles.line}>
-        <span className={styles.name}>
-          {name}
-          {estimated && <span className={styles.waiting}>{t("waiting")}</span>}
-        </span>
+        {!dense && (
+          <span className={styles.name}>
+            {name}
+            {estimated && <span className={styles.waiting}>{t("waiting")}</span>}
+          </span>
+        )}
         {readOnly ? (
           <span className={styles.value}>{value}</span>
         ) : (
@@ -79,11 +96,11 @@ export function Resource(props: ResourceProps) {
               className={classes(styles.value, styles.change)}
               aria-expanded={open}
               aria-controls={panel}
-              aria-label={t("value", { name, current, max })}
+              aria-label={dense ? undefined : t("value", { name, current, max })}
               onClick={() => setOpen(!open)}
             >
               {value}
-              <ChevronDown size={14} aria-hidden />
+              {dense ? <Unseen>{t("change", { name })}</Unseen> : <ChevronDown size={14} aria-hidden />}
             </button>
             <IconButton
               look="plain"

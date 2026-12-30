@@ -23,7 +23,7 @@ export default {
           open={link}
           after={<IconButton icon={EllipsisVertical} label="More for Ash" />}
         />
-        <Row title="Torch" detail="6 left" after={<Badge icon={Eye}>All players</Badge>} />
+        <Row title="Torch" detail="6 left" mark={<Badge icon={Eye}>All players</Badge>} />
       </List>
     ),
     Stats: () => (

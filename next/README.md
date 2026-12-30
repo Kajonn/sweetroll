@@ -4,7 +4,8 @@ The rewrite described in the [clean-slate rewrite plan](../docs/superpowers/plan
 Tasks and progress are in the implementation plans for [P0–P1](../docs/superpowers/plans/2026-12-15-rewrite-p0-p1-implementation.md),
 [P2](../docs/superpowers/plans/2026-12-29-rewrite-p2-systems.md), [P3](../docs/superpowers/plans/2026-12-30-rewrite-p3-characters.md),
 [P4](../docs/superpowers/plans/2026-12-30-rewrite-p4-campaigns.md)
-and [P5](../docs/superpowers/plans/2026-12-30-rewrite-p5-scenes.md).
+[P5](../docs/superpowers/plans/2026-12-30-rewrite-p5-scenes.md)
+and [P6](../docs/superpowers/plans/2026-12-30-rewrite-p6-web.md).
 
 ## Layout
 
@@ -13,6 +14,7 @@ and [P5](../docs/superpowers/plans/2026-12-30-rewrite-p5-scenes.md).
 | `packages/rules` | The rules engine: package schema, rules language, dice and character resolution. Pure; no I/O. |
 | `packages/contracts` | The API's routes: who may call each one and the schemas of what it takes and answers. The server validates with them; `openapi.json` is generated from them. |
 | `apps/server` | The HTTP server: platform, command kernel, identity, request budgets, and features under `src/features/`: systems, extensions and standalone characters. |
+| `apps/web` | The web client: design components with their stories in `src/design/`, texts in `src/i18n/`. |
 | `tools/` | Repository checks, such as line budgets; the browser baseline script (`tools/baseline/`); the comparison with the current app (`tools/parity/`); a load run against either app (`tools/load/`); the spec ledger and link check (`tools/spec/`). |
 | `spec/` | The rewrite's present-tense specification, its decision log (`spec/decisions/`) and the generated parity inventory. Start at `spec/README.md`. |
 
@@ -45,6 +47,16 @@ node src/db-init.ts    # creates the schema and the starter templates; DATABASE_
 export SWEETROLL_IMAGE_SCANNING=false   # or SWEETROLL_CLAMD_HOST for a ClamAV daemon; without either, uploads are refused
 export TRUSTED_PROXY_CIDRS=127.0.0.1    # the proxies in front of the server; the scenarios and load runs act as one
 node src/main.ts       # NODE_ENV defaults to development, which serves /api/dev/signin
+```
+
+Run the web client against that server:
+
+```sh
+cd next/apps/web
+npm run dev            # http://127.0.0.1:5173, and the components at /stories.html
+npm run build && npm run bundle        # the JavaScript budget
+npx playwright install chromium        # once
+npm run test:stories -- --trace off    # every component at three widths, light and dark
 ```
 
 The scenario suite in `tests/integration/scenarios` runs against it over HTTP

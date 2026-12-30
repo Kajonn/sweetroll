@@ -119,11 +119,16 @@ export function Menu({
   );
 }
 
-/** Below the button, or above it in the lower half of the screen; the far edges line up. */
+/** Next to the button, on the sides of it that have the most room. */
 function place(menu: HTMLElement, button: Element): void {
   const at = button.getBoundingClientRect();
-  const below = at.bottom < window.innerHeight / 2;
-  menu.style.insetInlineEnd = `${Math.max(8, document.documentElement.clientWidth - at.right)}px`;
-  menu.style.insetBlockStart = below ? `${at.bottom + 4}px` : "auto";
-  menu.style.insetBlockEnd = below ? "auto" : `${window.innerHeight - at.top + 4}px`;
+  const width = document.documentElement.clientWidth;
+  const height = window.innerHeight;
+  const below = height - at.bottom >= at.top;
+  const toTheLeft = at.left + at.width / 2 > width / 2;
+  menu.style.right = toTheLeft ? `${Math.max(8, width - at.right)}px` : "auto";
+  menu.style.left = toTheLeft ? "auto" : `${Math.max(8, at.left)}px`;
+  menu.style.top = below ? `${at.bottom + 4}px` : "auto";
+  menu.style.bottom = below ? "auto" : `${height - at.top + 4}px`;
+  menu.style.maxHeight = `${(below ? height - at.bottom : at.top) - 12}px`;
 }

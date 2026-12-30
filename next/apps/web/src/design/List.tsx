@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import styles from "./List.module.css";
+import { Unseen } from "./Unseen.tsx";
 
 /** Rows of the same kind of thing. */
 export function List({ label, children }: { label: string; children: ReactNode }) {
@@ -16,7 +17,9 @@ type RowProps = {
   title: ReactNode;
   detail?: ReactNode;
   before?: ReactNode;
-  /** Buttons and marks at the end of the row. They work apart from the row itself. */
+  /** Says something about the row, such as who sees it. */
+  mark?: ReactNode;
+  /** A button at the end of the row that works apart from the row itself. */
   after?: ReactNode;
   children?: ReactNode;
 };
@@ -26,6 +29,7 @@ export function Row({
   title,
   detail,
   before,
+  mark,
   after,
   children,
   open,
@@ -37,7 +41,8 @@ export function Row({
         <span className={styles.title}>{title}</span>
         {detail && <span className={styles.detail}>{detail}</span>}
       </span>
-      {open && <ChevronRight size={18} aria-hidden className={styles.chevron} />}
+      {mark}
+      {open && !after && <ChevronRight size={18} aria-hidden className={styles.chevron} />}
     </>
   );
   return (
@@ -80,7 +85,7 @@ export function Stat({
       {onEdit ? (
         <button type="button" className={classes(styles.stat, styles.editable)} onClick={onEdit}>
           {content}
-          <span className={styles.hidden}>{editLabel}</span>
+          <Unseen>{editLabel}</Unseen>
         </button>
       ) : (
         <div className={styles.stat}>{content}</div>

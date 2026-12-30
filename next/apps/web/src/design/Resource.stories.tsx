@@ -30,6 +30,25 @@ export default {
         <Live name="Experience" start={11250} max={99999} step={50} />
       </Section>
     ),
+    Dense: () => (
+      <Section title="Party">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {["Health", "Grit", "Determination", "Experience"].map((name, place) => (
+            <Resource
+              key={name}
+              dense
+              name={name}
+              current={place * 40}
+              min={0}
+              max={120}
+              step={1}
+              onAdjust={() => {}}
+              onSet={() => {}}
+            />
+          ))}
+        </div>
+      </Section>
+    ),
     States: () => (
       <Section title="Combat">
         <Resource

@@ -63,6 +63,34 @@
   color: var(--muted);
 }
 
+/* Side by side where they fit; a longer name takes the room that it needs. */
+.dense {
+  flex: 1 1 138px;
+  min-inline-size: min-content;
+}
+
+.dense .controls {
+  flex: 1;
+  gap: 0;
+}
+
+.dense .value {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: 2px;
+  line-height: 1.2;
+}
+
+.dense .value > span {
+  display: grid;
+  justify-items: center;
+}
+
+.dense small {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
 .bar {
   block-size: 4px;
   overflow: hidden;

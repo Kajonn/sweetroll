@@ -1,0 +1,138 @@
+.tray {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: 68px;
+}
+
+@media (min-width: 600px) {
+  .tray {
+    inset-block-end: 16px;
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-2);
+}
+
+.dense {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding-block-end: var(--space-2);
+}
+
+.wide {
+  display: none;
+}
+
+.map {
+  position: relative;
+  block-size: 150px;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background:
+    radial-gradient(circle at 30% 60%, #6d8a5a 0 22%, transparent 23%),
+    radial-gradient(circle at 62% 42%, #86743f 0 14%, transparent 15%), #40543f;
+}
+
+.fog {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 55% 0;
+  background: #10201d;
+}
+
+.token {
+  position: absolute;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.identity > div {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.code {
+  font-family: var(--font-code);
+}
+
+.builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.builder > * {
+  min-inline-size: 0;
+}
+
+.areas {
+  display: none;
+}
+
+.preview {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .wide {
+    display: block;
+  }
+
+  .narrow {
+    display: none;
+  }
+
+  .builder {
+    grid-template-columns: 190px minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+
+  .areas {
+    display: grid;
+    gap: 2px;
+  }
+
+  .areas a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+    padding-inline: 12px;
+    border-radius: var(--radius-control);
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .areas a:hover {
+    background: var(--hover);
+  }
+
+  .areas a[aria-current] {
+    background: var(--soft);
+    color: var(--accent);
+  }
+
+  .preview {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 8px solid color-mix(in srgb, var(--text) 80%, var(--surface));
+    border-radius: 28px;
+    background: var(--page);
+  }
+}

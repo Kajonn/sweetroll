@@ -5,7 +5,7 @@
   gap: var(--space-2);
   min-block-size: var(--target);
   min-inline-size: var(--target);
-  padding: 6px 16px;
+  padding: 6px 14px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: none;

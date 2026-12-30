@@ -57,6 +57,7 @@
   min-inline-size: 200px;
   max-inline-size: calc(100vw - 16px);
   margin: 0;
+  overflow-y: auto;
   padding: var(--space-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);

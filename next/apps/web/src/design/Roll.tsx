@@ -4,6 +4,7 @@ import { formatNumber, texts } from "../i18n/texts.ts";
 import { IconButton } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import styles from "./Roll.module.css";
+import { Unseen } from "./Unseen.tsx";
 
 const t = texts("roll", {
   options: "Options for {name}",
@@ -89,25 +90,29 @@ export function RollResult({
         </div>
         {onClose && <IconButton icon={X} label={t("close")} onClick={onClose} />}
       </div>
-      {dice.length > 0 && (
-        <ul className={styles.dice}>
-          {dice.map((die, place) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: dice have no other name than their place.
-            <li key={place} className={classes(styles.die, die.dropped === true && styles.dropped)}>
-              {die.dropped ? (
-                <>
-                  <span aria-hidden>{die.face}</span>
-                  <span className={styles.hidden}>{t("dropped", { face: die.face })}</span>
-                </>
-              ) : (
-                die.face
-              )}
-            </li>
-          ))}
-          {summary && <li className={styles.summary}>{summary}</li>}
-        </ul>
+      {(dice.length > 0 || actions) && (
+        <div className={styles.row}>
+          {dice.length > 0 && (
+            <ul className={styles.dice}>
+              {dice.map((die, place) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: dice have no other name than their place.
+                <li key={place} className={classes(styles.die, die.dropped === true && styles.dropped)}>
+                  {die.dropped ? (
+                    <>
+                      <span aria-hidden>{die.face}</span>
+                      <Unseen>{t("dropped", { face: die.face })}</Unseen>
+                    </>
+                  ) : (
+                    die.face
+                  )}
+                </li>
+              ))}
+              {summary && <li className={styles.summary}>{summary}</li>}
+            </ul>
+          )}
+          {actions && <div className={styles.actions}>{actions}</div>}
+        </div>
       )}
-      {actions && <div className={styles.actions}>{actions}</div>}
       {details && (
         <details className={styles.details}>
           <summary>

@@ -255,7 +255,7 @@ export async function saveExtensionDraft(
   };
 }
 
-async function compileDraft(
+export async function compileExtension(
   services: SystemServices,
   principal: Principal,
   { system, draft }: OpenDraft,
@@ -287,7 +287,7 @@ export async function previewExtension(
 > {
   const open = await openDraft(services, principal, extensionId, { kind: "extension", right: "author" });
   if (open === undefined) return notFound;
-  const compiled = await compileDraft(services, principal, open, randomUUID(), "0.0.0");
+  const compiled = await compileExtension(services, principal, open, randomUUID(), "0.0.0");
   if (!compiled.ok) return compiled;
   const result = {
     baseVersionId: open.draft.baseVersionId as string,
@@ -311,7 +311,7 @@ export async function publishExtension(
       systemId: extensionId,
       kind: "extension",
       compile: (open, versionId, semanticVersion) =>
-        compileDraft(services, principal, open, versionId, semanticVersion),
+        compileExtension(services, principal, open, versionId, semanticVersion),
     },
     request,
     meta,

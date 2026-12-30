@@ -17,6 +17,7 @@ import { extensionRoutes } from "./extensions.ts";
 import { identityRoutes } from "./identity.ts";
 import { physicalRollRoutes } from "./physical-rolls.ts";
 import { type RouteContract, route } from "./route.ts";
+import { sampleRoutes } from "./samples.ts";
 import { sceneRoutes } from "./scenes.ts";
 import { systemRoutes } from "./systems.ts";
 
@@ -39,6 +40,7 @@ const groups = [
   identityRoutes,
   systemRoutes,
   extensionRoutes,
+  sampleRoutes,
   characterRoutes,
   characterEditRoutes,
   characterRollRoutes,

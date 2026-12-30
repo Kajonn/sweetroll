@@ -62,7 +62,32 @@ export type EntryTemplates = Static<typeof EntryTemplates>;
 
 const resourceParams = object({ characterId: Uuid, resourceId: DefinitionIdSchema });
 const entryParams = object({ characterId: Uuid, entryId: Uuid });
-const ResourceNumber = Type.Number({ minimum: -1e9, maximum: 1e9 });
+export const ResourceNumber = Type.Number({ minimum: -1e9, maximum: 1e9 });
+
+/** What a new entry is made of. */
+export const newEntry = {
+  entryId: Uuid,
+  slotId: DefinitionIdSchema,
+  templateId: nullable(DefinitionIdSchema),
+  values: Type.Optional(FieldValues),
+  quantity: Type.Optional(Quantity),
+  source: Type.Optional(
+    Type.Union(EntrySourceSchema.anyOf, {
+      description:
+        "The template's source from GET /characters/{characterId}/templates. An extension's item also names its extensionId; a campaign's item has a null templateId and no values or quantity.",
+    }),
+  ),
+  extensionId: Type.Optional({ ...Uuid, description: "The extension the template is from." }),
+};
+export const entryChanges = {
+  slotId: Type.Optional(DefinitionIdSchema),
+  values: Type.Optional(FieldValues),
+  quantity: Type.Optional(Quantity),
+};
+export const resourceAmounts = {
+  current: Type.Optional(ResourceNumber),
+  max: Type.Optional(ResourceNumber),
+};
 
 const read = { access: "characters:read" } as const;
 const write = { access: "characters:write" } as const;
@@ -134,8 +159,7 @@ export const characterEditRoutes = {
     ...write,
     params: resourceParams,
     body: object({
-      current: Type.Optional(ResourceNumber),
-      max: Type.Optional(ResourceNumber),
+      ...resourceAmounts,
       ...revisionCommand,
     }),
     example: { max: 24, expectedRevision: 4, idempotencyKey: "level-up-hp" },
@@ -150,18 +174,7 @@ export const characterEditRoutes = {
     ...write,
     params: characterParams,
     body: object({
-      entryId: Uuid,
-      slotId: DefinitionIdSchema,
-      templateId: nullable(DefinitionIdSchema),
-      values: Type.Optional(FieldValues),
-      quantity: Type.Optional(Quantity),
-      source: Type.Optional(
-        Type.Union(EntrySourceSchema.anyOf, {
-          description:
-            "The template's source from GET /characters/{characterId}/templates. An extension's item also names its extensionId; a campaign's item has a null templateId and no values or quantity.",
-        }),
-      ),
-      extensionId: Type.Optional({ ...Uuid, description: "The extension the template is from." }),
+      ...newEntry,
       ...revisionCommand,
     }),
     success: mutation,
@@ -174,9 +187,7 @@ export const characterEditRoutes = {
     ...write,
     params: entryParams,
     body: object({
-      slotId: Type.Optional(DefinitionIdSchema),
-      values: Type.Optional(FieldValues),
-      quantity: Type.Optional(Quantity),
+      ...entryChanges,
       ...revisionCommand,
     }),
     success: mutation,

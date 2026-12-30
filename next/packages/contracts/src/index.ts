@@ -17,5 +17,6 @@ export * from "./identity.ts";
 export * from "./physical-rolls.ts";
 export * from "./route.ts";
 export * from "./routes.ts";
+export * from "./samples.ts";
 export * from "./scenes.ts";
 export * from "./systems.ts";

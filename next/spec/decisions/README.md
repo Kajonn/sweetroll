@@ -54,6 +54,7 @@ be consulted on such questions; the owner can change it.
 | [W43](W43-approved-screens.md) | The approved screens and words | Approved by the owner 2026-12-30 |
 | [W44](W44-api-for-the-screens.md) | What the screens needed from the server | Settled 2026-12-30 |
 | [W45](W45-screens-that-differ.md) | Where the screens differ from the current app | Settled 2026-12-30 |
+| [W46](W46-preview-of-a-draft.md) | How the builder shows a draft in play | Settled 2026-12-30 |
 
 ## Earlier owner decisions
 

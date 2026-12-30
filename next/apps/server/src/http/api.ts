@@ -26,6 +26,7 @@ import { registerPhysicalRollRoutes } from "./physical-roll-routes.ts";
 import { registerPrincipal } from "./principal.ts";
 import { DEFAULT_RATE_LIMITS, type RateLimits, registerRateLimits } from "./rate-limits.ts";
 import { createRouter, requireContracts } from "./router.ts";
+import { registerSampleRoutes } from "./sample-routes.ts";
 import { registerSceneRoutes } from "./scene-routes.ts";
 import { createStreams, type StreamOptions } from "./streams.ts";
 import { registerSystemRoutes } from "./system-routes.ts";
@@ -76,6 +77,7 @@ export function registerApi(deps: ApiDependencies) {
     registerIdentityRoutes(mount, { ...deps, simulatedDice: deps.characters.simulatedDice });
     registerSystemRoutes(mount, deps.systems);
     registerExtensionRoutes(mount, deps.systems);
+    registerSampleRoutes(mount, deps.systems);
     registerCharacterRoutes(mount, deps.characters);
     registerCharacterPlayRoutes(mount, deps.characters);
     registerCharacterImageRoutes(mount, deps.characters);

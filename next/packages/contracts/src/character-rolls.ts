@@ -57,7 +57,7 @@ export const PushOptions = object({
 });
 export type PushOptions = Static<typeof PushOptions>;
 
-const Decks = Type.Array(
+export const Decks = Type.Array(
   object({
     deckId: Text,
     label: Text,
@@ -126,6 +126,15 @@ export const CharacterPlay = object({
 });
 export type CharacterPlay = Static<typeof CharacterPlay>;
 
+/** What a person chooses before an action. */
+export const actionChoices = {
+  targetCharacterId: Type.Optional(Uuid),
+  respondsTo: Type.Optional(Uuid),
+  inputs: Type.Optional(Type.Record(DefinitionIdSchema, Scalar, { maxProperties: 64 })),
+  audience: Type.Optional(RollAudienceV1Schema),
+  entryId: Type.Optional(Uuid),
+};
+
 const rollParams = object({ characterId: Uuid, rollId: Uuid });
 const read = { access: "characters:read" } as const;
 const write = { access: "characters:write" } as const;
@@ -150,11 +159,7 @@ export const characterRollRoutes = {
     ...write,
     params: object({ characterId: Uuid, actionId: DefinitionIdSchema }),
     body: object({
-      targetCharacterId: Type.Optional(Uuid),
-      respondsTo: Type.Optional(Uuid),
-      inputs: Type.Optional(Type.Record(DefinitionIdSchema, Scalar, { maxProperties: 64 })),
-      audience: Type.Optional(RollAudienceV1Schema),
-      entryId: Type.Optional(Uuid),
+      ...actionChoices,
       ...revisionCommand,
     }),
     example: { inputs: {}, expectedRevision: 3, idempotencyKey: "roll-1" },

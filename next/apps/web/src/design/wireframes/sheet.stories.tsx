@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Button, IconButton } from "../Button.tsx";
 import { CheckField, NumberField, SelectField } from "../Field.tsx";
-import { Columns, PageHead, Stack } from "../Frame.tsx";
+import { Columns, Group, PageHead, Stack } from "../Frame.tsx";
 import { List, Row, Stat, Stats } from "../List.tsx";
 import { Dialog } from "../Overlay.tsx";
 import { Resource } from "../Resource.tsx";
@@ -59,10 +59,10 @@ const Hero = ({ pending = false }: { pending?: boolean }) => (
     />
     <Resource name="Grit" current={3} min={0} max={5} step={1} onAdjust={nothing} onSet={nothing} />
     <RollButton name="Test Might" onRoll={nothing} onOptions={nothing} />
-    <div className={styles.pair}>
+    <Group>
       <Button>Make camp</Button>
       <Button>Spend grit</Button>
-    </div>
+    </Group>
   </Section>
 );
 
@@ -77,15 +77,15 @@ const Carried = () => (
     <Section title="Gear" aside={<IconButton look="plain" icon={Plus} label="Add gear" />}>
       <List label="Gear">
         <Row title="Ash spear" detail="Two hands" open={link}>
-          <div className={styles.pair}>
+          <Group>
             <RollButton name="Hit" onRoll={nothing} onOptions={nothing} />
             <RollButton name="Damage" onRoll={nothing} />
-          </div>
+          </Group>
         </Row>
         <Row title="Torch" detail="6 left" open={link} />
       </List>
     </Section>
-    <Section title="Down" aside={<IconButton icon={Pencil} label="Change the notes" />}>
+    <Section title="Notes" aside={<IconButton icon={Pencil} label="Change the notes" />}>
       <p>Owes the ferryman a favor. Do not go back to the mill before midsummer.</p>
     </Section>
   </>
@@ -196,8 +196,8 @@ export default {
           onClose={nothing}
           actions={
             <>
-              <Button>Drop my change</Button>
-              <Button look="primary">Use it on 15: 12</Button>
+              <Button>Keep 15</Button>
+              <Button look="primary">Take 3 from 15</Button>
             </>
           }
         >

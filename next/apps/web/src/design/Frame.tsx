@@ -94,3 +94,8 @@ export function Columns({ main, side }: { main: ReactNode; side: ReactNode }) {
 export function Stack({ children }: { children: ReactNode }) {
   return <div className={styles.stack}>{children}</div>;
 }
+
+/** Small controls side by side. Each is as wide as its words need, and wraps when there is no room. */
+export function Group({ children }: { children: ReactNode }) {
+  return <div className={styles.group}>{children}</div>;
+}

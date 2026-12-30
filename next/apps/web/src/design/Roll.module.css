@@ -49,7 +49,7 @@
 
 .roll > span {
   display: grid;
-  min-inline-size: 0;
+  min-inline-size: min-content;
   overflow-wrap: break-word;
 }
 

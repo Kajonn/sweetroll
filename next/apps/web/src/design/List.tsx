@@ -51,7 +51,7 @@ export function Row({
         {open ? open(text, classes(styles.main, styles.open)) : <div className={styles.main}>{text}</div>}
         {after && <div className={styles.after}>{after}</div>}
       </div>
-      {children}
+      {children && <div className={styles.inside}>{children}</div>}
     </li>
   );
 }

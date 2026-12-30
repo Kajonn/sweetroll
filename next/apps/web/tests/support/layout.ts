@@ -12,7 +12,9 @@ declare global {
 /** The widths of a phone, a tablet and a computer. */
 export const WIDTHS = [360, 768, 1280] as const;
 export const THEMES = ["light", "dark"] as const;
-export const HEIGHTS: Record<(typeof WIDTHS)[number], number> = { 360: 640, 768: 1024, 1280: 800 };
+export type Width = (typeof WIDTHS)[number];
+export type Theme = (typeof THEMES)[number];
+export const HEIGHTS: Record<Width, number> = { 360: 640, 768: 1024, 1280: 800 };
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 

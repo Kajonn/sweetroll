@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, IconButton } from "../Button.tsx";
-import { Columns, PageHead } from "../Frame.tsx";
+import { Columns, Group, PageHead } from "../Frame.tsx";
 import { List, Row } from "../List.tsx";
 import { Resource } from "../Resource.tsx";
 import { RollButton } from "../Roll.tsx";
@@ -75,10 +75,10 @@ const Scene = () => (
       />
       <span className={styles.fog} />
     </div>
-    <div className={styles.pair}>
+    <Group>
       <Button look="primary">Open the mill</Button>
       <Button>Other scenes</Button>
-    </div>
+    </Group>
   </Section>
 );
 
@@ -108,16 +108,16 @@ export default {
               <Section title="Party">
                 <List label="Party">
                   <Row title="Rowan" detail="Mika" before={<Portrait name="Rowan" size="s" />} open={link}>
-                    <div className={styles.dense}>
+                    <Group>
                       <Health current={12} max={18} />
                       <Health name="Grit" current={3} max={5} />
-                    </div>
+                    </Group>
                   </Row>
                   <Row title="Ash" detail="Noor" before={<Portrait name="Ash" size="s" />} open={link}>
-                    <div className={styles.dense}>
+                    <Group>
                       <Health current={4} max={15} />
                       <Health name="Grit" current={0} max={5} />
-                    </div>
+                    </Group>
                   </Row>
                 </List>
               </Section>
@@ -129,13 +129,13 @@ export default {
                     before={<Portrait name="Marsh hound" size="s" />}
                     open={link}
                   >
-                    <div className={styles.dense}>
+                    <Group>
                       <Health current={7} max={9} />
-                    </div>
-                    <div className={styles.pair}>
+                    </Group>
+                    <Group>
                       <RollButton name="Strike" onRoll={nothing} onOptions={nothing} />
                       <RollButton name="Bite damage" onRoll={nothing} />
-                    </div>
+                    </Group>
                   </Row>
                 </List>
               </Section>

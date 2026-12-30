@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Button, IconButton } from "../Button.tsx";
 import { CheckField, NumberField, SelectField, TextField } from "../Field.tsx";
-import { PageHead, Stack } from "../Frame.tsx";
+import { Group, PageHead, Stack } from "../Frame.tsx";
 import { List, Row, Stat, Stats } from "../List.tsx";
 import { Resource } from "../Resource.tsx";
 import { RollButton } from "../Roll.tsx";
@@ -95,11 +95,11 @@ const Editor = () => (
       <option>Resource</option>
       <option>Calculated</option>
     </SelectField>
-    <div className={styles.pair}>
+    <Group>
       <NumberField label="Lowest" defaultValue="0" />
       <NumberField label="Highest" defaultValue="6" />
       <NumberField label="Starts at" defaultValue="1" />
-    </div>
+    </Group>
     <CheckField label="Players can change it" defaultChecked />
   </Section>
 );
@@ -188,11 +188,11 @@ export default {
               <Row title="Success" detail="15 or more" open={link} />
               <Row title="Failure" detail="Everything else" open={link} />
             </List>
-            <div className={styles.pair}>
+            <Group>
               <Button icon={Plus}>Outcome</Button>
               <Button>Choices before the roll</Button>
               <Button>Write the formula</Button>
-            </div>
+            </Group>
           </Section>
           <section className={styles.preview} aria-label="Preview">
             <Preview />

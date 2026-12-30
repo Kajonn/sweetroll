@@ -107,3 +107,10 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
 }
+
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+}

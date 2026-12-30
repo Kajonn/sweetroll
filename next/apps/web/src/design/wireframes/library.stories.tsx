@@ -38,8 +38,8 @@ export default {
             />
           </List>
         </Section>
-        <Section title="On your own">
-          <List label="On your own">
+        <Section title="Not in a campaign">
+          <List label="Not in a campaign">
             <Row
               title="Brother Osric"
               detail="Ember Trail · last week"

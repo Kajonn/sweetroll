@@ -3,6 +3,9 @@ import type { Logger } from "pino";
 
 import { DEFAULT_POOL_SETTINGS, type DatabasePoolSettings } from "./config.ts";
 
+/** What a single query needs: the pool, or a client inside a transaction. */
+export type Queryable = Pick<pg.PoolClient, "query">;
+
 /** node-postgres options for the request pool. */
 export function poolConfig(databaseUrl: string, settings: DatabasePoolSettings): pg.PoolConfig {
   return {

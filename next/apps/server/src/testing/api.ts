@@ -41,6 +41,7 @@ export async function buildTestApi(
       auth,
       kernel: { pool },
       pool,
+      checkResponses: true,
       ...(options.rateLimits && { rateLimits: options.rateLimits }),
     }),
   });

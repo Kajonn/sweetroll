@@ -1,4 +1,5 @@
-import { Ajv } from "ajv";
+import type { TSchema } from "@sinclair/typebox";
+import { Ajv, type ValidateFunction } from "ajv";
 import type { FormatsPlugin } from "ajv-formats";
 import * as formats from "ajv-formats";
 import type { FastifySchemaCompiler } from "fastify";
@@ -22,3 +23,12 @@ const coercing = compiler({ coerceTypes: "array", useDefaults: true });
 
 export const validatorCompiler: FastifySchemaCompiler<object> = ({ schema, httpPart }) =>
   (httpPart === "body" ? exact : coercing).compile(schema);
+
+/** Says what in an answer does not match its schema, or `undefined`. Compiles on first use. */
+export function responseChecker(schema: TSchema): (value: unknown) => string | undefined {
+  let validate: ValidateFunction | undefined;
+  return (value) => {
+    validate ??= exact.compile(schema);
+    return validate(value) ? undefined : exact.errorsText(validate.errors);
+  };
+}

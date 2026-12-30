@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { createTestDatabase, hasTestDatabase, insertUser, type TestDatabase } from "../testing/database.ts";
-import { type Feature, type Kernel, runCommand } from "./command.ts";
+import { type Feature, findReplay, type Kernel, runCommand } from "./command.ts";
 import { type Principal, sessionPrincipal, tokenPrincipal } from "./principal.ts";
 import { pruneReceipts, RECEIPT_TTL_MS } from "./receipts.ts";
 import { CHANGE_CHANNEL } from "./records.ts";
@@ -57,7 +57,7 @@ function renameNote(options: { activityKind?: string } = {}): Feature<Rename, No
 
 describe.skipIf(!hasTestDatabase)("runCommand", () => {
   let db: TestDatabase;
-  let kernel: Kernel;
+  let kernel: Kernel & { pool: pg.Pool };
 
   beforeAll(async () => {
     db = await createTestDatabase();
@@ -230,7 +230,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
       ok: false,
       code: "conflict",
       message: expect.any(String),
-      details: { currentRevision: 2 },
+      details: { latestRevision: 2 },
     });
     expect(await note(id)).toEqual({ body: "second", revision: 2 });
   });
@@ -278,7 +278,11 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
       meta(),
     );
 
-    expect(outcome).toMatchObject({ ok: false, code: "forbidden", details: { scope: "characters:write" } });
+    expect(outcome).toMatchObject({
+      ok: false,
+      code: "insufficient_scope",
+      details: { scope: "characters:write" },
+    });
   });
 
   it("rejects malformed idempotency keys and revisions for features without one", async () => {
@@ -288,7 +292,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
     delete noRevision.revision;
 
     const blank = await runCommand(kernel, renameNote(), owner, { noteId: id, body: "x" }, meta(""));
-    const spaced = await runCommand(kernel, renameNote(), owner, { noteId: id, body: "x" }, meta("a b"));
+    const whitespace = await runCommand(kernel, renameNote(), owner, { noteId: id, body: "x" }, meta(" \n"));
     const unexpected = await runCommand(
       kernel,
       noRevision,
@@ -298,7 +302,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
     );
 
     expect(blank).toMatchObject({ ok: false, code: "bad_request" });
-    expect(spaced).toMatchObject({ ok: false, code: "bad_request" });
+    expect(whitespace).toMatchObject({ ok: false, code: "bad_request" });
     expect(unexpected).toMatchObject({ ok: false, code: "bad_request" });
   });
 
@@ -328,6 +332,69 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
     expect(await countRows("audit_log", "scope_id", id)).toBe(0);
     expect(await countRows("activity", "character_id", id)).toBe(0);
     expect(await countRows("command_receipts", "idempotency_key", key)).toBe(0);
+  });
+
+  it("rolls back and reports a rejection that only saving could find", async () => {
+    const owner = await signedIn();
+    const id = await newNote(owner);
+    const full: Feature<Rename, Note, Note, Renamed> = {
+      ...renameNote(),
+      async save(tx, current, next) {
+        await renameNote().save(tx, current, next);
+        return { ok: false, code: "conflict", message: "Storage is full.", details: { limit: 1 } };
+      },
+    };
+
+    const outcome = await runCommand(kernel, full, owner, { noteId: id, body: "second" }, meta());
+
+    expect(outcome).toEqual({
+      ok: false,
+      code: "conflict",
+      message: "Storage is full.",
+      details: { limit: 1 },
+    });
+    expect(await note(id)).toEqual({ body: "first", revision: 1 });
+    expect(await countRows("audit_log", "scope_id", id)).toBe(0);
+  });
+
+  it("needs a key, unless the feature says that one is optional", async () => {
+    const owner = await signedIn();
+    const id = await newNote(owner);
+    const command = { noteId: id, body: "second" };
+    const optional = { ...renameNote(), idempotency: "optional" as const };
+    const withoutKey = { requestId: "req-test", expectedRevision: 1 };
+
+    const refused = await runCommand(kernel, renameNote(), owner, command, withoutKey);
+    expect(refused).toMatchObject({ ok: false, code: "bad_request" });
+
+    const saved = await runCommand(kernel, optional, owner, command, withoutKey);
+    expect(saved).toMatchObject({ ok: true, replayed: false });
+    expect(await countRows("command_receipts", "user_id", owner.userId)).toBe(0);
+    expect(await countRows("audit_log", "scope_id", id)).toBe(1);
+    // A blind retry is stopped by the revision it names.
+    const again = await runCommand(kernel, optional, owner, command, withoutKey);
+    expect(again).toMatchObject({ ok: false, code: "conflict", details: { latestRevision: 2 } });
+
+    const keyed = await runCommand(kernel, optional, owner, command, meta("save 1", 2));
+    const replayed = await runCommand(kernel, optional, owner, command, meta("save 1", 2));
+    expect([keyed, replayed]).toMatchObject([{ replayed: false }, { replayed: true }]);
+  });
+
+  it("finds the stored answer of a command before its costly preparation", async () => {
+    const owner = await signedIn();
+    const id = await newNote(owner);
+    // The body stands for something prepared from the note, which may change between attempts.
+    const prepared = { ...renameNote(), receiptInput: ({ noteId }: Rename) => ({ noteId }) };
+    const attempt = meta("prepare", 1);
+    const first = { noteId: id, body: "second" };
+
+    expect(await findReplay(kernel, prepared, owner, first, attempt)).toBeUndefined();
+    const done = await runCommand(kernel, prepared, owner, first, attempt);
+    const later = { noteId: id, body: "prepared again" };
+    expect(await findReplay(kernel, prepared, owner, later, attempt)).toEqual({ ...done, replayed: true });
+    expect(
+      await findReplay(kernel, prepared, owner, { ...later, noteId: owner.userId }, attempt),
+    ).toMatchObject({ ok: false, code: "idempotency_mismatch" });
   });
 
   it("runs a concurrent retry with the same key once and replays it for the other caller", async () => {

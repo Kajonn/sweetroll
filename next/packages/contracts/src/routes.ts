@@ -1,0 +1,28 @@
+import { Type } from "@sinclair/typebox";
+
+import { extensionRoutes } from "./extensions.ts";
+import { identityRoutes } from "./identity.ts";
+import { type RouteContract, route } from "./route.ts";
+import { systemRoutes } from "./systems.ts";
+
+/** Commands other than uploads and documents are small. */
+export const DEFAULT_BODY_LIMIT = 128 * 1024;
+
+export const contractRoutes = {
+  readContract: route({
+    id: "getOpenApiDocument",
+    method: "GET",
+    path: "/openapi.json",
+    description: "This document.",
+    access: "anyone",
+    success: { status: 200, schema: Type.Object({}, { additionalProperties: true }) },
+  }),
+} as const;
+
+/** Every route under `/api/v1`. */
+export const apiRoutes: readonly RouteContract[] = [
+  ...Object.values(contractRoutes),
+  ...Object.values(identityRoutes),
+  ...Object.values(systemRoutes),
+  ...Object.values(extensionRoutes),
+];

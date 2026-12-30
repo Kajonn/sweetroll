@@ -1,0 +1,18 @@
+{
+  "name": "@sweetroll/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./openapi": "./src/openapi.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "openapi": "node src/write-openapi.ts"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "0.34.52",
+    "@sweetroll/rules": "*"
+  }
+}

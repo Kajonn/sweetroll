@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { canonicalize } from "json-canonicalize";
 import type { Pool, PoolClient } from "pg";
+import type { Queryable } from "../platform/database.ts";
 
 /** How long a successful command can be replayed by retrying with its key. */
 export const RECEIPT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-const KEY_PATTERN = /^[\x21-\x7e]{1,200}$/;
+/** Any text with a visible character that PostgreSQL can store. */
+const KEY_PATTERN = /^(?=.*\S)[^\0]{1,200}$/s;
 
 export function isValidIdempotencyKey(key: string): boolean {
   return KEY_PATTERN.test(key);
@@ -31,7 +33,7 @@ export async function lockReceiptKey(tx: PoolClient, key: ReceiptKey): Promise<v
   ]);
 }
 
-export async function findReceipt(tx: PoolClient, key: ReceiptKey): Promise<StoredReceipt | undefined> {
+export async function findReceipt(tx: Queryable, key: ReceiptKey): Promise<StoredReceipt | undefined> {
   const { rows } = await tx.query<{ input_hash: string; result: unknown }>(
     "SELECT input_hash, result FROM command_receipts WHERE user_id = $1 AND idempotency_key = $2",
     [key.userId, key.idempotencyKey],

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@sinclair/typebox": "0.34.52",
+    "@sweetroll/contracts": "*",
     "@sweetroll/rules": "*",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",

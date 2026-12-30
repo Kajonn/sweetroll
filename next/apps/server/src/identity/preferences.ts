@@ -1,27 +1,15 @@
-import { type Static, Type } from "@sinclair/typebox";
+import {
+  type Preferences,
+  type PreferencesPatch,
+  Preferences as PreferencesSchema,
+} from "@sweetroll/contracts";
 import { Value } from "@sinclair/typebox/value";
 
 // Account preferences live in one JSONB column on the user. Reads fill in
 // defaults and drop values that no longer validate, so adding a preference
 // needs no schema change and an old stored value never breaks the session.
 
-export const ThemeSchema = Type.Union([Type.Literal("light"), Type.Literal("dark"), Type.Literal("system")]);
-
-export const PreferencesSchema = Type.Object(
-  {
-    /** `null` follows the active system's theme. */
-    theme: Type.Union([ThemeSchema, Type.Null()]),
-    show3dDice: Type.Boolean(),
-    diceColor: Type.String({ pattern: "^#[0-9A-Fa-f]{6}$" }),
-  },
-  { additionalProperties: false },
-);
-
-export type Preferences = Static<typeof PreferencesSchema>;
-
-export const PreferencesPatchSchema = Type.Partial(PreferencesSchema, { additionalProperties: false });
-
-export type PreferencesPatch = Static<typeof PreferencesPatchSchema>;
+export type { Preferences, PreferencesPatch };
 
 export const DEFAULT_PREFERENCES: Preferences = Object.freeze({
   theme: null,

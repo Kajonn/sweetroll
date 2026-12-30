@@ -8,6 +8,7 @@ Tasks and progress are in the [P0–P1 implementation plan](../docs/superpowers/
 | Path | What |
 | --- | --- |
 | `packages/rules` | The rules engine: package schema, rules language, dice and character resolution. Pure; no I/O. |
+| `packages/contracts` | The API's routes: who may call each one and the schemas of what it takes and answers. The server validates with them; `openapi.json` is generated from them. |
 | `apps/server` | The HTTP server: platform, command kernel, identity and request budgets. |
 | `tools/` | Repository checks, such as line budgets; the browser baseline script (`tools/baseline/`); the parity inventory generator (`tools/parity/`); the spec ledger and link check (`tools/spec/`). |
 | `spec/` | The rewrite's present-tense specification, its decision log (`spec/decisions/`) and the generated parity inventory. Start at `spec/README.md`. |
@@ -43,6 +44,22 @@ node src/main.ts       # NODE_ENV defaults to development, which serves /api/dev
 
 The scenario suite in `tests/integration/scenarios` runs against it over HTTP
 with `SWEETROLL_SCENARIO_TARGET=next`; see that folder's README.
+
+## Change the API
+
+A route is a contract in `packages/contracts/src/` and a handler in the server.
+`mount(contract, handler)` checks the scope, the body limit, the request budget
+and the input before the handler runs; a route without a contract stops the
+server from starting. In tests and development every answer is checked against
+its contract too.
+
+```sh
+npm run openapi      # after changing a contract: rewrites packages/contracts/openapi.json
+```
+
+`tools/parity/contract.ts` compares the contracts with the current app's
+published API. A difference fails `npm test` unless its list of intended
+differences names the decision behind it.
 
 ## Extend the rules
 

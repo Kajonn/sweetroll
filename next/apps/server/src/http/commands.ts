@@ -5,23 +5,24 @@ import { HttpError } from "./errors.ts";
 // Commands carry their idempotency key, and where the aggregate has one the
 // expected revision, in the JSON body next to the command's own fields.
 
-export type CommandEnvelope = { idempotencyKey: string; expectedRevision?: number };
+export type CommandEnvelope = { idempotencyKey?: string; expectedRevision?: number };
 
 export function splitCommand<T extends CommandEnvelope>(
   body: T,
   requestId: string,
 ): { meta: CommandMeta; input: Omit<T, keyof CommandEnvelope> } {
   const { idempotencyKey, expectedRevision, ...input } = body;
-  const meta: CommandMeta =
-    expectedRevision === undefined
-      ? { idempotencyKey, requestId }
-      : { idempotencyKey, expectedRevision, requestId };
+  const meta: CommandMeta = {
+    requestId,
+    ...(idempotencyKey !== undefined && { idempotencyKey }),
+    ...(expectedRevision !== undefined && { expectedRevision }),
+  };
   return { meta, input };
 }
 
-/** Sends a successful result with `status`, or throws the failure as an HTTP error. */
-export function sendCommandResult<R>(reply: FastifyReply, outcome: CommandResult<R>, status = 200) {
+/** The result of a command that succeeded, or its failure thrown as an HTTP error. */
+export function commandResult<R>(reply: FastifyReply, outcome: CommandResult<R>): R {
   if (!outcome.ok) throw new HttpError(outcome.code, outcome.message, outcome.details);
   if (outcome.replayed) reply.header("idempotent-replay", "true");
-  return reply.code(status).send(outcome.result);
+  return outcome.result;
 }

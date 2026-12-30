@@ -1,16 +1,9 @@
+import { SCOPES, type Scope } from "@sweetroll/contracts";
+
 // The one caller type. A browser session and a personal access token resolve
 // to the same principal; only the scopes differ.
 
-export const SCOPES = [
-  "characters:read",
-  "characters:write",
-  "systems:read",
-  "systems:write",
-  "campaigns:read",
-  "campaigns:write",
-] as const;
-
-export type Scope = (typeof SCOPES)[number];
+export { SCOPES, type Scope };
 
 export type Principal = {
   readonly userId: string;

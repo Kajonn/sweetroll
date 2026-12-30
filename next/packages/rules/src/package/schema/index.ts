@@ -30,3 +30,4 @@ export * from "./package.ts";
 
 export * from "./push-policy.ts";
 export * from "./extension.ts";
+export * from "./image.ts";

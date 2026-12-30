@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/node_modules", "!**/dist", "!**/coverage", "!**/*.generated.*", "!**/*.md"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/coverage",
+      "!**/*.generated.*",
+      "!packages/contracts/openapi.json",
+      "!**/*.md"
+    ]
   },
   "formatter": {
     "enabled": true,

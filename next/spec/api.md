@@ -50,6 +50,10 @@ where useful, field paths.
 | `internal` | 500 | An unexpected failure; details are only in the logs |
 | `temporarily_unavailable` | 503 | The database is unreachable or a budget check failed; `Retry-After` is set |
 
+A `conflict` for a stale revision has `details.latestRevision`. An
+`unprocessable` package has `details.diagnostics`, each with a code, a message, a
+JSON Pointer into the document and a severity.
+
 The current app names some of these differently (`stale_revision`,
 `unauthorized`); the rewrite uses the names above.
 
@@ -172,7 +176,7 @@ authorization check. Cached packages are shared and frozen.
 
 ## 8. Storage
 
-- One PostgreSQL database. `apps/server/schema.sql` is the authoritative list of
+- One PostgreSQL database. `apps/server/schema/schema.sql` is the authoritative list of
   tables. Relational columns hold identifiers, ownership, membership, lifecycle,
   authorization selectors, versions, timestamps and queried metadata.
 - JSONB holds what the rules define: the system package, the character state and

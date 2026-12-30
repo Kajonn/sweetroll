@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import type { Queryable } from "../platform/database.ts";
 import { type TransactionPool, withTransaction } from "../platform/transactions.ts";
 import { type Access, allows, type Principal } from "./principal.ts";
 import {
@@ -18,7 +19,7 @@ import { type ActivityEntry, type AuditEntry, appendActivity, appendAudit, notif
 
 export type CommandMeta = {
   /** Chosen by the client; a retry with the same key and input replays the result. */
-  readonly idempotencyKey: string;
+  readonly idempotencyKey?: string;
   /** The revision the client last read; a different current revision is a conflict. */
   readonly expectedRevision?: number;
   readonly requestId: string;
@@ -27,10 +28,17 @@ export type CommandMeta = {
 export type DecideContext = { readonly principal: Principal; readonly now: Date };
 
 /** Codes a feature may reject a command with. */
-export type RejectionCode = "bad_request" | "conflict" | "unprocessable" | "forbidden";
+export type RejectionCode = "bad_request" | "conflict" | "unprocessable" | "forbidden" | "too_large";
+
+export type Rejection = {
+  readonly ok: false;
+  readonly code: RejectionCode;
+  readonly message: string;
+  readonly details?: unknown;
+};
 
 export type Decision<Change, Result> =
-  | { readonly ok: false; readonly code: RejectionCode; readonly message: string; readonly details?: unknown }
+  | Rejection
   | {
       readonly ok: true;
       readonly change: Change;
@@ -46,6 +54,16 @@ export type Feature<Command, Aggregate, Change, Result> = {
   /** Stable name, stored with the receipt and part of the input hash. */
   readonly kind: string;
   readonly scope: Access;
+  /**
+   * `optional` for a command that a retry can safely repeat: without a key it
+   * runs again and keeps no receipt. Every other command requires a key.
+   */
+  readonly idempotency?: "optional";
+  /**
+   * What a retry must send again, when the command also carries something
+   * prepared for it, such as a compiled package. The whole command by default.
+   */
+  receiptInput?(command: Command): unknown;
   /** Reads the aggregate with `SELECT ... FOR UPDATE`; `undefined` when it does not exist. */
   load(tx: PoolClient, command: Command, principal: Principal): Promise<Aggregate | undefined>;
   /** False hides the aggregate: the caller gets `not_found`, as if it did not exist. */
@@ -54,10 +72,14 @@ export type Feature<Command, Aggregate, Change, Result> = {
   revision?(aggregate: Aggregate): number;
   /** Pure: no I/O, no clock, no randomness beyond what the context and command carry. */
   decide(aggregate: Aggregate, command: Command, context: DecideContext): Decision<Change, Result>;
-  save(tx: PoolClient, aggregate: Aggregate, change: Change): Promise<void>;
+  /**
+   * Writes the change. A rule that only the database can check, such as a
+   * quota, may still reject the command here; everything is rolled back.
+   */
+  save(tx: PoolClient, aggregate: Aggregate, change: Change): Promise<Rejection | undefined | void>;
 };
 
-export type CommandFailureCode = RejectionCode | "not_found" | "idempotency_mismatch";
+export type CommandFailureCode = RejectionCode | "not_found" | "idempotency_mismatch" | "insufficient_scope";
 
 export type CommandResult<Result> =
   | { readonly ok: true; readonly result: Result; readonly replayed: boolean }
@@ -70,8 +92,83 @@ export type CommandResult<Result> =
 
 export type Kernel = { readonly pool: TransactionPool; readonly now?: () => Date };
 
-function failure(code: CommandFailureCode, message: string, details?: unknown): CommandResult<never> {
+export type CommandFailure = CommandResult<never> & { readonly ok: false };
+
+function failure(code: CommandFailureCode, message: string, details?: unknown): CommandFailure {
   return details === undefined ? { ok: false, code, message } : { ok: false, code, message, details };
+}
+
+/** The refusal of a command that names a revision someone else has moved. */
+export const staleRevision = (latestRevision: number | null): CommandFailure =>
+  failure("conflict", "Someone else changed this first. Reload and try again.", { latestRevision });
+
+/** Carries a rejection out of the transaction, so that it rolls back. */
+class Rejected extends Error {
+  readonly failure: CommandFailure;
+  constructor(rejection: Rejection) {
+    super(rejection.message);
+    this.failure = failure(rejection.code, rejection.message, rejection.details);
+  }
+}
+
+type Receipt = { readonly key: ReceiptKey; readonly hash: string };
+
+/** Checks what every command needs before the database is asked: the scope and the key. */
+function admit<Command, Aggregate, Change, Result>(
+  feature: Feature<Command, Aggregate, Change, Result>,
+  principal: Principal,
+  command: Command,
+  meta: CommandMeta,
+): { ok: true; receipt: Receipt | undefined } | CommandFailure {
+  if (!allows(principal, feature.scope)) {
+    if (feature.scope === "session") {
+      return failure("forbidden", "This change needs a browser session, not an API token.");
+    }
+    return failure("insufficient_scope", `This token lacks the ${feature.scope} scope.`, {
+      scope: feature.scope,
+    });
+  }
+  const { idempotencyKey } = meta;
+  if (idempotencyKey === undefined && feature.idempotency === "optional")
+    return { ok: true, receipt: undefined };
+  if (idempotencyKey === undefined || !isValidIdempotencyKey(idempotencyKey)) {
+    return failure("bad_request", "The idempotency key must be 1 to 200 characters and not blank.");
+  }
+  const input = feature.receiptInput?.(command) ?? command;
+  return {
+    ok: true,
+    receipt: {
+      key: { userId: principal.userId, idempotencyKey },
+      hash: inputHash(feature.kind, { command: input, expectedRevision: meta.expectedRevision ?? null }),
+    },
+  };
+}
+
+async function replay(tx: Queryable, receipt: Receipt): Promise<CommandResult<unknown> | undefined> {
+  const stored = await findReceipt(tx, receipt.key);
+  if (stored === undefined) return undefined;
+  if (stored.inputHash !== receipt.hash) {
+    return failure("idempotency_mismatch", "This idempotency key was already used with different input.");
+  }
+  return { ok: true, result: stored.result, replayed: true };
+}
+
+/**
+ * The answer that `runCommand` would replay, if the command already ran. For
+ * commands that prepare something costly first: a retry then costs nothing
+ * and still succeeds after what it prepared from has changed.
+ */
+export async function findReplay<Command, Aggregate, Change, Result>(
+  kernel: { readonly pool: Queryable },
+  feature: Feature<Command, Aggregate, Change, Result>,
+  principal: Principal,
+  command: Command,
+  meta: CommandMeta,
+): Promise<CommandResult<Result> | undefined> {
+  const admitted = admit(feature, principal, command, meta);
+  if (!admitted.ok) return admitted;
+  if (admitted.receipt === undefined) return undefined;
+  return (await replay(kernel.pool, admitted.receipt)) as CommandResult<Result> | undefined;
 }
 
 /**
@@ -86,27 +183,15 @@ export async function runCommand<Command, Aggregate, Change, Result>(
   command: Command,
   meta: CommandMeta,
 ): Promise<CommandResult<Result>> {
-  if (!allows(principal, feature.scope)) {
-    const message =
-      feature.scope === "session"
-        ? "This change needs a browser session, not an API token."
-        : `This token lacks the ${feature.scope} scope.`;
-    return failure("forbidden", message, { scope: feature.scope });
-  }
-  if (!isValidIdempotencyKey(meta.idempotencyKey)) {
-    return failure("bad_request", "The idempotency key must be 1 to 200 printable ASCII characters.");
-  }
-  const key: ReceiptKey = { userId: principal.userId, idempotencyKey: meta.idempotencyKey };
-  const hash = inputHash(feature.kind, { command, expectedRevision: meta.expectedRevision ?? null });
+  const admitted = admit(feature, principal, command, meta);
+  if (!admitted.ok) return admitted;
+  const { receipt } = admitted;
 
   return withTransaction(kernel.pool, async (tx) => {
-    await lockReceiptKey(tx, key);
-    const receipt = await findReceipt(tx, key);
-    if (receipt) {
-      if (receipt.inputHash !== hash) {
-        return failure("idempotency_mismatch", "This idempotency key was already used with different input.");
-      }
-      return { ok: true, result: receipt.result as Result, replayed: true };
+    if (receipt !== undefined) {
+      await lockReceiptKey(tx, receipt.key);
+      const replayed = await replay(tx, receipt);
+      if (replayed !== undefined) return replayed as CommandResult<Result>;
     }
 
     const aggregate = await feature.load(tx, command, principal);
@@ -116,11 +201,7 @@ export async function runCommand<Command, Aggregate, Change, Result>(
     if (meta.expectedRevision !== undefined) {
       if (!feature.revision) return failure("bad_request", "This command does not take a revision.");
       const current = feature.revision(aggregate);
-      if (current !== meta.expectedRevision) {
-        return failure("conflict", "Someone else changed this first. Reload and try again.", {
-          currentRevision: current,
-        });
-      }
+      if (current !== meta.expectedRevision) return staleRevision(current);
     }
 
     const now = kernel.now?.() ?? new Date();
@@ -129,16 +210,22 @@ export async function runCommand<Command, Aggregate, Change, Result>(
 
     // Serialize once: the receipt stores exactly what the first caller gets.
     const resultJson = JSON.stringify(decision.result) ?? "null";
-    await feature.save(tx, aggregate, decision.change);
+    const rejected = await feature.save(tx, aggregate, decision.change);
+    if (rejected !== undefined) throw new Rejected(rejected);
     await appendAudit(tx, principal, meta.requestId, decision.audit ?? []);
     await appendActivity(tx, principal, meta.requestId, decision.activity ?? []);
-    await storeReceipt(tx, key, {
-      kind: feature.kind,
-      inputHash: hash,
-      resultJson,
-      expiresAt: new Date(now.getTime() + RECEIPT_TTL_MS),
-    });
+    if (receipt !== undefined) {
+      await storeReceipt(tx, receipt.key, {
+        kind: feature.kind,
+        inputHash: receipt.hash,
+        resultJson,
+        expiresAt: new Date(now.getTime() + RECEIPT_TTL_MS),
+      });
+    }
     await notifyTopics(tx, decision.topics ?? []);
-    return { ok: true, result: JSON.parse(resultJson) as Result, replayed: false };
+    return { ok: true as const, result: JSON.parse(resultJson) as Result, replayed: false };
+  }).catch((error: unknown) => {
+    if (error instanceof Rejected) return error.failure;
+    throw error;
   });
 }

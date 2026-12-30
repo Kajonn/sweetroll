@@ -20,7 +20,13 @@ const app = await buildApp({
   logger,
   database: pool,
   metricsToken: config.metricsToken,
-  registerApi: registerApi({ identity, auth: config.auth, kernel: { pool }, pool }),
+  registerApi: registerApi({
+    identity,
+    auth: config.auth,
+    kernel: { pool },
+    pool,
+    checkResponses: config.nodeEnv !== "production",
+  }),
 });
 logger.info({ authMode: config.auth.mode }, "sign-in mode");
 

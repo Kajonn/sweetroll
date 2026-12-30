@@ -17,7 +17,8 @@
     "lint": "biome lint .",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "budgets": "node tools/check-budgets.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "openapi": "npm run openapi -w @sweetroll/contracts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

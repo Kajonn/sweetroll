@@ -37,11 +37,13 @@ export function Row({
   const text = (
     <>
       {before}
-      <span className={styles.text}>
-        <span className={styles.title}>{title}</span>
-        {detail && <span className={styles.detail}>{detail}</span>}
+      <span className={styles.body}>
+        <span className={styles.text}>
+          <span className={styles.title}>{title}</span>
+          {detail && <span className={styles.detail}>{detail}</span>}
+        </span>
+        {mark}
       </span>
-      {mark}
       {open && !after && <ChevronRight size={18} aria-hidden className={styles.chevron} />}
     </>
   );

@@ -40,11 +40,12 @@ for (const width of WIDTHS) {
   }
 }
 
-// Other fonts are wider, and some people set their own spacing (WCAG 1.4.12).
+// The interface uses the font of the device, and some are wider than others.
+// Some people also set their own spacing (WCAG 1.4.12).
 test("every story is drawn well with more space between letters, words and lines", ({ page }) =>
   check(page, "light", 360, () =>
     page.addStyleTag({
       content:
-        "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important; }",
+        "* { font-family: 'DejaVu Sans', sans-serif !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important; }",
     }),
   ));

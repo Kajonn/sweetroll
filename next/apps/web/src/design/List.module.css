@@ -1,5 +1,6 @@
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .row + .row {
@@ -41,9 +42,19 @@
   box-shadow: 0 0 0 var(--space-2) var(--hover);
 }
 
+/* The mark goes below the text when both do not fit next to each other. */
+.body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-inline-size: 0;
+}
+
 .text {
   display: grid;
-  flex: 1;
+  flex: 1 1 min-content;
   min-inline-size: 0;
 }
 

@@ -22,7 +22,11 @@ export type CreationVersion = {
 export async function listCreationVersions(
   tx: Queryable,
   principal: Principal,
-  filter: { readonly q?: string | undefined; readonly systemId?: string | undefined },
+  filter: {
+    readonly q?: string | undefined;
+    readonly systemId?: string | undefined;
+    readonly latest?: boolean | undefined;
+  },
   { limit, after }: After,
 ) {
   type Row = { id: string; system_id: string; name: string; semantic_version: string; created_at: Date };
@@ -35,6 +39,9 @@ export async function listCreationVersions(
        AND ($3::text IS NULL OR strpos(lower(s.name), lower($3)) > 0)
        AND ($4::text IS NULL OR s.name > $4
             OR (s.name = $4 AND (v.created_at, v.id) < ($5::timestamptz, $6::uuid)))
+       AND ($8::boolean IS NOT TRUE OR NOT EXISTS (
+            SELECT FROM system_versions n WHERE n.system_id = s.id AND n.lifecycle = 'published'
+              AND (n.created_at, n.id) > (v.created_at, v.id)))
      ORDER BY s.name, v.created_at DESC, v.id DESC LIMIT $7`,
     [
       principal.userId,
@@ -44,6 +51,7 @@ export async function listCreationVersions(
       after?.[1] ?? null,
       after?.[2] ?? null,
       limit + 1,
+      filter.latest ?? false,
     ],
   );
   return pageOf(
@@ -59,6 +67,8 @@ export async function listCreationVersions(
     (row) => [row.name, row.created_at.toISOString(), row.id],
   );
 }
+
+type Described = Omit<CreationOptions, "extensions" | "systemId" | "systemName" | "semanticVersion">;
 
 export async function readCreationOptions(
   services: CharacterServices,
@@ -84,7 +94,10 @@ export async function readCreationOptions(
     ok: true,
     replayed: false,
     result: {
-      ...(described.value as Omit<CreationOptions, "extensions">),
+      ...(described.value as Described),
+      systemId: found.system.systemId,
+      systemName: found.system.name,
+      semanticVersion: found.version.semanticVersion,
       extensions: offered
         .filter((_choice, index) => fits[index])
         .map(({ extension, version }) => ({

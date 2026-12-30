@@ -32,7 +32,12 @@ it("keeps the changes of two tabs that write at the same time", async () => {
   ]);
   const { queue: kept } = await one.update("c1");
   expect(kept.map(({ id }) => id).sort()).toEqual(["a", "b", "c"]);
-  expect(await two.unsent()).toBe(4);
+  expect(await two.unsent()).toEqual(
+    new Map([
+      ["c1", 3],
+      ["c2", 1],
+    ]),
+  );
 });
 
 it("writes nothing when nothing changed, and tells the other tabs of the rest", async () => {
@@ -53,8 +58,8 @@ it("deletes everything of an account, also while another tab has it open", async
   await other.update("c1", queue("b"));
   await deleteStore("ada");
   await expect(tab.update("c1")).rejects.toThrow();
-  expect(await (await open()).unsent()).toBe(0);
-  expect(await other.unsent()).toBe(1);
+  expect((await (await open()).unsent()).size).toBe(0);
+  expect((await other.unsent()).size).toBe(1);
 });
 
 it("opens a list with what was kept, and asks the server", async () => {

@@ -6,7 +6,8 @@ const Later = page(() => import("./Later.tsx"));
 /** The screens by their address. Each loads when it is first opened. */
 export const SCREENS: readonly { path: string; page: Page }[] = [
   { path: "/account", page: page(() => import("../account/Account.tsx")) },
-  { path: "/characters", page: Later },
+  { path: "/characters", page: page(() => import("../characters/Library.tsx")) },
+  { path: "/characters/new", page: page(() => import("../characters/Create.tsx")) },
   { path: "/characters/:characterId", page: page(() => import("../characters/Character.tsx")) },
   { path: "/campaigns", page: Later },
   { path: "/systems", page: Later },

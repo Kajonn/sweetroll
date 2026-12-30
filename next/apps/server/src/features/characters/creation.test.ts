@@ -1,4 +1,5 @@
 import type {
+  CharacterLibrary,
   CharacterPage,
   CharacterPlay,
   CharacterSheet,
@@ -73,6 +74,15 @@ describe.skipIf(!hasTestDatabase)("creating and reading characters", () => {
     // The search text is no pattern.
     expect((await list("q=0%25%20%C3%A4")).versions).toHaveLength(2);
     expect((await list("q=1%25")).versions).toEqual([]);
+    expect((await list(`systemId=${mine}&latest=true`)).versions.map((version) => version.versionId)).toEqual(
+      [newer],
+    );
+    const chosen = await ada.call("GET", `/characters/creation-options?systemVersionId=${old}`);
+    expect(chosen.body).toMatchObject({
+      systemId: mine,
+      systemName: "100% Äventyr",
+      semanticVersion: "1.0.0",
+    });
 
     const first = await list(`systemId=${mine}&limit=1`);
     expect(first.versions).toMatchObject([{ versionId: newer, systemName: "100% Äventyr" }]);
@@ -245,7 +255,7 @@ describe.skipIf(!hasTestDatabase)("creating and reading characters", () => {
     }
   });
 
-  it("lists the person's characters in pages, the last changed first", async () => {
+  it.each(["/characters", "/characters/library"])("lists characters in pages at %s", async (path) => {
     const { versionId } = await publishRules(db.pool, bob);
     const names = ["One", "Two", "Three"];
     for (const name of names) await createTestCharacter(ada, versionId, { name });
@@ -255,13 +265,39 @@ describe.skipIf(!hasTestDatabase)("creating and reading characters", () => {
     const seen: string[] = [];
     let cursor = "";
     for (let page = 0; page < 3; page++) {
-      const { body } = await ada.call<CharacterPage>("GET", `/characters?limit=1${cursor}`);
+      const { body } = await ada.call<CharacterPage>("GET", `${path}?limit=1${cursor}`);
       seen.push(...body.characters.map(({ name }) => name));
       cursor = `&cursor=${body.nextCursor}`;
     }
     expect(cursor).toBe("&cursor=null");
     expect(seen.sort()).toEqual([...names].sort());
-    expect((await bob.call<CharacterPage>("GET", "/characters")).body.characters).toEqual([]);
+    expect((await bob.call<CharacterPage>("GET", path)).body.characters).toEqual([]);
+  });
+
+  it("tells the archived characters of a person from the others", async () => {
+    const { versionId } = await publishRules(db.pool, bob);
+    const hero = await createTestCharacter(ada, versionId, { name: "Åsa" });
+    const find = async (query: string) =>
+      (await ada.call<CharacterLibrary>("GET", `/characters/library?${query}`)).body.characters;
+    expect(await find("lifecycle=active")).toEqual([
+      {
+        characterId: hero.characterId,
+        name: "Åsa",
+        systemName: "Test rules",
+        campaign: null,
+        portraitFileId: null,
+        revision: 1,
+        lifecycle: "active",
+        playable: true,
+        rights: { manage: true, own: true },
+        updatedAt: expect.any(String),
+      },
+    ]);
+    await createTestCharacter(ada, versionId, { name: "Bo" });
+    await hero.send("PATCH", "", { command: "archive" });
+    expect(await find("lifecycle=active")).toMatchObject([{ name: "Bo" }]);
+    expect(await find("lifecycle=archived")).toMatchObject([{ name: "Åsa", playable: false }]);
+    expect(await find("")).toHaveLength(2);
   });
 
   it("gives a client the whole sheet in one read", async () => {

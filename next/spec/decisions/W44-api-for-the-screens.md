@@ -17,6 +17,14 @@ adds them where the client already asks, so that no screen makes more requests:
 - `GET /characters/{id}/applicable-rolls`, also as part of `play`, leaves drawn
   cards out. The current app lists a draw with the number of cards as its total.
   Applying one by its ID still works, as there.
+- `GET /characters/library` lists the characters that a person plays, their own and
+  those they control in campaigns, with what a row shows: names, picture, whether
+  it can be played, and rights. `GET /characters` stays the list of one's own
+  characters outside campaigns.
+- `GET /characters/creation-versions?latest=true` lists each system once, and the
+  creation options name the system and the version that they are for.
+- The starter systems are called "d20" and so on, without "Template: " before it.
+  The approved word is starter system (W43), and people play on them directly.
 
 ## Why
 

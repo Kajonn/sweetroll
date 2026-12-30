@@ -13,6 +13,7 @@ import {
   entryTemplates,
   readDecks,
 } from "../features/characters/library.ts";
+import { listPlayedCharacters } from "../features/characters/played.ts";
 import { type FoundCharacter, listOwnCharacters } from "../features/characters/records.ts";
 import { campaignOffers } from "../features/campaigns/placing.ts";
 import type { CharacterServices } from "../features/characters/services.ts";
@@ -56,6 +57,11 @@ function registerReadRoutes(mount: Mount, services: CharacterServices): void {
 
   mount(characterRoutes.listCharacters, async ({ principal, query }) => {
     const { items, last } = await listOwnCharacters(pool, principal.userId, timePage(query));
+    return { characters: items, nextCursor: encodeCursor(last) };
+  });
+
+  mount(characterRoutes.readCharacterLibrary, async ({ principal, query }) => {
+    const { items, last } = await listPlayedCharacters(pool, principal, query, timePage(query));
     return { characters: items, nextCursor: encodeCursor(last) };
   });
 

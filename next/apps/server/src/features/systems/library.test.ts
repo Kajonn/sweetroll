@@ -198,11 +198,7 @@ describe.skipIf(!hasTestDatabase)("the library of systems", () => {
       (await bob.call<{ templates: { versionId: string; name: string }[] }>("GET", "/templates")).body
         .templates;
     const templates = await list();
-    expect(templates.map(({ name }) => name)).toEqual([
-      "Template: d20",
-      "Template: PbtA 2d6",
-      "Template: d6 success pool",
-    ]);
+    expect(templates.map(({ name }) => name)).toEqual(["d20", "PbtA 2d6", "d6 success pool"]);
     const [d20, pbta] = templates;
     await db.pool.query(
       "UPDATE systems SET name = 'Kept' WHERE id = (SELECT system_id FROM system_versions WHERE id = $1)",
@@ -213,11 +209,7 @@ describe.skipIf(!hasTestDatabase)("the library of systems", () => {
       [pbta?.versionId],
     );
     await seedStarterTemplates(db.pool);
-    expect((await list()).map(({ name }) => name)).toEqual([
-      "Kept",
-      "Template: PbtA 2d6",
-      "Template: d6 success pool",
-    ]);
+    expect((await list()).map(({ name }) => name)).toEqual(["Kept", "PbtA 2d6", "d6 success pool"]);
     // A template belongs to nobody, so nobody can change it.
     expect(
       (await ada.call("PATCH", `/system-versions/${d20?.versionId}`, { lifecycle: "deprecated" })).status,

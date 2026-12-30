@@ -20,11 +20,15 @@ export const createQueryClient = (): QueryClient =>
     defaultOptions: {
       queries: {
         staleTime: 30_000,
+        // Without a network a query shows what the device kept, or says at once that nothing came.
+        networkMode: "always",
+        refetchOnReconnect: true,
         // A refusal stays a refusal; a lost connection or a busy server is worth another try.
         retry: (failures, error) => error instanceof ApiError && error.passing && failures < RETRIES,
         retryDelay: (failures, error) =>
           Math.max(500 * 2 ** failures, (error instanceof ApiError && error.retryAfterMs) || 0),
       },
-      mutations: { retry: false },
+      // Nothing waits to be done later without the person knowing; that is what the outbox is for.
+      mutations: { retry: false, networkMode: "always" },
     },
   });

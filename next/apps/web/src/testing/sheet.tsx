@@ -1,11 +1,8 @@
 import type { CharacterPlay, Roll } from "@sweetroll/contracts";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
-import type { Call } from "../api/call.ts";
-import { CallProvider, createQueryClient } from "../api/client.ts";
+import type { ReactNode } from "react";
 import { type Sheet, SheetProvider } from "../characters/sheet/SheetContext.ts";
 import type { SlotElement } from "../sync/subject.ts";
-import { StoreProvider } from "../sync/SyncContext.ts";
+import { type Answers, Harness } from "./harness.tsx";
 
 // A character for stories and tests of single parts, with names and numbers
 // that are long where a system may make them long.
@@ -190,7 +187,7 @@ export const roll = (more: Partial<Roll> = {}): Roll => ({
   ...more,
 });
 
-const ANSWERS: Readonly<Record<string, unknown>> = {
+const ANSWERS: Answers = {
   "GET /characters/{characterId}/templates": {
     templates: [
       { id: "spear", label: "Ash spear", kind: "item", grantedActions: [], fields: reach() },
@@ -231,15 +228,8 @@ function reach() {
   ];
 }
 
-const call = (async (route: string) => {
-  const answer = ANSWERS[route];
-  if (answer === undefined) throw new Error(`No answer for ${route}`);
-  return answer;
-}) as unknown as Call;
-
 /** Everything that parts of a sheet ask for, without a server and without storage. */
 export function SheetHarness({ over = {}, children }: { over?: Partial<Sheet>; children: ReactNode }) {
-  const [client] = useState(createQueryClient);
   const sheet: Sheet = {
     characterId: "c1",
     play: PLAY,
@@ -251,12 +241,8 @@ export function SheetHarness({ over = {}, children }: { over?: Partial<Sheet>; c
     ...over,
   };
   return (
-    <CallProvider value={call}>
-      <StoreProvider value={() => Promise.reject(new Error("Stories store nothing."))}>
-        <QueryClientProvider client={client}>
-          <SheetProvider value={sheet}>{children}</SheetProvider>
-        </QueryClientProvider>
-      </StoreProvider>
-    </CallProvider>
+    <Harness answers={ANSWERS}>
+      <SheetProvider value={sheet}>{children}</SheetProvider>
+    </Harness>
   );
 }

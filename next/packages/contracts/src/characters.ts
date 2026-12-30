@@ -49,6 +49,9 @@ export const CreationVersions = object({
 
 export const CreationOptions = object({
   versionId: Uuid,
+  systemId: Uuid,
+  systemName: Text,
+  semanticVersion: Text,
   packageChecksum: Text,
   templates: Type.Array(
     object({
@@ -110,6 +113,33 @@ export const CharacterPage = object({
   nextCursor: nullable(Cursor),
 });
 export type CharacterPage = Static<typeof CharacterPage>;
+
+export const shownRights = {
+  playable: Type.Boolean({ description: "False while the character or its campaign is archived." }),
+  rights: object({
+    manage: Type.Boolean({ description: "Archive and recover it." }),
+    own: Type.Boolean({ description: "Copy it, hand it over and move it to other rules." }),
+  }),
+};
+
+/** One of the characters that a person plays, with what a list says about it. */
+const LibraryCharacter = object({
+  characterId: Uuid,
+  name: Text,
+  systemName: Text,
+  campaign: nullable(object({ campaignId: Uuid, title: Text })),
+  portraitFileId: Type.Union([Uuid, Type.Null()], { description: "The picture; null when it has none." }),
+  revision: Revision,
+  lifecycle: Lifecycle,
+  ...shownRights,
+  updatedAt: DateTime,
+});
+export type LibraryCharacter = Static<typeof LibraryCharacter>;
+export const CharacterLibrary = object({
+  characters: Type.Array(LibraryCharacter),
+  nextCursor: nullable(Cursor),
+});
+export type CharacterLibrary = Static<typeof CharacterLibrary>;
 
 export const Quantity = Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER });
 
@@ -204,6 +234,9 @@ export const characterRoutes = {
       ...pageQuery(Cursor).properties,
       q: Type.Optional(Type.String({ maxLength: 120 })),
       systemId: Type.Optional(Uuid),
+      latest: Type.Optional(
+        Type.Boolean({ description: "Only the newest version of each system, so that each is listed once." }),
+      ),
     }),
     success: { status: 200, schema: CreationVersions },
   }),
@@ -225,6 +258,16 @@ export const characterRoutes = {
     ...read,
     query: pageQuery(Cursor),
     success: { status: 200, schema: CharacterPage },
+  }),
+  readCharacterLibrary: route({
+    id: "readCharacterLibrary",
+    method: "GET",
+    path: "/characters/library",
+    description:
+      "List the characters you play, the last changed first: your standalone characters and the ones you control in campaigns.",
+    ...read,
+    query: object({ ...pageQuery(Cursor).properties, lifecycle: Type.Optional(Lifecycle) }),
+    success: { status: 200, schema: CharacterLibrary },
   }),
   createCharacter: route({
     id: "createCharacter",

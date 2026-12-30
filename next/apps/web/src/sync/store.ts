@@ -17,8 +17,8 @@ export type AccountStore = {
   ): Promise<CharacterRecord>;
   /** Removes a character that this account may no longer see, with every other read about it. */
   remove(characterId: string): Promise<void>;
-  /** How many commands of all characters the server has not answered. */
-  unsent(): Promise<number>;
+  /** How many commands the server has not answered, by the character that they are for. */
+  unsent(): Promise<ReadonlyMap<string, number>>;
   read(key: string): Promise<StoredRead | undefined>;
   write(key: string, read: StoredRead | undefined): Promise<void>;
   /** Told of the characters that another tab changed. */
@@ -109,9 +109,16 @@ export async function openStore(accountId: string, onClosed = () => {}): Promise
       tabs.postMessage(characterId);
     },
     unsent: () =>
-      run<number>(CHARACTERS, "readonly", (objects, done) => {
-        const reading: IDBRequest<CharacterRecord[]> = objects.getAll();
-        reading.onsuccess = () => done(reading.result.reduce((sum, record) => sum + unsent(record), 0));
+      run<Map<string, number>>(CHARACTERS, "readonly", (objects, done) => {
+        const found = new Map<string, number>();
+        const reading = objects.openCursor();
+        reading.onsuccess = () => {
+          const at = reading.result;
+          if (at === null) return done(found);
+          const count = unsent(at.value as CharacterRecord);
+          if (count > 0) found.set(String(at.key), count);
+          at.continue();
+        };
       }),
     read: (key) =>
       run<StoredRead | undefined>(READS, "readonly", (objects, done) => {

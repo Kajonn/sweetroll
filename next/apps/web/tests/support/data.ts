@@ -79,3 +79,21 @@ export async function publish(page: Page, document: SystemDocumentV1): Promise<s
 /** Rowan on the Winter Trail, a system with one of everything. */
 export const trailCharacter = async (page: Page): Promise<string> =>
   characterOn(page, await publish(page, trailDocument));
+
+/** Opens a campaign on the rules of a character, and brings the character into it. */
+export async function campaignWith(page: Page, characterId: string, title: string): Promise<string> {
+  type Sheet = { systemVersionId: string; revision: number };
+  const { systemVersionId, revision } = await api<Sheet>(page, "GET", `/characters/${characterId}`);
+  const { campaignId } = await api<{ campaignId: string }>(page, "POST", "/campaigns", {
+    title,
+    systemVersionId,
+    ...key(),
+  });
+  await api(page, "POST", `/campaigns/${campaignId}/characters/${characterId}/adopt`, {
+    expectedCharacterRevision: revision,
+    expectedCampaignRevision: 1,
+    acknowledgedDisclosure: true,
+    ...key(),
+  });
+  return campaignId;
+}

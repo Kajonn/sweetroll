@@ -3227,6 +3227,15 @@
        "format": "uuid",
        "type": "string"
       }
+     },
+     {
+      "name": "latest",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "description": "Only the newest version of each system, so that each is listed once.",
+       "type": "boolean"
+      }
      }
     ],
     "responses": {
@@ -3570,6 +3579,233 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/CharacterMutation"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/characters/library": {
+   "get": {
+    "operationId": "readCharacterLibrary",
+    "description": "List the characters you play, the last changed first: your standalone characters and the ones you control in campaigns.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "characters:read"
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "type": "integer"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minLength": 1,
+       "maxLength": 2048,
+       "type": "string"
+      }
+     },
+     {
+      "name": "lifecycle",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "const": "active",
+         "type": "string"
+        },
+        {
+         "const": "archived",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "characters",
+          "nextCursor"
+         ],
+         "properties": {
+          "characters": {
+           "type": "array",
+           "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+             "characterId",
+             "name",
+             "systemName",
+             "campaign",
+             "portraitFileId",
+             "revision",
+             "lifecycle",
+             "playable",
+             "rights",
+             "updatedAt"
+            ],
+            "properties": {
+             "characterId": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "systemName": {
+              "type": "string"
+             },
+             "campaign": {
+              "anyOf": [
+               {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                 "campaignId",
+                 "title"
+                ],
+                "properties": {
+                 "campaignId": {
+                  "format": "uuid",
+                  "type": "string"
+                 },
+                 "title": {
+                  "type": "string"
+                 }
+                }
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             "portraitFileId": {
+              "description": "The picture; null when it has none.",
+              "anyOf": [
+               {
+                "format": "uuid",
+                "type": "string"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             "revision": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+             },
+             "lifecycle": {
+              "anyOf": [
+               {
+                "const": "active",
+                "type": "string"
+               },
+               {
+                "const": "archived",
+                "type": "string"
+               }
+              ]
+             },
+             "playable": {
+              "description": "False while the character or its campaign is archived.",
+              "type": "boolean"
+             },
+             "rights": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+               "manage",
+               "own"
+              ],
+              "properties": {
+               "manage": {
+                "description": "Archive and recover it.",
+                "type": "boolean"
+               },
+               "own": {
+                "description": "Copy it, hand it over and move it to other rules.",
+                "type": "boolean"
+               }
+              }
+             },
+             "updatedAt": {
+              "format": "date-time",
+              "type": "string"
+             }
+            }
+           }
+          },
+          "nextCursor": {
+           "anyOf": [
+            {
+             "minLength": 1,
+             "maxLength": 2048,
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
         }
        }
       }
@@ -34462,6 +34698,9 @@
     "type": "object",
     "required": [
      "versionId",
+     "systemId",
+     "systemName",
+     "semanticVersion",
      "packageChecksum",
      "templates",
      "entities"
@@ -34469,6 +34708,16 @@
     "properties": {
      "versionId": {
       "format": "uuid",
+      "type": "string"
+     },
+     "systemId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "systemName": {
+      "type": "string"
+     },
+     "semanticVersion": {
       "type": "string"
      },
      "packageChecksum": {

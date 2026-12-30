@@ -5,10 +5,15 @@ import { classes } from "./classes.ts";
 
 type Native = Omit<ComponentProps<"button">, "type" | "children">;
 
+/** `primary` is the one thing a screen is for; `danger` cannot be undone. */
+export type Look = "primary" | "plain" | "quiet" | "danger";
+
+/** For a link that stands where a button would. */
+export const buttonLook = (look: Look): string => classes(styles.button, styles[look]);
+
 export type ButtonProps = Native & {
   children: ReactNode;
-  /** `primary` is the one thing a screen is for; `danger` cannot be undone. */
-  look?: "primary" | "plain" | "quiet" | "danger";
+  look?: Look;
   icon?: LucideIcon;
   /** Something is on its way: the button stays in place but does nothing. */
   busy?: boolean;

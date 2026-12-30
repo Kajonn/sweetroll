@@ -12,6 +12,7 @@
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -42,7 +43,7 @@
   color: var(--on-accent);
 }
 
-.primary:hover:enabled {
+.primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 88%, var(--on-accent));
 }
 
@@ -55,8 +56,8 @@
   color: var(--accent);
 }
 
-.plain:hover:enabled,
-.quiet:hover:enabled {
+.plain:hover:not(:disabled),
+.quiet:hover:not(:disabled) {
   background-color: color-mix(in srgb, var(--text) 7%, var(--surface));
 }
 
@@ -66,6 +67,6 @@
   color: var(--danger-text);
 }
 
-.danger:hover:enabled {
+.danger:hover:not(:disabled) {
   background: var(--danger-soft);
 }

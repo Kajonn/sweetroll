@@ -6,9 +6,9 @@ import type { Queryable } from "../../platform/database.ts";
 // package names its own system and version, so these IDs come from it.
 
 const STARTER_TEMPLATES: readonly { readonly name: string; readonly package: SystemPackageV1 }[] = [
-  { name: "Template: d20", package: d20Package },
-  { name: "Template: PbtA 2d6", package: pbta2d6Package },
-  { name: "Template: d6 success pool", package: d6SuccessPoolPackage },
+  { name: "d20", package: d20Package },
+  { name: "PbtA 2d6", package: pbta2d6Package },
+  { name: "d6 success pool", package: d6SuccessPoolPackage },
 ];
 
 /** Adds the templates that are missing and leaves the others as they are. */

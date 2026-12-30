@@ -18,6 +18,8 @@ export const BUDGETS: Readonly<Record<string, number>> = {
   "index.html": 95,
   "src/account/Account.tsx": 110,
   "src/characters/Character.tsx": 118,
+  "src/characters/Library.tsx": 110,
+  "src/characters/Create.tsx": 110,
 };
 
 /** Every script that a chunk needs before it runs. */

@@ -35,6 +35,18 @@ export const INTENDED: readonly { operations: RegExp; path: RegExp; decision: st
     why: "A draft save accepts a key",
   },
   {
+    operations: /^getCharacterCreationOptions$/,
+    path: /^\/response\/(properties|required)\/(systemId|systemName|semanticVersion)$/,
+    decision: "W44",
+    why: "What a character can be made with names its rules",
+  },
+  {
+    operations: /^listCharacterCreationVersions$/,
+    path: /^\/parameters\/query latest$/,
+    decision: "W44",
+    why: "Each system can be listed once",
+  },
+  {
     operations: /Roll|Action|Activity/,
     path: /\/rollId(\/|$)/,
     decision: "W26",

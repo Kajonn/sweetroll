@@ -79,7 +79,8 @@ function SignOut() {
   const [unsent, setUnsent] = useState(0);
   const ask = async () => {
     const store = await openStore().catch(() => undefined);
-    setUnsent((await store?.unsent().catch(() => 0)) ?? 0);
+    const waiting = await store?.unsent().catch(() => undefined);
+    setUnsent([...(waiting?.values() ?? [])].reduce((sum, count) => sum + count, 0));
     setAsking(true);
   };
   return (

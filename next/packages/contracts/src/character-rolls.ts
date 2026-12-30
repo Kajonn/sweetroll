@@ -3,7 +3,7 @@ import { DefinitionIdSchema } from "@sweetroll/rules/schema";
 import { type Static, Type } from "@sinclair/typebox";
 
 import { PortraitState } from "./character-images.ts";
-import { CharacterSheet, characterParams } from "./characters.ts";
+import { CharacterSheet, characterParams, shownRights } from "./characters.ts";
 import {
   Cursor,
   DateTime,
@@ -103,11 +103,7 @@ export type RulesNames = Static<typeof RulesNames>;
 export const CharacterPlay = object({
   character: CharacterSheet,
   view: CharacterViewV1Schema,
-  playable: Type.Boolean({ description: "False while the character or its campaign is archived." }),
-  rights: object({
-    manage: Type.Boolean({ description: "Archive and recover it." }),
-    own: Type.Boolean({ description: "Copy it, hand it over and move it to other rules." }),
-  }),
+  ...shownRights,
   rules: RulesNames,
   campaignName: Type.Union([Text, Type.Null()], {
     description: "The campaign the character is in; null for a standalone character.",

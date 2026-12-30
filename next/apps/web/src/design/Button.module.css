@@ -1,0 +1,71 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--target);
+  min-inline-size: var(--target);
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: none;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
+.button > svg {
+  flex: none;
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.button[aria-busy="true"] {
+  opacity: 0.75;
+}
+
+.wide {
+  inline-size: 100%;
+}
+
+.icon {
+  padding: 0;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.primary:hover:enabled {
+  background: color-mix(in srgb, var(--accent) 88%, var(--on-accent));
+}
+
+.plain {
+  border-color: var(--line-control);
+  background: var(--surface);
+}
+
+.quiet {
+  color: var(--accent);
+}
+
+.plain:hover:enabled,
+.quiet:hover:enabled {
+  background-color: color-mix(in srgb, var(--text) 7%, var(--surface));
+}
+
+.danger {
+  border-color: var(--danger);
+  background: var(--surface);
+  color: var(--danger-text);
+}
+
+.danger:hover:enabled {
+  background: var(--danger-soft);
+}

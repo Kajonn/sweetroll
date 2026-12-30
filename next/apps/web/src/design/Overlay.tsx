@@ -1,0 +1,129 @@
+import { type LucideIcon, X } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { texts } from "../i18n/texts.ts";
+import { IconButton } from "./Button.tsx";
+import { classes } from "./classes.ts";
+import styles from "./Overlay.module.css";
+
+const t = texts("overlay", { close: "Close" });
+
+/**
+ * Asks for something before the person goes on. It rises from the bottom of a
+ * phone and stands in the middle of a larger screen. The browser keeps the
+ * focus inside and gives it back. The title has it first, or `data-first`.
+ */
+export function Dialog({
+  title,
+  open,
+  onClose,
+  actions,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onClose: () => void;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  useEffect(() => {
+    const element = dialog.current;
+    if (element === null) return;
+    if (open && !element.open) {
+      element.showModal();
+      // The title is read first, and no keyboard covers the rest of a phone.
+      element.querySelector<HTMLElement>("[data-first], h2")?.focus();
+    }
+    if (!open && element.open) element.close();
+  }, [open]);
+
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a dialog by itself.
+    <dialog
+      ref={dialog}
+      className={styles.dialog}
+      aria-labelledby={heading}
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+    >
+      {open && (
+        <div className={styles.inside}>
+          <header>
+            <h2 id={heading} tabIndex={-1}>
+              {title}
+            </h2>
+            <IconButton icon={X} label={t("close")} onClick={() => dialog.current?.close()} />
+          </header>
+          <div className={styles.body}>{children}</div>
+          {actions && <footer>{actions}</footer>}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+export type MenuItem = {
+  label: string;
+  icon?: LucideIcon;
+  danger?: boolean;
+  onSelect: () => void;
+};
+
+/** A button that opens a short list of the less common things to do. */
+export function Menu({
+  label,
+  icon,
+  items,
+}: {
+  label: string;
+  icon: LucideIcon;
+  items: readonly MenuItem[];
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  const id = useId();
+  return (
+    <>
+      <IconButton icon={icon} label={label} popoverTarget={id} aria-haspopup="true" />
+      <div
+        ref={list}
+        id={id}
+        popover="auto"
+        className={styles.menu}
+        onBeforeToggle={(event) => {
+          const button = event.currentTarget.previousElementSibling;
+          if (event.newState === "open" && button !== null) place(event.currentTarget, button);
+        }}
+      >
+        <ul aria-label={label}>
+          {items.map(({ label: text, icon: Icon, danger, onSelect }) => (
+            <li key={text}>
+              <button
+                type="button"
+                className={classes(styles.item, danger && styles.danger)}
+                onClick={() => {
+                  list.current?.hidePopover();
+                  onSelect();
+                }}
+              >
+                {Icon && <Icon size={18} aria-hidden />}
+                {text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+/** Below the button, or above it in the lower half of the screen; the far edges line up. */
+function place(menu: HTMLElement, button: Element): void {
+  const at = button.getBoundingClientRect();
+  const below = at.bottom < window.innerHeight / 2;
+  menu.style.insetInlineEnd = `${Math.max(8, document.documentElement.clientWidth - at.right)}px`;
+  menu.style.insetBlockStart = below ? `${at.bottom + 4}px` : "auto";
+  menu.style.insetBlockEnd = below ? "auto" : `${window.innerHeight - at.top + 4}px`;
+}

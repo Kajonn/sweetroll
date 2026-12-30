@@ -1,0 +1,34 @@
+import { CheckField, LongTextField, NumberField, SelectField, TextField } from "./Field.tsx";
+import type { Stories } from "./stories/story.ts";
+
+export default {
+  title: "Field",
+  stories: {
+    Kinds: () => (
+      <>
+        <TextField label="Name" defaultValue="Rowan of the Silver Marches" />
+        <NumberField label="Strength" defaultValue="14" hint="From 3 to 18" />
+        <SelectField label="Playbook" defaultValue="b">
+          <option value="a">The Warden</option>
+          <option value="b">The one who walks between the worlds and never quite comes back</option>
+        </SelectField>
+        <LongTextField label="Notes" defaultValue="Owes the ferryman a favor." />
+        <CheckField label="Wounded" defaultChecked />
+        <CheckField label="Show 3D dice" hint="Needs a little more battery." switched defaultChecked />
+      </>
+    ),
+    Refused: () => (
+      <>
+        <NumberField label="Strength" defaultValue="40" error="Choose a number from 3 to 18." />
+        <TextField
+          label="Name"
+          defaultValue=""
+          hint="Everyone in the campaign sees it."
+          error="Give a name."
+        />
+        <TextField label="System version" defaultValue="Ember Trail 1.2.0" disabled />
+        <CheckField label="Wounded" disabled />
+      </>
+    ),
+  },
+} satisfies Stories;

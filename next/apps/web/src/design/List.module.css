@@ -1,0 +1,115 @@
+.list {
+  display: grid;
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--line);
+}
+
+.row {
+  padding-block: var(--space-1);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 52px;
+  min-inline-size: 0;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+.open {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: pointer;
+}
+
+.open:hover {
+  background: var(--hover);
+  box-shadow: 0 0 0 var(--space-2) var(--hover);
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.title {
+  overflow-wrap: break-word;
+  font-weight: 600;
+}
+
+.detail {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.chevron {
+  flex: none;
+  color: var(--muted);
+}
+
+.after {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: var(--space-2);
+}
+
+.stats li {
+  display: grid;
+}
+
+.stat {
+  display: grid;
+  align-content: center;
+  min-block-size: 56px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  text-align: start;
+}
+
+.editable {
+  cursor: pointer;
+}
+
+.editable:hover {
+  background: var(--hover);
+}
+
+.value {
+  overflow-wrap: break-word;
+  font-size: var(--text-l);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

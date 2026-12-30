@@ -1,0 +1,138 @@
+/* The only place with literal colors and sizes. Components use the names. */
+
+:root {
+  color-scheme: light;
+
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif;
+  --font-heading: var(--font);
+  --font-code: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace;
+
+  --text-s: 0.8125rem;
+  --text-m: 1rem;
+  --text-l: 1.1875rem;
+  --text-xl: 1.5rem;
+  --text-roll: 2.25rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* The smallest thing a finger hits. */
+  --target: 44px;
+
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-pill: 999px;
+
+  --danger: #b3261e;
+  --on-danger: #ffffff;
+  --danger-text: #a3211a;
+  --warn-text: #7f4a06;
+  --ok-text: #1b6540;
+}
+
+:root,
+[data-color="default"] {
+  --page: #f6f8f5;
+  --surface: #ffffff;
+  --text: #183b37;
+  --muted: #52655c;
+  --line: #d9e2d8;
+  --line-control: #7b8f84;
+  --accent: #224b40;
+  --on-accent: #ffffff;
+  --focus: #4f6f21;
+}
+
+[data-color="blue"] {
+  --page: #f0f5fa;
+  --surface: #ffffff;
+  --text: #19384f;
+  --muted: #4d6275;
+  --line: #cddbe7;
+  --line-control: #6f8ba3;
+  --accent: #235477;
+  --on-accent: #ffffff;
+  --focus: #235477;
+}
+
+[data-color="ochre"] {
+  --page: #faf5e9;
+  --surface: #fffdf7;
+  --text: #4a351a;
+  --muted: #705d43;
+  --line: #e4d6b9;
+  --line-control: #98815a;
+  --accent: #795213;
+  --on-accent: #ffffff;
+  --focus: #795213;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --danger: #f28b82;
+  --on-danger: #2b0f0d;
+  --danger-text: #f6a59e;
+  --warn-text: #f6c76b;
+  --ok-text: #93dcb0;
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] [data-color="default"] {
+  --page: #112522;
+  --surface: #19352f;
+  --text: #edf5ec;
+  --muted: #bfd1c6;
+  --line: #2f5046;
+  --line-control: #7f9d90;
+  --accent: #d9ee94;
+  --on-accent: #112522;
+  --focus: #d9ee94;
+}
+
+:root[data-theme="dark"] [data-color="blue"] {
+  --page: #122332;
+  --surface: #1b3449;
+  --text: #edf5fc;
+  --muted: #b7cddd;
+  --line: #35536b;
+  --line-control: #7d9db6;
+  --accent: #9dd6ff;
+  --on-accent: #122332;
+  --focus: #9dd6ff;
+}
+
+:root[data-theme="dark"] [data-color="ochre"] {
+  --page: #2b2317;
+  --surface: #3c3020;
+  --text: #faf3e5;
+  --muted: #d6c5a7;
+  --line: #5c4a30;
+  --line-control: #ac9264;
+  --accent: #efca81;
+  --on-accent: #2b2317;
+  --focus: #efca81;
+}
+
+/* Made from the colors above, and so made again wherever those change. */
+:root,
+[data-color] {
+  --hover: color-mix(in srgb, var(--text) 7%, transparent);
+  --soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  --warn-soft: color-mix(in srgb, var(--warn-text) 12%, var(--surface));
+  --ok-soft: color-mix(in srgb, var(--ok-text) 12%, var(--surface));
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 5%), 0 4px 16px rgb(0 0 0 / 4%);
+  --shadow-float: 0 2px 6px rgb(0 0 0 / 12%), 0 12px 32px rgb(0 0 0 / 18%);
+}
+
+/* A system can choose the classic look for its own sheets. */
+[data-look="classic"] {
+  --font-heading: Georgia, "Times New Roman", serif;
+  --radius-control: 3px;
+  --radius-panel: 4px;
+}

@@ -1,0 +1,14 @@
+.story {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.story > h1 {
+  font-size: var(--text-l);
+}
+
+.index a {
+  display: inline-block;
+  padding-block: 10px;
+}

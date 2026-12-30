@@ -1,0 +1,107 @@
+.resource {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.name {
+  display: grid;
+  flex: 1 1 6.5rem;
+  min-inline-size: min-content;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.waiting {
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
+.value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-inline-size: 86px;
+  padding-inline: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.value b {
+  font-size: var(--text-l);
+}
+
+.change {
+  min-block-size: var(--target);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: pointer;
+}
+
+.change:hover {
+  background: var(--hover);
+}
+
+.change svg {
+  color: var(--muted);
+}
+
+.bar {
+  block-size: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.bar span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: inline-size 150ms ease-out;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--page);
+}
+
+.panel form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.ways button {
+  padding-inline: 6px;
+}
+
+.panel .maximum {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}

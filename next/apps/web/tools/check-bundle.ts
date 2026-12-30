@@ -1,0 +1,51 @@
+import { readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
+
+// What the browser has to load before a route can be drawn, measured in the
+// built app. A route that grows past its budget fails the check.
+
+type Chunk = {
+  file: string;
+  isEntry?: boolean;
+  imports?: string[];
+  dynamicImports?: string[];
+  css?: string[];
+};
+export type Manifest = Record<string, Chunk>;
+
+/** JavaScript in kB of 1000 bytes, gzip. The start of the app counts for every route. */
+export const BUDGETS: Readonly<Record<string, number>> = {
+  "index.html": 90,
+};
+
+/** Every script that a chunk needs before it runs. */
+export function scriptsOf(manifest: Manifest, name: string, found = new Set<string>()): Set<string> {
+  const chunk = manifest[name];
+  if (chunk === undefined) throw new Error(`The build has no "${name}".`);
+  if (found.has(chunk.file)) return found;
+  found.add(chunk.file);
+  for (const needed of chunk.imports ?? []) scriptsOf(manifest, needed, found);
+  return found;
+}
+
+export function measure(
+  manifest: Manifest,
+  budgets: Readonly<Record<string, number>>,
+  size: (file: string) => number,
+): { route: string; kB: number; budget: number; ok: boolean }[] {
+  return Object.entries(budgets).map(([route, budget]) => {
+    const scripts = scriptsOf(manifest, route, scriptsOf(manifest, "index.html"));
+    const kB = [...scripts].reduce((sum, file) => sum + size(file), 0) / 1000;
+    return { route, kB, budget, ok: kB <= budget };
+  });
+}
+
+if (import.meta.main) {
+  const dist = new URL("../dist/app/", import.meta.url);
+  const manifest: Manifest = JSON.parse(readFileSync(new URL(".vite/manifest.json", dist), "utf8"));
+  const size = (file: string) => gzipSync(readFileSync(new URL(file, dist)), { level: 9 }).length;
+  const results = measure(manifest, BUDGETS, size);
+  for (const { route, kB, budget, ok } of results)
+    console.log(`${ok ? "ok  " : "OVER"} ${kB.toFixed(1).padStart(6)} of ${budget} kB  ${route}`);
+  if (results.some(({ ok }) => !ok)) process.exit(1);
+}

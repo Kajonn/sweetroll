@@ -1,0 +1,164 @@
+.split {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-control);
+  background: var(--soft);
+}
+
+.split > button + button {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 1px solid var(--line);
+}
+
+.roll {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 52px;
+  min-inline-size: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+
+.roll:hover:enabled {
+  background: var(--hover);
+}
+
+.roll:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.roll > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.roll[aria-busy] > svg {
+  animation: tumble 500ms linear infinite;
+}
+
+.roll > span {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+.roll small {
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
+@keyframes tumble {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.result {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.total {
+  font-size: var(--text-roll);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+
+.name {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.outcome {
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+
+.dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.die {
+  display: grid;
+  place-items: center;
+  min-inline-size: 30px;
+  min-block-size: 30px;
+  padding-inline: 6px;
+  border: 1.5px solid var(--accent);
+  border-radius: 7px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dropped {
+  border-color: var(--line);
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.summary {
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.details summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target);
+  color: var(--accent);
+  font-size: var(--text-s);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details[open] summary svg {
+  rotate: 180deg;
+}
+
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

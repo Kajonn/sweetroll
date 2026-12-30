@@ -90,4 +90,22 @@ These pass over HTTP against both apps in CI: the five new scenario files,
 | P4.7 | Done 2026-12-30 |
 | P4.8 | Done 2026-12-30 |
 | P4.9 | Done 2026-12-30. A move of a campaign compares the two versions of the rules once, not once for each character |
-| P4.10 | Export and tests done 2026-12-30; the load run is open |
+| P4.10 | Done 2026-12-30. See below |
+
+**Exit gate, 2026-12-30.**
+
+- The scenario files that Section 4 names pass over HTTP against both apps.
+- The matrix over HTTP covers every campaign route outside scenes and displays.
+  It includes a removed member, and things of another campaign on every route
+  that names one.
+- Load on one machine, one app after the other, with
+  `next/tools/load/campaigns.ts`: six tables of a GM and three players who
+  share eight characters (95th percentile):
+
+  | | Current app | Rewrite | Target |
+  |---|---|---|---|
+  | 720 reads of the campaign and its sheets | 13.5 ms | 6.5 ms | 100 ms |
+  | 264 notes and resource changes | 45.5 ms | 16.4 ms | 100 ms |
+  | 384 rolls | 46.2 ms | 26.6 ms | 100 ms |
+
+`knave`, which draws a scene, follows with P5.

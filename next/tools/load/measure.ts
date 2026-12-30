@@ -23,9 +23,9 @@ export function summarize(timings: Timings): Summary {
   return { read: one(timings.read), write: one(timings.write), roll: one(timings.roll) };
 }
 
-/** The kinds of request that take longer than the product spec allows. */
-export const overTarget = (summary: Summary): Kind[] =>
-  (Object.keys(P95_TARGETS) as Kind[]).filter((kind) => !(summary[kind].p95 <= P95_TARGETS[kind]));
+/** The kinds of request that take longer than they may. */
+export const overTarget = (summary: Summary, targets: Record<Kind, number>): Kind[] =>
+  (Object.keys(targets) as Kind[]).filter((kind) => !(summary[kind].p95 <= targets[kind]));
 
 /** Runs the jobs, at most `limit` at a time. */
 export async function runLimited(jobs: readonly (() => Promise<void>)[], limit: number): Promise<void> {

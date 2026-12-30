@@ -9,11 +9,9 @@
  * The servers are measured one after the other, so that they do not slow each
  * other down. Fails when the 95th percentile is over a target of the product spec.
  */
-import { randomUUID } from "node:crypto";
-
-import { d20Document } from "../../packages/rules/src/package/fixtures/index.ts";
-import { type Call, openAccount, parseServer, read, type Server } from "../parity/accounts.ts";
-import { type Kind, overTarget, P95_TARGETS, runLimited, summarize, type Timings } from "./measure.ts";
+import { type Call, openAccount, read, type Server } from "../parity/accounts.ts";
+import { type Kind, P95_TARGETS, runLimited, type Timings } from "./measure.ts";
+import { command, expectStatus, noTimings, publishRules, report } from "./requests.ts";
 
 const PEOPLE = 50;
 const AT_ONCE = 8;
@@ -23,25 +21,6 @@ const EVENING: readonly Kind[] = [
   "read",
   ...Array.from({ length: 4 }, (): Kind[] => ["read", "write", "read", "roll"]).flat(),
 ];
-
-const command = () => ({ idempotencyKey: randomUUID() });
-
-async function expectStatus(wanted: number, reply: ReturnType<Call>): Promise<unknown> {
-  const { status, body } = await reply;
-  if (status !== wanted) throw new Error(`Expected ${wanted}, got ${status}: ${JSON.stringify(body)}`);
-  return body;
-}
-
-async function publishRules(server: Server): Promise<string> {
-  const author = await openAccount(server, ["systems:read", "systems:write"]);
-  const created = await expectStatus(201, author("POST", "/systems", { name: "Load", ...command() }));
-  const path = `/systems/${read(created, "system", "systemId")}`;
-  await expectStatus(200, author("PUT", `${path}/draft`, { document: d20Document, expectedRevision: 1 }));
-  const publication = { expectedRevision: 2, semanticVersion: "1.0.0", ...command() };
-  const published = await expectStatus(201, author("POST", `${path}/publish`, publication));
-  await expectStatus(200, author("PUT", `${path}/sharing`, { access: "link" }));
-  return String(read(published, "versionId"));
-}
 
 type Player = { readonly call: Call; readonly path: string };
 
@@ -84,28 +63,11 @@ async function measure(server: Server): Promise<Timings> {
       players.map((player) => () => playEvening(player, plan, timings)),
       AT_ONCE,
     );
-  const timings = (): Timings => ({ read: [], write: [], roll: [] });
   // Once around without counting, so that both servers are measured warm.
-  await playAll(["read"], timings());
-  const counted = timings();
+  await playAll(["read"], noTimings());
+  const counted = noTimings();
   await playAll(EVENING, counted);
   return counted;
 }
 
-if (import.meta.main) {
-  const servers = process.argv.slice(2).map(parseServer);
-  if (servers.length === 0) throw new Error("Name at least one server, as next=http://127.0.0.1:4820.");
-  let slow = false;
-  for (const server of servers) {
-    const summary = summarize(await measure(server));
-    for (const [kind, { count, p50, p95, max }] of Object.entries(summary)) {
-      const [half, most, all] = [p50, p95, max].map((time) => time.toFixed(1));
-      const target = P95_TARGETS[kind as Kind];
-      console.log(
-        `${server.target}  ${kind.padEnd(5)}  ${count} requests  p50 ${half} ms  p95 ${most} ms (target ${target})  max ${all} ms`,
-      );
-    }
-    slow ||= overTarget(summary).length > 0;
-  }
-  if (slow) process.exitCode = 1;
-}
+if (import.meta.main) await report(process.argv.slice(2), measure, P95_TARGETS);

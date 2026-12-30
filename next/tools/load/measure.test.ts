@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overTarget, percentile, runLimited, summarize } from "./measure.ts";
+import { overTarget, P95_TARGETS, percentile, runLimited, summarize } from "./measure.ts";
 
 const oneTo = (last: number) => Array.from({ length: last }, (_, index) => index + 1);
 
@@ -12,8 +12,11 @@ describe("load measurements", () => {
 
   it("names the kinds that are over their target, and those without a time", () => {
     const summary = summarize({ read: [10, 20], write: [301], roll: [500] });
-    expect(overTarget(summary)).toEqual(["write"]);
-    expect(overTarget(summarize({ read: [], write: [1], roll: [501] }))).toEqual(["read", "roll"]);
+    expect(overTarget(summary, P95_TARGETS)).toEqual(["write"]);
+    expect(overTarget(summarize({ read: [], write: [1], roll: [501] }), P95_TARGETS)).toEqual([
+      "read",
+      "roll",
+    ]);
   });
 
   it("runs every job, no more than allowed at once", async () => {

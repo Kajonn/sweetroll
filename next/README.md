@@ -48,11 +48,13 @@ node src/main.ts       # NODE_ENV defaults to development, which serves /api/dev
 The scenario suite in `tests/integration/scenarios` runs against it over HTTP
 with `SWEETROLL_SCENARIO_TARGET=next`; see that folder's README.
 
-Measure both apps under the same load of 50 people with a character each. The
-run fails when a 95th percentile is over the product spec's target:
+Measure both apps under the same load: 50 people with a character each, or
+tables of a GM and three players. A run fails when a 95th percentile is over its
+target:
 
 ```sh
 node tools/load/characters.ts old=http://127.0.0.1:4810 next=http://127.0.0.1:4820
+node tools/load/campaigns.ts old=http://127.0.0.1:4810 next=http://127.0.0.1:4820
 ```
 
 ## Change the API

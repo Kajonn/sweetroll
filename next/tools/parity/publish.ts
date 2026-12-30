@@ -150,9 +150,16 @@ export function unexpected(expected: PublishCase["expect"], outcome: Outcome): s
  */
 const NAMES_THE_PLACE = /^\/(previewed|published)\/diagnostics\/\d+\/path: "" ≠ "\/.+"$/;
 
+/**
+ * The rewrite reports every formula that is wrong, and the current app only the
+ * first (decision W47). The first finding still has to be the same.
+ */
+const NAMES_MORE_FORMULAS =
+  /\/diagnostics\/[1-9]\d*: nothing ≠ \{"code":"\w+","path":"\/expressions\/\d+\/source",/;
+
 /** What differs, less what is meant to. */
 export const unintended = (found: readonly string[]): string[] =>
-  found.filter((line) => !NAMES_THE_PLACE.test(line));
+  found.filter((line) => !NAMES_THE_PLACE.test(line) && !NAMES_MORE_FORMULAS.test(line));
 
 async function playAll(server: Server, cases: readonly PublishCase[]): Promise<Outcome[]> {
   const outcomes: Outcome[] = [];

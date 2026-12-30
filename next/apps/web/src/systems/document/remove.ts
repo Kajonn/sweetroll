@@ -51,6 +51,14 @@ function withoutCondition(document: SystemDocument, entityId: string, fieldId: s
   return { ...document, sheets };
 }
 
+/** Takes an action off the sheets of one kind of character. The action stays. */
+export const hideAction = (document: SystemDocument, entityId: string, actionId: string): SystemDocument =>
+  withoutElements(
+    document,
+    (element) => element.kind === "action" && element.actionId === actionId,
+    entityId,
+  );
+
 export function removeAction(
   document: SystemDocument,
   { templateId, actionId }: ActionPlace,

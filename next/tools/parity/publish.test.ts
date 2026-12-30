@@ -38,6 +38,18 @@ describe("publish parity", () => {
     expect(compare("/expressions/0/source", "/expressions/1/source")).toHaveLength(1);
   });
 
+  it("allows more wrong formulas after the first, and nothing else", () => {
+    const finding = (path: string) => ({ code: "missing_reference", path, message: "", severity: "error" });
+    const draft = (...paths: string[]) => ({ opened: { assessment: { diagnostics: paths.map(finding) } } });
+    const compare = (left: string[], right: string[]) =>
+      unintended(differences(draft(...left), draft(...right)));
+    const [first, second] = ["/expressions/0/source", "/expressions/1/source"];
+    expect(compare([first], [first, second])).toEqual([]);
+    expect(compare([first, second], [first])).toHaveLength(1);
+    expect(compare([], [first])).toHaveLength(1);
+    expect(compare([first], [first, "/sheets/0"])).toHaveLength(1);
+  });
+
   it("reports a reference that does not do what the fixture is there for", () => {
     expect(unexpected("refused", { opened: { status: 422 } })).toEqual([]);
     expect(unexpected("refused", { opened: { status: 200 } })).toEqual([

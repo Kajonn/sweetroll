@@ -22,3 +22,6 @@ formula, wait, and find out about the next.
 
 `assessment.diagnostics` in the answers about drafts, and `details.diagnostics` in a
 refused publish, can have more than one entry with the code of a wrong formula.
+
+The comparison of publishing on both apps (`tools/parity/publish.ts`) allows further
+wrong formulas after the first finding, and nothing else.

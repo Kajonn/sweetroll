@@ -57,7 +57,7 @@ const Later = page(() => import("../../shell/Later.tsx"));
 const PAGES: Record<Area, { icon: LucideIcon; page: Page }> = {
   basics: { icon: Info, page: page(() => import("./areas/Basics.tsx")) },
   attributes: { icon: ListPlus, page: page(() => import("./areas/Attributes.tsx")) },
-  dice: { icon: Dices, page: Later },
+  dice: { icon: Dices, page: page(() => import("./areas/Dice.tsx")) },
   items: { icon: Backpack, page: Later },
   sheet: { icon: LayoutList, page: Later },
   advanced: { icon: Wrench, page: Later },

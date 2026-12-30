@@ -7,12 +7,15 @@ import styles from "./Surface.module.css";
 export function Section({
   title,
   label,
+  before,
   aside,
   children,
 }: {
   title: string;
   /** Its name for people who hear the page, when the title stands on the page twice. */
   label?: string;
+  /** What stands before the title, such as the way back to a list. */
+  before?: ReactNode;
   /** What belongs to the whole section, such as a button that adds to it. */
   aside?: ReactNode;
   children: ReactNode;
@@ -24,6 +27,7 @@ export function Section({
       {...(label === undefined ? { "aria-labelledby": id } : { "aria-label": label })}
     >
       <header>
+        {before}
         <h2 id={id}>{title}</h2>
         {aside}
       </header>

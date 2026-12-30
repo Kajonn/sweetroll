@@ -30,9 +30,16 @@ export type Term =
   | DiceTerm
   | { readonly kind: "value"; readonly less?: true; readonly source: string; readonly times: number }
   | { readonly kind: "number"; readonly value: number }
+  /** A number that counts only when something is so. */
+  | { readonly kind: "bonus"; readonly less?: true; readonly when: string; readonly amount: number }
   | { readonly kind: "formula"; readonly less?: true; readonly source: string };
 
-const amountOf = (ast: Ast): Amount => (ast.kind === "numberLiteral" ? ast.value : renderExpression(ast));
+function amountOf(ast: Ast): Amount {
+  if (ast.kind === "numberLiteral") return ast.value;
+  if (ast.kind === "unary" && ast.operator === "-" && ast.operand.kind === "numberLiteral")
+    return -ast.operand.value;
+  return renderExpression(ast);
+}
 
 /** What a roll adds up, or nothing when its formula cannot be read. */
 export function readRoll(source: string): Term[] | undefined {
@@ -54,6 +61,12 @@ function termsOf(ast: Ast, less: boolean): Term[] {
     const [number, value] = first.kind === "numberLiteral" ? [first, second] : [second, first];
     if (number.kind === "numberLiteral" && value.kind === "reference")
       return [{ kind: "value", ...sign, source: renderExpression(value), times: number.value }];
+  }
+  if (ast.kind === "call" && ast.function === "if") {
+    const [when, then, otherwise] = ast.arguments;
+    const amount = then && amountOf(then);
+    if (when && typeof amount === "number" && otherwise && amountOf(otherwise) === 0)
+      return [{ kind: "bonus", ...sign, when: renderExpression(when), amount }];
   }
   if (ast.kind === "pool" && ast.source.kind !== "rolled") return [{ ...diceOf(ast), ...sign }];
   return [{ kind: "formula", ...sign, source: renderExpression(ast) }];
@@ -98,6 +111,8 @@ function writeTerm(term: Term): string {
       return String(Math.abs(term.value));
     case "value":
       return term.times === 1 ? term.source : `${term.source} * ${term.times}`;
+    case "bonus":
+      return `if(${term.when}, ${term.amount}, 0)`;
     case "formula":
       return term.less || needsParentheses(term.source) ? `(${term.source})` : term.source;
     default:
@@ -133,16 +148,36 @@ function writeDice({ count, die, explode, reroll, counted, group }: DiceTerm): s
   return `${counted.kind === "countAtLeast" ? "countSuccesses" : counted.kind}(${text}, ${counted.amount})`;
 }
 
+const MOST_SIDES = 1000;
+
+export type NamedDice = {
+  readonly id: string;
+  readonly label: string;
+  /** Dice with numbers on their sides, and not dice of the system's own. */
+  readonly standard: boolean;
+  /** How many sides they have, or can have when a formula decides. */
+  readonly sides: number;
+  readonly modifiers: readonly ("explode" | "rerollOnce")[];
+};
+
 /** The named dice of a roll, which its outcomes and its pushes can speak of. */
-export function groupsOf(source: string): { id: string; label: string; standard: boolean }[] {
+export function groupsOf(source: string): NamedDice[] {
   const parsed = parse(source);
   if (!parsed.ok) return [];
-  const found = new Map<string, { id: string; label: string; standard: boolean }>();
+  const found = new Map<string, NamedDice>();
   const look = (value: unknown): void => {
     if (typeof value !== "object" || value === null) return;
     const node = value as Partial<Extract<Ast, { kind: "pool" }>>;
     if (node.kind === "pool" && node.group && node.source)
-      found.set(node.group.id, { ...node.group, standard: node.source.kind === "dice" });
+      found.set(node.group.id, {
+        ...node.group,
+        standard: node.source.kind === "dice",
+        sides:
+          node.source.kind === "dice" && node.source.sides.kind === "numberLiteral"
+            ? node.source.sides.value
+            : MOST_SIDES,
+        modifiers: (node.modifiers ?? []).map(({ kind }) => kind),
+      });
     for (const child of Object.values(value)) look(child);
   };
   look(parsed.ast);

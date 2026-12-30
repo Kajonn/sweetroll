@@ -1,13 +1,10 @@
 import { type ComponentProps, type ReactNode, useRef, useState } from "react";
+import { NumberField, TextField } from "../../design/Field.tsx";
 import { readNumber } from "../../design/numbers.ts";
-import { NumberField, SelectField, TextField } from "../../design/Field.tsx";
 import { texts } from "../../i18n/texts.ts";
-import { withSource } from "../document/edit.ts";
 import { ID_PATTERN } from "../document/ids.ts";
-import type { Use } from "../document/uses.ts";
-import { comparisonsFor, inWords, type WordGroup, wordsFor } from "../document/words.ts";
-import { useBuilder } from "./BuilderContext.ts";
-import styles from "./builder.module.css";
+
+// The fields of the builder that every part of it needs.
 
 const t = texts("builderInputs", {
   name: "Name",
@@ -20,25 +17,6 @@ const t = texts("builderInputs", {
   identifierHint: "Formulas follow when you change it.",
   wrongId: "Small letters, digits and _, starting with a letter.",
   takenId: "Something else has this name.",
-  formula: "Formula",
-  says: "Says: {words}",
-  add: "Add to the formula",
-  choose: "Choose",
-  attributes: "Attributes",
-  item: "The item",
-  choices: "Choices before the roll",
-  target: "The other character",
-  roll: "The roll",
-  slots: "What they carry",
-  tables: "Tables",
-  calculations: "Calculations",
-  lookup: "{column} from {table}",
-  min: "The lowest of two",
-  max: "The highest of two",
-  floor: "Round down",
-  ceil: "Round up",
-  round: "Round",
-  if: "One or the other",
 });
 
 const LONGEST_NAME = 120;
@@ -140,139 +118,55 @@ export function AmountField({
   );
 }
 
-const GROUPS: readonly WordGroup[] = ["item", "attributes", "choices", "target", "roll", "slots"];
-/** `|` is where one goes on typing. */
-const CALCULATIONS = ["min", "max", "floor", "ceil", "round", "if"] as const;
-const written = (name: (typeof CALCULATIONS)[number]): string =>
-  ({ min: "min(|, )", max: "max(|, )", if: "if(|, , )" })[name as string] ?? `${name}(|)`;
-
-/** What formulas call something. It is seldom changed, and everything that knows it follows. */
-export function IdentifierField({
+/** A text that counts once it is complete, because others follow it or because it is read as something else. */
+export function SettledField({
   value,
-  taken,
+  check = () => undefined,
   onChange,
+  ...rest
 }: {
+  label: string;
+  hint?: ReactNode;
   value: string;
-  taken: ReadonlySet<string>;
+  /** What is wrong with a text, if anything. */
+  check?: (text: string) => string | undefined;
   onChange: (value: string) => void;
-}) {
+} & Pick<ComponentProps<typeof TextField>, "maxLength">) {
   const [draft, setDraft] = useState<string>();
-  const wrong =
-    draft === undefined || draft === value
-      ? undefined
-      : !ID_PATTERN.test(draft)
-        ? t("wrongId")
-        : taken.has(draft)
-          ? t("takenId")
-          : undefined;
-  const done = () => {
+  const wrong = draft === undefined || draft === value ? undefined : check(draft);
+  const settle = () => {
     if (draft !== undefined && draft !== value && wrong === undefined) onChange(draft);
     setDraft(undefined);
   };
   return (
     <TextField
-      label={t("identifier")}
-      hint={t("identifierHint")}
+      {...rest}
       value={draft ?? value}
       error={wrong}
-      maxLength={64}
       autoComplete="off"
       autoCapitalize="none"
       spellCheck={false}
       onChange={(event) => setDraft(event.target.value)}
-      onBlur={done}
-      onKeyDown={(event) => event.key === "Enter" && done()}
+      onBlur={settle}
+      onKeyDown={(event) => event.key === "Enter" && settle()}
     />
   );
 }
 
-/** A formula as it is written, with what it says and what it can read. */
-export function FormulaField({
-  label = t("formula"),
-  expressionId,
-  use,
+/** What formulas call something. It is seldom changed, and everything that knows it follows. */
+export const IdentifierField = ({
+  taken,
+  ...rest
 }: {
-  label?: string;
-  expressionId: string;
-  /** What the formula is for, which decides what it can read. */
-  use: Use;
-}) {
-  const { document, edit, findings } = useBuilder();
-  const field = useRef<HTMLDivElement>(null);
-  const caret = useRef<number>(undefined);
-  const source = document.expressions.find(({ id }) => id === expressionId)?.source ?? "";
-  const problem = findings.find((finding) => finding.expressionId === expressionId)?.message;
-  const change = (next: string) =>
-    edit((document) => withSource(document, expressionId, next), `source ${expressionId}`);
-  const words = [...wordsFor(document, use), ...comparisonsFor(document, use)];
-
-  const add = (text: string) => {
-    const place = caret.current ?? source.length;
-    const input = field.current?.querySelector("input");
-    const [before = "", after = ""] = text.split("|");
-    const gap = place > 0 && !/[\s(,]$/.test(source.slice(0, place)) ? " " : "";
-    change(source.slice(0, place) + gap + before + after + source.slice(place));
-    const next = place + gap.length + before.length;
-    caret.current = next;
-    // After the new text is in the field.
-    requestAnimationFrame(() => {
-      input?.focus();
-      input?.setSelectionRange(next, next);
-    });
-  };
-  return (
-    <div ref={field} className={styles.formula}>
-      <TextField
-        label={label}
-        value={source}
-        maxLength={1024}
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        error={problem}
-        hint={t("says", { words: inWords(document, use, source) })}
-        onChange={(event) => change(event.target.value)}
-        onSelect={(event) => {
-          caret.current = event.currentTarget.selectionStart ?? undefined;
-        }}
-      />
-      <SelectField label={t("add")} value="" onChange={(event) => add(event.target.value)}>
-        <option value="" disabled>
-          {t("choose")}
-        </option>
-        {GROUPS.map((group) => {
-          const inside = words.filter((word) => word.group === group);
-          return (
-            inside.length > 0 && (
-              <optgroup key={group} label={t(group)}>
-                {inside.map(({ source, label }) => (
-                  <option key={source} value={source}>
-                    {label}
-                  </option>
-                ))}
-              </optgroup>
-            )
-          );
-        })}
-        {document.referenceData.some(({ columns }) => columns) && (
-          <optgroup label={t("tables")}>
-            {document.referenceData.flatMap(({ id, label: table, columns = {} }) =>
-              Object.keys(columns).map((column) => (
-                <option key={`${id} ${column}`} value={`lookup("${id}", |, "${column}")`}>
-                  {t("lookup", { table, column })}
-                </option>
-              )),
-            )}
-          </optgroup>
-        )}
-        <optgroup label={t("calculations")}>
-          {CALCULATIONS.map((name) => (
-            <option key={name} value={written(name)}>
-              {t(name)}
-            </option>
-          ))}
-        </optgroup>
-      </SelectField>
-    </div>
-  );
-}
+  value: string;
+  taken: ReadonlySet<string>;
+  onChange: (value: string) => void;
+}) => (
+  <SettledField
+    {...rest}
+    label={t("identifier")}
+    hint={t("identifierHint")}
+    maxLength={64}
+    check={(id) => (ID_PATTERN.test(id) ? (taken.has(id) ? t("takenId") : undefined) : t("wrongId"))}
+  />
+);

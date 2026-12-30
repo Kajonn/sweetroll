@@ -136,6 +136,12 @@ export const optionsOf = (
 
 const TOTAL: Word = { group: "roll", source: "roll.total", label: t("total"), type: "number" };
 
+/** The attributes of one kind of character or of one item, as its rolls read them. */
+export const wordsOf = (document: SystemDocument, owner: Owner): Word[] =>
+  owner.kind === "entity"
+    ? wordsOfFields(fieldsOf(document, owner), "fields", "attributes")
+    : wordsOfFields(fieldsOf(document, owner), "item", "item");
+
 /** Everything that a formula of this use can read. */
 export function wordsFor(document: SystemDocument, use: Use): Word[] {
   const readers = readersOf(document, use);

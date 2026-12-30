@@ -47,7 +47,15 @@ describe("a roll as a list", () => {
           explode: "highest",
           counted: { kind: "countSymbol", symbol: "hit" },
         },
-        { kind: "formula", source: "if(inputs.edge, 1, 0)" },
+        { kind: "bonus", when: "inputs.edge", amount: 1 },
+      ],
+    ],
+    [
+      "d20 - if(fields.weary && inputs.edge, -2, 0) + if(inputs.edge, 1, 2)",
+      [
+        d20,
+        { kind: "bonus", less: true, when: "fields.weary && inputs.edge", amount: -2 },
+        { kind: "formula", source: "if(inputs.edge, 1, 2)" },
       ],
     ],
   ])("reads and writes %s", (source, terms) => {
@@ -73,8 +81,8 @@ describe("a roll as a list", () => {
     const source =
       'if(inputs.x, group("a", "A", dice(2, 6)), group("a", "A", dice(3, 6))) + group("f", "Fate", dice(4, "fudge"))';
     expect(groupsOf(source)).toEqual([
-      { id: "a", label: "A", standard: true },
-      { id: "f", label: "Fate", standard: false },
+      { id: "a", label: "A", standard: true, sides: 6, modifiers: [] },
+      { id: "f", label: "Fate", standard: false, sides: 1000, modifiers: [] },
     ]);
     expect(groupsOf("d20 +")).toEqual([]);
   });

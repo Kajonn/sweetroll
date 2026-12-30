@@ -19,6 +19,7 @@
 }
 
 .section > header h2 {
+  margin-inline-end: auto;
   font-size: var(--text-l);
 }
 

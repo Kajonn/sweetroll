@@ -12,7 +12,8 @@ import type { Field, FieldOf, Owner, ValueType } from "../document/types.ts";
 import { optionsOf } from "../document/words.ts";
 import { useBuilder } from "./BuilderContext.ts";
 import styles from "./builder.module.css";
-import { AmountField, FormulaField, NameField } from "./inputs.tsx";
+import { FormulaField } from "./formula-inputs.tsx";
+import { AmountField, NameField } from "./inputs.tsx";
 
 const t = texts("attributeSettings", {
   lowest: "Lowest",

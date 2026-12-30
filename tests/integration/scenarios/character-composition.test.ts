@@ -102,7 +102,7 @@ scenario("character rules: upgrade to a later version and go back", async ({ act
   await ada.status(`POST ${path}/composition`, 409, { target: at(v3), expectedRevision: revision, idempotencyKey: randomUUID() });
   const events = (await ada.json<{ events: Array<{ kind: string }> }>(`GET ${path}/activity`)).events.map((event) => event.kind);
   expect(events.slice(0, 2)).toEqual(["system_version_reverted", "system_version_upgraded"]);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 /** An item of an extension; its formula reads the hero's Might. */
 const embers = (name: string, heat: number) => ({
@@ -169,4 +169,4 @@ scenario("character rules: add, upgrade and remove an extension", async ({ actor
   await ada.status(`DELETE /systems/${first.extensionId}`, 409);
   const events = (await ada.json<{ events: Array<{ kind: string }> }>(`GET ${path}/activity`)).events.map((event) => event.kind);
   expect(events.filter((kind) => kind.startsWith("extension_"))).toEqual(["extension_removed", "extension_upgraded", "extension_added"]);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });

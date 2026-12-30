@@ -1,0 +1,64 @@
+/** People with an API token on a running app: the current one or the rewrite. */
+import { randomBytes } from "node:crypto";
+
+export type Target = "old" | "next";
+export type Server = { readonly target: Target; readonly base: string };
+
+const PATHS = {
+  old: { signIn: "/dev/signin", tokens: "/me/personal-tokens" },
+  next: { signIn: "/api/dev/signin", tokens: "/api/v1/personal-tokens" },
+} as const;
+
+export type Reply = { status: number; body: unknown };
+export type Call = (method: string, path: string, payload?: object) => Promise<Reply>;
+
+export const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** What the keys lead to in a reply's body, or undefined. */
+export function read(value: unknown, ...keys: string[]): unknown {
+  return keys.reduce<unknown>((inner, key) => (isObject(inner) ? inner[key] : undefined), value);
+}
+
+/** Reads `old=<url>` or `next=<url>`. */
+export function parseServer(argument: string | undefined): Server {
+  const [, target, base] = argument?.match(/^(old|next)=(https?:\/\/.+?)\/?$/) ?? [];
+  if (target === undefined || base === undefined) {
+    throw new Error("Name each server as old=<base URL> or next=<base URL>.");
+  }
+  return { target: target as Target, base };
+}
+
+/** Signs in a new person and gives them a token. Calls go to `/api/v1`. */
+export async function openAccount({ target, base }: Server, scopes: readonly string[]): Promise<Call> {
+  const paths = PATHS[target];
+  const origin = new URL(base).origin;
+  const send = async (method: string, path: string, headers: Record<string, string>, payload?: object) => {
+    const response = await fetch(`${base}${path}`, {
+      method,
+      headers: payload === undefined ? headers : { ...headers, "content-type": "application/json" },
+      ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+    });
+    return { response, status: response.status, body: (await response.json()) as unknown };
+  };
+  const credentials = {
+    code: `code-parity-${randomBytes(4).toString("hex")}`,
+    redirectUri: `${origin}/cb`,
+  };
+  const signIn = await send("POST", paths.signIn, {}, credentials);
+  const cookie = signIn.response.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+  const wanted = { label: "Parity", scopes, expiresInDays: 1 };
+  const issued = await send("POST", paths.tokens, { cookie, origin }, wanted);
+  const token = read(issued.body, "token");
+  if (typeof token !== "string") throw new Error(`${base} gave no token (${issued.status})`);
+  return async (method, path, payload) => {
+    const { status, body } = await send(
+      method,
+      `/api/v1${path}`,
+      { authorization: `Bearer ${token}` },
+      payload,
+    );
+    if (status === 429 || status >= 500) throw new Error(`${base} answered ${status} to ${method} ${path}`);
+    return { status, body };
+  };
+}

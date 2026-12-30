@@ -80,7 +80,7 @@ scenario("character images: set, replace and remove a portrait", async ({ actor,
   await ada.command(`POST /characters/${copy.characterId}/ownership-transfer`, { toUserId: bob.actorId, expectedRevision: 2 });
   await ada.status(`GET ${copied}/${second.portrait!.fileId}`, 404);
   await bob.download(`GET ${copied}/${second.portrait!.fileId}`);
-});
+}, { targets: ["old", "next"] });
 
 scenario("character images: an item's art", async ({ actor, phase, png }) => {
   const ada = await actor("ada", ["systems:read", "systems:write", ...player]);
@@ -136,4 +136,4 @@ scenario("character images: an item's art", async ({ actor, phase, png }) => {
   ({ revision } = await ada.command<Revision>(`DELETE ${path}/entries/${ropeId}`, { expectedRevision: revision }));
   await ada.status(`GET ${rope}`, 404);
   await ada.status(`PUT ${rope}`, 404, { ...upload, expectedCharacterRevision: revision, idempotencyKey: randomUUID() });
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });

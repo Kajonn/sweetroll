@@ -52,4 +52,4 @@ scenario("rules grammar: publish and play conditional d20 bonuses", async ({ act
       expect.objectContaining({ definitionId: "health.current", value: 6 }),
     ]));
   }
-});
+}, { targets: ["old", "next"] });

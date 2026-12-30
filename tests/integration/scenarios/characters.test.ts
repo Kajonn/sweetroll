@@ -93,7 +93,7 @@ scenario("characters: choose the rules and create", async ({ actor, phase }) => 
   // The character that exists keeps working, and its rules cannot be deleted.
   expect(await bob.json(`GET /characters/${created.characterId}`)).toEqual(sheet);
   await ada.status(`DELETE /systems/${systemId}`, 409);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 scenario("characters: ready-made characters and people the rules keep for the GM", async ({ actor }) => {
   const ada = await actor("ada", creator);
@@ -117,7 +117,7 @@ scenario("characters: ready-made characters and people the rules keep for the GM
   const wolf = await ada.command<Created>("POST /characters", { ...build, presetId: "ash_wolf", initialValues: { guard: 14 } }, 201);
   expect((await ada.json<Sheet>(`GET /characters/${wolf.characterId}`)).values).toMatchObject({ guard: 14, bite_die: 6, bite_bonus: 2, hp: { current: 6, max: 6 } });
   await ada.status("POST /characters", 422, { ...build, presetId: "no_such_preset", idempotencyKey: randomUUID() });
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 scenario("characters: list, rename, archive, recover, copy and hand over", async ({ actor, phase, versionId }) => {
   const ada = await actor("ada", creator);
@@ -190,7 +190,7 @@ scenario("characters: list, rename, archive, recover, copy and hand over", async
   expect((await ada.json<Page>("GET /characters")).characters.map(({ characterId }) => characterId).sort())
     .toEqual([copy.characterId, second.characterId, third.characterId].sort());
   expect((await cara.json<Page>("GET /characters")).characters.map(({ characterId }) => characterId)).toEqual([first.characterId]);
-});
+}, { targets: ["old", "next"] });
 
 scenario("characters: a stranger is refused on every route", async ({ actor, phase, versionId, png }) => {
   const ada = await actor("ada", creator);
@@ -241,4 +241,4 @@ scenario("characters: a stranger is refused on every route", async ({ actor, pha
   for (const [line, body] of writes) await reader.status(line, 403, { ...body, idempotencyKey: randomUUID() });
   await reader.status("POST /characters", 403, { name: "Mine", systemVersionId: versionId, entityDefinitionId: "character", idempotencyKey: randomUUID() });
   expect(await ada.json(`GET ${path}`)).toMatchObject({ name: "Aria", revision: 1 });
-});
+}, { targets: ["old", "next"] });

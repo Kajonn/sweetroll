@@ -54,7 +54,9 @@ function derivedEntryValues(view: CharacterViewV1): Map<string, CharacterSheet["
 }
 
 function sheetJson(character: CharacterRecord, resolved: RuntimeResolution): CharacterSheet {
-  const { composition, state } = character;
+  const { composition } = character;
+  // The rules give the stored values back in the order in which they define the fields.
+  const { state } = resolved;
   const derived = derivedEntryValues(resolved.projection);
   return {
     characterId: character.characterId,

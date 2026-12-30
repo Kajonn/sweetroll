@@ -1,7 +1,8 @@
 # Sweetroll (rewrite)
 
 The rewrite described in the [clean-slate rewrite plan](../docs/superpowers/plans/2026-12-02-clean-slate-rewrite.md).
-Tasks and progress are in the [P0–P1 implementation plan](../docs/superpowers/plans/2026-12-15-rewrite-p0-p1-implementation.md).
+Tasks and progress are in the implementation plans for [P0–P1](../docs/superpowers/plans/2026-12-15-rewrite-p0-p1-implementation.md),
+[P2](../docs/superpowers/plans/2026-12-29-rewrite-p2-systems.md) and [P3](../docs/superpowers/plans/2026-12-30-rewrite-p3-characters.md).
 
 ## Layout
 
@@ -9,8 +10,8 @@ Tasks and progress are in the [P0–P1 implementation plan](../docs/superpowers/
 | --- | --- |
 | `packages/rules` | The rules engine: package schema, rules language, dice and character resolution. Pure; no I/O. |
 | `packages/contracts` | The API's routes: who may call each one and the schemas of what it takes and answers. The server validates with them; `openapi.json` is generated from them. |
-| `apps/server` | The HTTP server: platform, command kernel, identity, request budgets, and features under `src/features/`: systems and extensions. |
-| `tools/` | Repository checks, such as line budgets; the browser baseline script (`tools/baseline/`); the parity inventory generator (`tools/parity/`); the spec ledger and link check (`tools/spec/`). |
+| `apps/server` | The HTTP server: platform, command kernel, identity, request budgets, and features under `src/features/`: systems, extensions and standalone characters. |
+| `tools/` | Repository checks, such as line budgets; the browser baseline script (`tools/baseline/`); the comparison with the current app (`tools/parity/`); a load run against either app (`tools/load/`); the spec ledger and link check (`tools/spec/`). |
 | `spec/` | The rewrite's present-tense specification, its decision log (`spec/decisions/`) and the generated parity inventory. Start at `spec/README.md`. |
 
 ## Work locally
@@ -45,6 +46,13 @@ node src/main.ts       # NODE_ENV defaults to development, which serves /api/dev
 
 The scenario suite in `tests/integration/scenarios` runs against it over HTTP
 with `SWEETROLL_SCENARIO_TARGET=next`; see that folder's README.
+
+Measure both apps under the same load of 50 people with a character each. The
+run fails when a 95th percentile is over the product spec's target:
+
+```sh
+node tools/load/characters.ts old=http://127.0.0.1:4810 next=http://127.0.0.1:4820
+```
 
 ## Change the API
 

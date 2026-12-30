@@ -95,6 +95,19 @@ Every mutation runs the same steps in one short transaction:
 - Packages come from the in-process cache, so evaluation inside the transaction
   stays short. Character commands never start from a publication, and
   publishing never changes a character or campaign.
+- **Sheet commands** (fields, resources, entries, actions, pushes and applied
+  rolls) read the character and its rules, open the transaction, lock the
+  character and resolve the intent against the locked state. A character that
+  got other rules in between has a new revision, so the command is refused as
+  stale. The revision grows only when a stored value changed; a roll alone
+  leaves it.
+- **Composition changes** are planned outside the transaction, from the revision
+  that the command names. The transaction locks the systems and then the
+  versions that the character moves to, and checks once more that the person may
+  use them.
+- **Pictures** have a revision of their own. The image is checked and stored
+  first, and goes again if the command that attaches it fails. A retry is
+  answered as before only while its picture is still the current one.
 - **Draft save** checks the revision, decodes the bounded document and assesses
   it, then locks, checks the revision again, replaces the draft, bumps the
   revision and appends audit in the transaction.
@@ -190,7 +203,11 @@ authorization check. Cached packages are shared and frozen.
   `command_receipts`, `audit_log` (scope type and ID kept as values, so audit
   survives deletion), `activity` (campaign and character IDs, audience),
   `assets` with `asset_refs`. A composition is stored on the character or
-  campaign row, current and previous.
+  campaign row, current and previous. `character_versions` names every version in
+  the two, and the foreign key keeps those versions from being deleted.
+- `rolls` holds every roll, whether it can be pushed or not, with its parent
+  when it is a push; at most one push of a roll exists. `deck_states` holds the
+  order of the cards that are left in a deck.
 - `db:init` runs as a role that owns the schema; the server runs as a role
   without DDL rights (decision [W11](decisions/W11-runtime-database-role.md)).
   Initialization is transactional and serialized, and repeated startup keeps

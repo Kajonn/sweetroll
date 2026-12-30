@@ -73,7 +73,8 @@ direct input, item slots and a flat list of action buttons.
   subtracting it (damage, spending) or adding it (healing), in a
   revision-checked, idempotent command. The roll must be visible to that
   person and come from the character's campaign, or for a standalone character
-  be one of its own rolls; only positive totals apply. The change is recorded
+  be one of its own rolls, pushed ones included; only positive totals apply.
+  The change is recorded
   as `character_roll_applied`. The sheet lists up to 20 applicable rolls per
   resource. The control is online only.
 - **Conditional layout.** Sections and elements take `visibleWhen`, a boolean

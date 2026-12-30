@@ -123,7 +123,7 @@ scenario("character play: carry items and use what they grant", async ({ actor, 
     "entry_removed", "entry_updated", "entry_updated", "character_action_executed", "character_action_executed", "character_action_executed",
     "entry_added", "entry_added", "entry_added", "character_created",
   ]);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 scenario("character play: draw from a deck of one's own", async ({ actor, phase }) => {
   const { ada, path, act, activity, versionId, ...hero } = await sheetOf(actor);
@@ -161,7 +161,7 @@ scenario("character play: draw from a deck of one's own", async ({ actor, phase 
   expect(dataset.records).toHaveLength(12);
   expect(dataset.records[0]).toEqual({ id: "ember_first", label: "First of Ember", values: { suit: "Ember", rank: 1 } });
   await ada.status(`GET ${path}/reference-data/no_such_table`, 404);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });
 
 scenario("character play: push a roll and apply a roll", async ({ actor, phase }) => {
   const { ada, path, act, sheet, activity, ...hero } = await sheetOf(actor, { ability: 6 });
@@ -221,4 +221,4 @@ scenario("character play: push a roll and apply a roll", async ({ actor, phase }
   await act("check", { audience: "campaign", expectedRevision: applied.revision }, 400);
   await act("check", { audience: "gm_only", expectedRevision: applied.revision }, 400);
   await act("check", { targetCharacterId: randomUUID(), expectedRevision: applied.revision }, 400);
-}, { usesFixture: false });
+}, { usesFixture: false, targets: ["old", "next"] });

@@ -8,32 +8,16 @@
  * agree by failing alike. Identifiers and timestamps are ignored. Checksums
  * cover identifiers, so each is checked against its own package instead.
  */
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 import { calculatePackageChecksum } from "../../packages/rules/src/package/canonical.ts";
+import { type Call, isObject, openAccount, parseServer, type Reply, read, type Server } from "./accounts.ts";
 import { type PublishCase, publishCases } from "./publish-cases.ts";
-
-export type Target = "old" | "next";
-
-const PATHS = {
-  old: { signIn: "/dev/signin", tokens: "/me/personal-tokens" },
-  next: { signIn: "/api/dev/signin", tokens: "/api/v1/personal-tokens" },
-} as const;
 
 /** An account may check 12 drafts and publish 6 times a minute; a case checks twice and publishes once. */
 const CASES_PER_ACCOUNT = 5;
 
-type Reply = { status: number; body: unknown };
-type Call = (method: string, path: string, payload?: object) => Promise<Reply>;
 export type Outcome = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** What `at("a", "b")` reads from a reply's body, or undefined. */
-function read(value: unknown, ...keys: string[]): unknown {
-  return keys.reduce<unknown>((inner, key) => (isObject(inner) ? inner[key] : undefined), value);
-}
 
 const IDENTITIES = new Set(["systemId", "versionId"]);
 const TIMES = new Set(["createdAt", "updatedAt", "exportedAt"]);
@@ -90,51 +74,6 @@ const workspaceOutcome = ({ status, body }: Reply): Outcome => ({
   document: read(body, "draft", "document"),
   assessment: read(body, "assessment"),
 });
-
-async function openAccount(target: Target, base: string): Promise<Call> {
-  const paths = PATHS[target];
-  const origin = new URL(base).origin;
-  const send = async (method: string, path: string, headers: Record<string, string>, payload?: object) => {
-    const response = await fetch(`${base}${path}`, {
-      method,
-      headers: payload === undefined ? headers : { ...headers, "content-type": "application/json" },
-      ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
-    });
-    return { response, status: response.status, body: (await response.json()) as unknown };
-  };
-  const signIn = await send(
-    "POST",
-    paths.signIn,
-    {},
-    {
-      code: `code-publisher-${randomBytes(4).toString("hex")}`,
-      redirectUri: `${origin}/cb`,
-    },
-  );
-  const cookie = signIn.response.headers.getSetCookie()[0]?.split(";")[0] ?? "";
-  const issued = await send(
-    "POST",
-    paths.tokens,
-    { cookie, origin },
-    {
-      label: "Publish parity",
-      scopes: ["systems:read", "systems:write"],
-      expiresInDays: 1,
-    },
-  );
-  const token = read(issued.body, "token");
-  if (typeof token !== "string") throw new Error(`${base} gave no token (${issued.status})`);
-  return async (method, path, payload) => {
-    const { status, body } = await send(
-      method,
-      `/api/v1${path}`,
-      { authorization: `Bearer ${token}` },
-      payload,
-    );
-    if (status === 429 || status >= 500) throw new Error(`${base} answered ${status} to ${method} ${path}`);
-    return { status, body };
-  };
-}
 
 /** Takes one fixture through validate, create, save, preview, publish and export. */
 async function play(call: Call, fixture: PublishCase): Promise<Outcome> {
@@ -215,31 +154,23 @@ const NAMES_THE_PLACE = /^\/(previewed|published)\/diagnostics\/\d+\/path: "" â‰
 export const unintended = (found: readonly string[]): string[] =>
   found.filter((line) => !NAMES_THE_PLACE.test(line));
 
-async function playAll(target: Target, base: string, cases: readonly PublishCase[]): Promise<Outcome[]> {
+async function playAll(server: Server, cases: readonly PublishCase[]): Promise<Outcome[]> {
   const outcomes: Outcome[] = [];
   let account: Call | undefined;
   for (const [index, fixture] of cases.entries()) {
-    if (account === undefined || index % CASES_PER_ACCOUNT === 0) account = await openAccount(target, base);
+    if (account === undefined || index % CASES_PER_ACCOUNT === 0) {
+      account = await openAccount(server, ["systems:read", "systems:write"]);
+    }
     outcomes.push(await play(account, fixture));
   }
   return outcomes;
-}
-
-function parseServer(argument: string | undefined): { target: Target; base: string } {
-  const [, target, base] = argument?.match(/^(old|next)=(https?:\/\/.+?)\/?$/) ?? [];
-  if (target === undefined || base === undefined) {
-    throw new Error("Usage: node tools/parity/publish.ts old=<base URL> next=<base URL>");
-  }
-  return { target: target as Target, base };
 }
 
 if (import.meta.main) {
   const reference = parseServer(process.argv[2]);
   const candidate = parseServer(process.argv[3]);
   const cases = await publishCases();
-  const [left, right] = await Promise.all(
-    [reference, candidate].map(({ target, base }) => playAll(target, base, cases)),
-  );
+  const [left, right] = await Promise.all([reference, candidate].map((server) => playAll(server, cases)));
   let differing = 0;
   for (const [index, fixture] of cases.entries()) {
     const found = [

@@ -1,6 +1,7 @@
 # Rewrite P3: characters
 
-**Status: in progress.** Written on owner instruction 2026-12-30 ("Continue with
+**Status: complete.** All tasks are done and the exit gate is met (Section 6).
+Written on owner instruction 2026-12-30 ("Continue with
 the whole plan until you reach a point where my input is required"). No question
 is open for the owner.
 
@@ -84,3 +85,30 @@ These pass over HTTP against both apps in CI: `characters`, `character-play`,
 | Task | State |
 |---|---|
 | P3.1 | Done. Eleven scenarios in four files pass in-process and over HTTP against the current app. They call 42 of the 43 character operations; `roll-options` needs a campaign and has its own scenario |
+| P3.2 | Done. The contract comparison covers 62 operations; every difference names its decision |
+| P3.3 | Done. A fourth table, `character_versions`, names every version a character is on or can go back to. Deleting a system needs no check of its own: the database refuses it |
+| P3.4 | Done |
+| P3.5 | Done. A sheet command does not retry when the character got other rules in the meantime: the new rules come with a new revision, so the command is stale anyway |
+| P3.6 | Done. A pushed roll of a standalone character can be applied to a resource; the current app offers this only in a campaign |
+| P3.7 | Done |
+| P3.8 | Done. Systems and characters share the code that stores and attaches a picture |
+| P3.9 | Done. Extensions that can be added include one that the character has just left, at its latest version; the current app offers only the way back |
+| P3.10 | Done. See below |
+
+**Exit gate, 2026-12-30.**
+
+- The eight scenario files (15 scenarios) pass over HTTP against both apps.
+- The publish script of `sweetroll-dnd5e` creates its character, adds the
+  entries and reads the expected values on the rewrite.
+- Load on one machine, one app after the other, with
+  `next/tools/load/characters.ts` (95th percentile):
+
+  | | Current app | Rewrite | Target |
+  |---|---|---|---|
+  | 500 sheet reads | 13.4 ms | 6.7 ms | 300 ms |
+  | 200 resource changes | 29.0 ms | 21.0 ms | 300 ms |
+  | 200 rolls | 28.9 ms | 20.8 ms | 500 ms |
+
+- A race that the tests found and that is fixed: creating a character and
+  deleting its system at the same moment could deadlock. Both now lock systems
+  before versions.

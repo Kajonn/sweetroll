@@ -45,9 +45,9 @@ scenario to write.
 | `campaign-membership` | to write | §3, §7.1, §9 | 16 | 8 | 0 |
 | `campaigns` | to write | §7.1, §12.3 | 8 | 6 | 0 |
 | `dice-pool` | exists | §6.4, §7.5 | 7 | 7 | 6 |
-| `rules-data` | exists | §6.1, §6.6 | 6 | 6 | 6 |
-| `resources` | exists | §6.3 | 6 | 5 | 5 |
-| `characters` | exists | §7.4, §12.3 | 10 | 10 | 10 |
+| `rules-data` | runs on the rewrite | §6.1, §6.6 | 6 | 6 | 6 |
+| `resources` | runs on the rewrite | §6.3 | 6 | 5 | 5 |
+| `characters` | runs on the rewrite | §7.4, §12.3 | 10 | 10 | 10 |
 | `system-authoring` | runs on the rewrite | §6.1, §6.5, §6.6 | 16 | 16 | 16 |
 | `public-contract` | runs on the rewrite | §13.3 | 1 | 1 | 1 |
 
@@ -386,10 +386,10 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | --- | --- | --- | --- |
 | `campaign-isolation` | 1 | old | §7.1, §9 |
 | `card-decks` | 1 | old | §6.4 |
-| `character-composition` | 2 | old | §6.7, §6.8 |
-| `character-images` | 2 | old | §7.8 |
-| `character-play` | 3 | old | §6.1, §6.4 |
-| `characters` | 4 | old | §7.4, §12.3 |
+| `character-composition` | 2 | old, next | §6.7, §6.8 |
+| `character-images` | 2 | old, next | §7.8 |
+| `character-play` | 3 | old, next | §6.1, §6.4 |
+| `characters` | 4 | old, next | §7.4, §12.3 |
 | `custom-dice` | 1 | old | §6.4 |
 | `dice-pool` | 1 | old | §6.4 |
 | `dynamic-pools` | 1 | old | §6.4 |
@@ -400,10 +400,10 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `knave` | 1 | old | §16.2 |
 | `opposed-rolls` | 1 |  | §7.5 |
 | `public-contract` | 1 | old, next | §13.3 |
-| `resources` | 1 | old | §6.3 |
-| `rules-data` | 1 | old | §6.1 |
-| `rules-grammar` | 1 | old | §6.4 |
-| `rules-outcomes` | 2 | old | §6.4 |
+| `resources` | 1 | old, next | §6.3 |
+| `rules-data` | 1 | old, next | §6.1 |
+| `rules-grammar` | 1 | old, next | §6.4 |
+| `rules-outcomes` | 2 | old, next | §6.4 |
 | `system-authoring` | 4 | old, next | §6.5, §6.6 |
 | `system-images` | 2 | old, next | §7.8 |
 

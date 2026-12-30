@@ -87,7 +87,11 @@ export const runAction = (
     },
   activity: (_extra, { resolution: { changedDefinitionIds } }) => ({
     kind: "character_action_executed",
-    payload: { actionId: action.actionId, changedDefinitionIds },
+    payload: {
+      actionId: action.actionId,
+      ...(action.entryId !== undefined && { entryId: action.entryId }),
+      changedDefinitionIds,
+    },
   }),
   result: commandResult,
 });

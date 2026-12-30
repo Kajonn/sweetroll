@@ -12,8 +12,6 @@ const api = process.env.SWEETROLL_API ?? "http://127.0.0.1:4820";
 // shows every design component by itself.
 export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === "stories" ? [] : [early(), offline(), compressed()])],
-  // The browser tests and the speed measurements have a sheet of their own.
-  define: { __BENCH__: JSON.stringify(process.env.SWEETROLL_BENCH !== undefined) },
   server: { port: 5180, strictPort: true, proxy: { "/api": api } },
   preview: { strictPort: true, proxy: { "/api": api } },
   build: {

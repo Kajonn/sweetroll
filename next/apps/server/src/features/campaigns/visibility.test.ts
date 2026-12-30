@@ -4,6 +4,7 @@ import type {
   CampaignTemplate,
   CampaignTemplatePage,
   CharacterActivity,
+  CharacterPlay,
   Content,
   ContentPage,
   ContentPreview,
@@ -128,6 +129,15 @@ describe.skipIf(!hasTestDatabase)("what each member sees", () => {
   };
   const activityOf = async (client: TestClient) =>
     (await client.call<CampaignActivity>("GET", `${table.path}/activity?limit=100`)).body?.events ?? [];
+
+  it("the sheet of a character, with what its reader may do", async () => {
+    expect(await whoSees(reads(`${hero.path}/play`))).toEqual(["gm", "co", "mara"]);
+    const readBy = (client: TestClient) =>
+      testCharacter(client, hero.characterId).get<CharacterPlay>("/play");
+    const shown = { campaignName: "River Keep", playable: true };
+    expect(await readBy(people.mara)).toMatchObject({ ...shown, rights: { manage: false, own: false } });
+    expect(await readBy(people.gm)).toMatchObject({ ...shown, rights: { manage: true, own: false } });
+  });
 
   it.each(Object.keys(NOTES))("a note for %s", async (audience) => {
     const contentId = notes[audience];

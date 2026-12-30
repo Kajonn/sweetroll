@@ -1,6 +1,7 @@
 import type { CharacterPlay } from "@sweetroll/contracts";
 import { estimate } from "@sweetroll/rules/estimate";
 import { changeOf, type SheetCommand } from "./commands.ts";
+import { type Subject, subjectOf } from "./subject.ts";
 
 // What this device keeps of a character: the last answer of the server and
 // the commands that it does not contain yet. Every change is one of the
@@ -11,6 +12,8 @@ export type Queued = {
   readonly id: string;
   readonly command: SheetCommand;
   readonly queuedAt: number;
+  /** What the sheet showed of the value when the person changed it. */
+  readonly seen?: Subject["value"];
   /** Another key makes it another command. */
   readonly key: string;
   /** Set before it is first sent. A repeat has to be the same request. */
@@ -77,7 +80,11 @@ export const withCommand = (
   record: CharacterRecord,
   command: SheetCommand,
   ids: { id: string; key: string; queuedAt: number },
-): CharacterRecord => ({ ...record, queue: [...record.queue, { ...ids, command }] });
+): CharacterRecord => {
+  const play = shown(record);
+  const seen = play && subjectOf(play.view, command)?.value;
+  return { ...record, queue: [...record.queue, { ...ids, command, ...(seen !== undefined && { seen }) }] };
+};
 
 export function withAttempt(record: CharacterRecord, id: string): CharacterRecord {
   const expectedRevision = knownRevision(record);
@@ -97,7 +104,7 @@ export const withRefusal = (record: CharacterRecord, id: string, refused: Refusa
 
 /** The same wish once more, as a new command on the sheet as it is now. */
 export const withRetry = (record: CharacterRecord, id: string, key: string): CharacterRecord =>
-  change(record, id, ({ id, command, queuedAt }) => ({ id, command, queuedAt, key }));
+  change(record, id, ({ expectedRevision: _, refused: __, ...queued }) => ({ ...queued, key }));
 
 export const without = (record: CharacterRecord, id: string): CharacterRecord => ({
   ...record,

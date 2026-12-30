@@ -6178,7 +6178,7 @@
   "/characters/{characterId}/applicable-rolls": {
    "get": {
     "operationId": "listCharacterApplicableRolls",
-    "description": "List up to 20 recent rolls with a positive total that can be applied to a resource.",
+    "description": "List up to 20 recent rolls with a positive total that can be applied to a resource. Drawn cards are none.",
     "security": [
      {
       "bearerAuth": []
@@ -38224,6 +38224,10 @@
     "required": [
      "character",
      "view",
+     "playable",
+     "rights",
+     "rules",
+     "campaignName",
      "portrait",
      "entryImages",
      "decks",
@@ -38235,6 +38239,76 @@
      },
      "view": {
       "$ref": "#/components/schemas/CharacterView"
+     },
+     "playable": {
+      "description": "False while the character or its campaign is archived.",
+      "type": "boolean"
+     },
+     "rights": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+       "manage",
+       "own"
+      ],
+      "properties": {
+       "manage": {
+        "description": "Archive and recover it.",
+        "type": "boolean"
+       },
+       "own": {
+        "description": "Copy it, hand it over and move it to other rules.",
+        "type": "boolean"
+       }
+      }
+     },
+     "rules": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+       "systemName",
+       "semanticVersion",
+       "extensions"
+      ],
+      "properties": {
+       "systemName": {
+        "type": "string"
+       },
+       "semanticVersion": {
+        "type": "string"
+       },
+       "extensions": {
+        "maxItems": 16,
+        "type": "array",
+        "items": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "name",
+          "semanticVersion"
+         ],
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "semanticVersion": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "campaignName": {
+      "description": "The campaign the character is in; null for a standalone character.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "portrait": {
       "$ref": "#/components/schemas/PortraitState"

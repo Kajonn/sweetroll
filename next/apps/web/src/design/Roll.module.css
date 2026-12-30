@@ -162,3 +162,27 @@
 .details[open] summary svg {
   rotate: 180deg;
 }
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cards li {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-inline-size: 72px;
+  max-inline-size: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 9px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.cards small {
+  color: var(--muted);
+  font-size: var(--text-s);
+}

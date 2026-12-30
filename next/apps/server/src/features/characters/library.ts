@@ -1,4 +1,4 @@
-import type { ApplicableRolls, CharacterDecks, EntryTemplates } from "@sweetroll/contracts";
+import type { ApplicableRolls, CharacterDecks, EntryTemplates, RulesNames } from "@sweetroll/contracts";
 import { campaignRollRequirements, unqualifiedId } from "@sweetroll/rules";
 import type { SystemPackageV1 } from "@sweetroll/rules/package";
 import type { ObjectTemplateV1 } from "@sweetroll/rules/schema";
@@ -17,6 +17,27 @@ export async function characterRules(
 ): Promise<CommandResult<SystemPackageV1>> {
   const loaded = await services.packages.loadEffective(composition.systemVersionId, composition.extensions);
   return loaded.ok ? { ok: true, replayed: false, result: loaded.value } : rulesFailure(loaded.error);
+}
+
+/** What the system, its extensions and the campaign of a character are called. */
+export async function readNames(
+  tx: Queryable,
+  { composition, placement }: CharacterRecord,
+): Promise<{ rules: RulesNames; campaignName: string | null }> {
+  const { systemVersionId, extensions } = composition;
+  const { rows } = await tx.query<{ id: string; name: string; version: string | null }>(
+    `SELECT v.id, s.name, v.semantic_version AS version
+     FROM system_versions v JOIN systems s ON s.id = v.system_id WHERE v.id = ANY($1::uuid[])
+     UNION ALL SELECT id, title, NULL FROM campaigns WHERE id = $2`,
+    [[systemVersionId, ...extensions.map(({ versionId }) => versionId)], placement?.campaignId ?? null],
+  );
+  const named = new Map(rows.map(({ id, name, version }) => [id, { name, semanticVersion: version ?? "" }]));
+  const of = (id: string) => named.get(id) ?? { name: "", semanticVersion: "" };
+  const { name: systemName, semanticVersion } = of(systemVersionId);
+  return {
+    rules: { systemName, semanticVersion, extensions: extensions.map(({ versionId }) => of(versionId)) },
+    campaignName: placement && of(placement.campaignId).name,
+  };
 }
 
 type Offer = EntryTemplates["templates"][number];
@@ -76,7 +97,8 @@ export async function applicableRolls(
   const { sql, params } = rollsSeen(character, userId);
   const { rows } = await tx.query<{ id: string; output: string; total: number }>(
     `SELECT r.id, r.result->>'output' AS output, r.total FROM rolls r
-     WHERE ${sql} AND r.total > 0 ORDER BY r.created_at DESC, r.id DESC LIMIT 20`,
+     WHERE ${sql} AND r.total > 0 AND r.result->'breakdown'->'cards' IS NULL
+     ORDER BY r.created_at DESC, r.id DESC LIMIT 20`,
     [...params],
   );
   return rows.map(({ id, output, total }) => ({ rollId: id, output, total }));

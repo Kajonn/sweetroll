@@ -7,11 +7,9 @@ const Later = page(() => import("./Later.tsx"));
 export const SCREENS: readonly { path: string; page: Page }[] = [
   { path: "/account", page: page(() => import("../account/Account.tsx")) },
   { path: "/characters", page: Later },
+  { path: "/characters/:characterId", page: page(() => import("../characters/Character.tsx")) },
   { path: "/campaigns", page: Later },
   { path: "/systems", page: Later },
-  ...(__BENCH__
-    ? [{ path: "/bench/:characterId", page: page(() => import("../../tests/bench/Bench.tsx")) }]
-    : []),
 ];
 
 const PATIENCE_MS = 500;

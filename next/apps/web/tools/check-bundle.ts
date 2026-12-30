@@ -17,6 +17,7 @@ export type Manifest = Record<string, Chunk>;
 export const BUDGETS: Readonly<Record<string, number>> = {
   "index.html": 95,
   "src/account/Account.tsx": 110,
+  "src/characters/Character.tsx": 118,
 };
 
 /** Every script that a chunk needs before it runs. */

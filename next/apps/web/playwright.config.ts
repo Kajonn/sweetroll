@@ -36,7 +36,6 @@ export default defineConfig({
     },
     runs("app") && {
       command: `npx vite build --outDir dist/tested --logLevel warn && node tests/support/serve.ts ${APP_PORT}`,
-      env: { SWEETROLL_BENCH: "1" },
       url: `http://127.0.0.1:${APP_PORT}/health/ready`,
       reuseExistingServer: false,
       gracefulShutdown: { signal: "SIGTERM" as const, timeout: 5_000 },

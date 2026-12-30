@@ -270,6 +270,10 @@ describe.skipIf(!hasTestDatabase)("creating and reading characters", () => {
     const play = await hero.get<CharacterPlay>("/play");
     expect(play).toMatchObject({
       character: await hero.sheet(),
+      rules: { semanticVersion: "1.0.0", extensions: [] },
+      campaignName: null,
+      playable: true,
+      rights: { manage: true, own: true },
       portrait: { revision: 0, portrait: null },
       entryImages: [],
       decks: [],

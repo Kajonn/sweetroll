@@ -1,8 +1,9 @@
 import type { SheetChange } from "@sweetroll/rules/estimate";
 import type { Call, CallInput, CallOutput, RouteKey } from "../api/call.ts";
 
-// What a person can do on a sheet without a connection. Each waits in the
-// queue of its character and is sent as one request.
+// What a person can do on a sheet. Each waits in the queue of its character
+// and is sent as one request. The screen offers actions, pushes and rolls to
+// apply only with a connection; once chosen they are as safe as the rest.
 
 type Asked<Key extends RouteKey> =
   CallInput<Key> extends { body: infer Body } ? Omit<Body, "expectedRevision" | "idempotencyKey"> : never;
@@ -15,6 +16,8 @@ const ADD = "POST /characters/{characterId}/entries";
 const UPDATE = "PATCH /characters/{characterId}/entries/{entryId}";
 const REMOVE = "DELETE /characters/{characterId}/entries/{entryId}";
 const ACT = "POST /characters/{characterId}/actions/{actionId}";
+const PUSH = "POST /characters/{characterId}/rolls/{rollId}/push";
+const APPLY = "POST /characters/{characterId}/resources/{resourceId}/apply-roll";
 
 export type SheetCommand =
   | Extract<SheetChange, { kind: "setField" }>
@@ -25,13 +28,21 @@ export type SheetCommand =
   | ({ kind: "addEntry"; label: string } & Asked<typeof ADD>)
   | ({ kind: "updateEntry"; entryId: string } & Asked<typeof UPDATE>)
   | { kind: "removeEntry"; entryId: string }
-  | ({ kind: "act"; actionId: string } & Asked<typeof ACT>);
+  | ({ kind: "act"; actionId: string } & Asked<typeof ACT>)
+  /** `actionId` is the action of the roll, for what the screen calls it. */
+  | { kind: "push"; rollId: string; actionId: string; entryId?: string }
+  /** `total` is what the roll came to. */
+  | ({ kind: "applyRoll"; resourceId: string; total: number } & Asked<typeof APPLY>);
 
 export type Answer = Partial<CallOutput<typeof ACT>> & { characterId: string; revision: number };
 
 /** What the sheet can show of a command before the server answers. A roll shows nothing. */
-export const changeOf = (command: SheetCommand): SheetChange | undefined =>
-  command.kind === "act" ? undefined : command;
+export function changeOf(command: SheetCommand): SheetChange | undefined {
+  if (command.kind === "act" || command.kind === "push") return undefined;
+  if (command.kind !== "applyRoll") return command;
+  const { resourceId, direction, total } = command;
+  return { kind: "adjustResource", resourceId, delta: direction === "add" ? total : -total };
+}
 
 export function send(
   call: Call,
@@ -89,6 +100,12 @@ export function send(
     case "act": {
       const { kind: _, actionId, ...how } = command;
       return call(ACT, { params: { characterId, actionId }, body: { ...how, ...meta } });
+    }
+    case "push":
+      return call(PUSH, { params: { characterId, rollId: command.rollId }, body: meta });
+    case "applyRoll": {
+      const { resourceId, rollId, direction } = command;
+      return call(APPLY, { params: { characterId, resourceId }, body: { rollId, direction, ...meta } });
     }
   }
 }

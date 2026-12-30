@@ -1,4 +1,4 @@
-import { ChevronDown, Dices, Settings2, X } from "lucide-react";
+import { ChevronDown, Dices, type LucideIcon, Settings2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatNumber, texts } from "../i18n/texts.ts";
 import { IconButton } from "./Button.tsx";
@@ -18,6 +18,7 @@ const t = texts("roll", {
 export function RollButton({
   name,
   hint,
+  icon: Icon = Dices,
   busy = false,
   disabled = false,
   onRoll,
@@ -25,6 +26,7 @@ export function RollButton({
 }: {
   name: string;
   hint?: ReactNode;
+  icon?: LucideIcon;
   busy?: boolean;
   disabled?: boolean;
   onRoll: () => void;
@@ -39,7 +41,7 @@ export function RollButton({
         aria-busy={busy || undefined}
         onClick={busy ? undefined : onRoll}
       >
-        <Dices size={22} aria-hidden />
+        <Icon size={22} aria-hidden />
         <span>
           {name}
           {hint && <small>{hint}</small>}
@@ -59,22 +61,28 @@ export type ShownDie = {
   dropped?: boolean;
 };
 
+export type ShownCard = { readonly id: string; readonly name: string; readonly text?: string };
+
 /** The one place where a result shows, with what can be done with it. */
 export function RollResult({
   name,
   total,
   outcome,
-  dice,
+  dice = [],
+  cards = [],
   summary,
   actions,
   details,
   onClose,
 }: {
   name: string;
+  /** Null for a result that is no number, such as a card. */
   total: number | null;
   /** The named result, such as "Success". */
   outcome?: string | undefined;
-  dice: readonly ShownDie[];
+  dice?: readonly ShownDie[];
+  cards?: readonly ShownCard[];
+  /** What was added to the dice. */
   summary?: ReactNode;
   actions?: ReactNode;
   details?: ReactNode;
@@ -90,9 +98,19 @@ export function RollResult({
         </div>
         {onClose && <IconButton icon={X} label={t("close")} onClick={onClose} />}
       </div>
-      {(dice.length > 0 || actions) && (
+      {cards.length > 0 && (
+        <ul className={styles.cards}>
+          {cards.map(({ id, name, text }) => (
+            <li key={id}>
+              <b>{name}</b>
+              {text && <small>{text}</small>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {(dice.length > 0 || summary || actions) && (
         <div className={styles.row}>
-          {dice.length > 0 && (
+          {(dice.length > 0 || summary) && (
             <ul className={styles.dice}>
               {dice.map((die, place) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: dice have no other name than their place.

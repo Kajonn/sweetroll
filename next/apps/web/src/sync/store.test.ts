@@ -85,3 +85,30 @@ it("opens a list with what was kept, and asks the server", async () => {
   );
   expect(await new QueryClient().fetchQuery({ queryKey, queryFn: without })).toBe("online");
 });
+
+it("keeps only what may stay, and asks nothing while what is kept will do", async () => {
+  const store = await open();
+  const queryKey = ["templates", "c1", 4];
+  type Kept = { rules: number; names: string[] };
+  const read = vi.fn(async (): Promise<Kept> => ({ rules: 1, names: ["Rope", "Secret"] }));
+  const ask = (rules: number) =>
+    new QueryClient().fetchQuery({
+      queryKey: [...queryKey, rules],
+      queryFn: storedRead<Kept>(async () => store, read, {
+        enough: (kept) => kept.rules === rules,
+        keep: ({ names, ...rest }) => ({ ...rest, names: names.filter((name) => name !== "Secret") }),
+        keptAs: queryKey,
+      }),
+    });
+  expect((await ask(1)).names).toEqual(["Rope", "Secret"]);
+  expect((await ask(1)).names).toEqual(["Rope"]);
+  expect(read).toHaveBeenCalledTimes(1);
+  await ask(2);
+  expect(read).toHaveBeenCalledTimes(2);
+
+  // A character that is gone takes with it whatever else was kept about it.
+  await store.write(JSON.stringify(["templates", "c2"]), { value: "another", readAt: 0 });
+  await store.remove("c1");
+  expect(await store.read(JSON.stringify(queryKey))).toBeUndefined();
+  expect(await store.read(JSON.stringify(["templates", "c2"]))).toMatchObject({ value: "another" });
+});

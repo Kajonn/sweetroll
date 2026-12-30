@@ -11,7 +11,7 @@ const SCRIPT = fileURLToPath(new URL("../src/early/script.ts", import.meta.url))
  * together with the app when someone opens one of these addresses.
  */
 const SCREENS: Readonly<Record<string, string>> = {
-  "^/bench/": "tests/bench/Bench.tsx",
+  "^/characters/[\\da-f-]{36}$": "src/characters/Character.tsx",
 };
 
 /** Puts src/early/script.ts into the page, where it runs before any file has loaded. */

@@ -169,7 +169,6 @@
 @media (min-width: 900px) {
   .columns {
     grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-    align-items: start;
   }
 }
 

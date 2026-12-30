@@ -92,9 +92,26 @@ export const CharacterActivity = object({
 });
 export type CharacterActivity = Static<typeof CharacterActivity>;
 
+/** What a person calls the rules that a character is built on. */
+const RulesNames = object({
+  systemName: Text,
+  semanticVersion: Text,
+  extensions: Type.Array(object({ name: Text, semanticVersion: Text }), { maxItems: 16 }),
+});
+export type RulesNames = Static<typeof RulesNames>;
+
 export const CharacterPlay = object({
   character: CharacterSheet,
   view: CharacterViewV1Schema,
+  playable: Type.Boolean({ description: "False while the character or its campaign is archived." }),
+  rights: object({
+    manage: Type.Boolean({ description: "Archive and recover it." }),
+    own: Type.Boolean({ description: "Copy it, hand it over and move it to other rules." }),
+  }),
+  rules: RulesNames,
+  campaignName: Type.Union([Text, Type.Null()], {
+    description: "The campaign the character is in; null for a standalone character.",
+  }),
   portrait: PortraitState,
   entryImages: Type.Array(
     object({ entryId: Uuid, revision: ImageRevision, image: ImageState.properties.image }),
@@ -182,7 +199,8 @@ export const characterRollRoutes = {
     id: "listCharacterApplicableRolls",
     method: "GET",
     path: "/characters/{characterId}/applicable-rolls",
-    description: "List up to 20 recent rolls with a positive total that can be applied to a resource.",
+    description:
+      "List up to 20 recent rolls with a positive total that can be applied to a resource. Drawn cards are none.",
     ...read,
     params: characterParams,
     success: { status: 200, schema: ApplicableRolls },

@@ -2,6 +2,7 @@ import type {
   CharacterActivity,
   CharacterCompositionCheck,
   CharacterMutation,
+  CharacterPlay,
   Composition,
   CompositionOptions,
 } from "@sweetroll/contracts";
@@ -132,6 +133,12 @@ describe.skipIf(!hasTestDatabase)("moving a character to other rules", () => {
     expect(current.extensions).toMatchObject([{ extensionId: extension.extensionId, name: "Test rules" }]);
     expect([available, revertTo?.extensions]).toEqual([[], []]);
     expect(await hero.sheet()).toMatchObject({ extensions: [extension] });
+    const named = { semanticVersion: "1.0.0" };
+    expect((await hero.get<CharacterPlay>("/play")).rules).toEqual({
+      systemName: "Test rules",
+      ...named,
+      extensions: [{ name: "Test rules", ...named }],
+    });
     await move(rules(later, extension));
     // An extension that is closed by now can be left, and got back by whoever just left it.
     await db.pool.query("UPDATE systems SET access = 'private' WHERE id = $1", [extension.extensionId]);

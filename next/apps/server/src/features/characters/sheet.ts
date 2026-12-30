@@ -4,9 +4,9 @@ import type { CharacterViewV1 } from "@sweetroll/rules/documents";
 import type { CommandResult } from "../../kernel/command.ts";
 import type { Principal } from "../../kernel/principal.ts";
 import type { Queryable } from "../../platform/database.ts";
-import { type CharacterRights, characterRights } from "../../policy/characters.ts";
+import { type CharacterRights, characterRights, playable } from "../../policy/characters.ts";
 import { notFound } from "../systems/services.ts";
-import { applicableRolls, characterRules, readDecks } from "./library.ts";
+import { applicableRolls, characterRules, readDecks, readNames } from "./library.ts";
 import { type CharacterRecord, type FoundCharacter, findCharacter } from "./records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
 
@@ -115,20 +115,25 @@ export async function readPlay(
 ): Promise<CommandResult<CharacterPlay>> {
   const character = await openCharacter(services.pool, principal, characterId);
   if (character === undefined) return notFound;
-  const [observed, rules, rolls] = await Promise.all([
+  const [observed, rules, rolls, names] = await Promise.all([
     observe(services, character),
     characterRules(services, character),
     applicableRolls(services.pool, character, principal.userId),
+    readNames(services.pool, character),
   ]);
   if (!observed.ok) return observed;
   if (!rules.ok) return rules;
   const { portrait } = character.art;
+  const { manage, own } = characterRights(principal, character);
   return {
     ok: true,
     replayed: false,
     result: {
       character: sheetJson(character, observed.result),
       view: observed.result.projection,
+      playable: playable(character),
+      rights: { manage, own },
+      ...names,
       portrait: { revision: portrait.revision, portrait: portrait.image },
       entryImages: Object.keys(character.state.entries).flatMap((entryId) => {
         const shown = entryImage(character, entryId);

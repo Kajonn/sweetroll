@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, signedIn, someone, test } from "../support/app.ts";
 import { character } from "../support/data.ts";
+import { sheetOf } from "../support/sheet.ts";
 
 // The app on a device that has opened it before.
 
@@ -13,9 +14,10 @@ const heading = (page: Page, name: string) => page.getByRole("heading", { name }
 test("the app opens and works without a network", async ({ context }) => {
   const page = await signedIn(context, someone());
   const id = await character(page);
-  await page.goto(`/bench/${id}`);
-  const health = page.getByRole("status", { name: "Health" });
-  const start = Number(await health.textContent());
+  const sheet = sheetOf(page);
+  await sheet.open(id);
+  const health = page.getByRole("button", { name: /^Health: .* Change$/ });
+  const start = Number((await health.textContent())?.split("/")[0]);
   await installed(page);
 
   await context.setOffline(true);
@@ -25,14 +27,14 @@ test("the app opens and works without a network", async ({ context }) => {
   await page.getByRole("link", { name: "Systems" }).click();
   await expect(heading(page, "Systems")).toBeVisible();
 
-  await page.goto(`/bench/${id}`);
-  await page.getByRole("button", { name: "Health -1" }).click();
-  await expect(health).toHaveText(String(start - 1));
-  await expect(page.getByText("Changes pending")).toBeVisible();
+  await sheet.open(id);
+  await sheet.less("Health").click();
+  await sheet.shows("Health", start - 1);
+  await expect(sheet.status).toHaveText("Changes pending");
   await page.reload();
-  await expect(health).toHaveText(String(start - 1));
+  await sheet.shows("Health", start - 1);
   await context.setOffline(false);
-  await expect(page.getByText("Saved")).toBeVisible();
+  await sheet.saved();
 
   // The worker keeps files of the app, and nothing that someone did in it.
   const kept = await page.evaluate(async () => {

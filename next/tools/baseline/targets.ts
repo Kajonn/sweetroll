@@ -78,11 +78,7 @@ export const legacyTarget: Target = {
 
 const REWRITE_CODES: Record<Role, string> = { player: "code-ada", gm: "code-bob" };
 
-/**
- * The rewrite, served by its own server. Until its sheet and campaign screens
- * exist, it measures the sheet of the browser tests, which reads, stores and
- * follows a character as the real one will, and draws little.
- */
+/** The rewrite, served by its own server. Its campaign screen does not exist yet. */
 export const rewriteTarget: Target = {
   name: "rewrite",
   serverPaths: ["/api/"],
@@ -118,7 +114,11 @@ export const rewriteTarget: Target = {
       name: "Baseline hero",
       idempotencyKey: randomUUID(),
     });
-    return { sheetPath: `/bench/${characterId}`, campaignPath: "/campaigns", campaignTitle: "Campaigns" };
+    return {
+      sheetPath: `/characters/${characterId}`,
+      campaignPath: "/campaigns",
+      campaignTitle: "Campaigns",
+    };
   },
   rollButton: "Check",
   campaignReady: (page, prepared) => page.getByRole("heading", { name: prepared.campaignTitle }).first(),

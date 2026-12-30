@@ -52,6 +52,7 @@ be consulted on such questions; the owner can change it.
 | [W41](W41-one-record-per-character.md) | One stored record per character with its queue; the client estimates only what a person changes | Settled 2026-12-30 |
 | [W42](W42-open-from-the-device.md) | A service worker keeps the app on the device; a script in the page asks for the first screen while the app loads; the server serves the client | Settled with measurements 2026-12-30 |
 | [W43](W43-approved-screens.md) | The approved screens and words | Approved by the owner 2026-12-30 |
+| [W44](W44-api-for-the-screens.md) | What the screens needed from the server | Settled 2026-12-30 |
 
 ## Earlier owner decisions
 

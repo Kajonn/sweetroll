@@ -177,6 +177,7 @@ describe.skipIf(!hasTestDatabase)("playing a character", () => {
     it("applies a roll to a resource, the pushed one as well", async () => {
       const entryId = await carry();
       const damage = (await act("sword_damage", { entryId })).body.roll as Roll;
+      expect((await events())[0]?.payload).toMatchObject({ actionId: "sword_damage", entryId });
       const { rolls } = await hero.get<ApplicableRolls>("/applicable-rolls");
       expect(rolls).toEqual([{ rollId: damage.rollId, output: damage.output, total: damage.total }]);
       const apply = (rollId: string, direction: string) =>
@@ -209,6 +210,8 @@ describe.skipIf(!hasTestDatabase)("playing a character", () => {
       expect(new Set(cards).size).toBe(12);
       expect((await hero.get<CharacterDecks>("/decks")).decks).toMatchObject([{ total: 12, remaining: 0 }]);
       expect((await act("read_omens")).status).toBe(422);
+      // How many cards were drawn is no amount to put on a resource.
+      expect((await hero.get<ApplicableRolls>("/applicable-rolls")).rolls).toEqual([]);
       expect((await act("gather_omens")).body).toMatchObject({ revision: 1, roll: null });
       expect((await hero.get<CharacterDecks>("/decks")).decks).toMatchObject([{ remaining: 12 }]);
     });

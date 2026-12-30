@@ -15,7 +15,7 @@ export type AccountStore = {
     characterId: string,
     change?: (record: CharacterRecord) => CharacterRecord,
   ): Promise<CharacterRecord>;
-  /** Removes a character that this account may no longer see. */
+  /** Removes a character that this account may no longer see, with every other read about it. */
   remove(characterId: string): Promise<void>;
   /** How many commands of all characters the server has not answered. */
   unsent(): Promise<number>;
@@ -100,6 +100,12 @@ export async function openStore(accountId: string, onClosed = () => {}): Promise
     },
     async remove(characterId) {
       await run<void>(CHARACTERS, "readwrite", (objects) => objects.delete(characterId));
+      await run<void>(READS, "readwrite", (objects) => {
+        const reading = objects.getAllKeys();
+        reading.onsuccess = () => {
+          for (const key of reading.result) if (String(key).includes(characterId)) objects.delete(key);
+        };
+      });
       tabs.postMessage(characterId);
     },
     unsent: () =>

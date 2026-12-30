@@ -39,8 +39,8 @@ export type ResourceProps = {
   readOnly?: boolean;
   /** Takes half a row of a phone, for a list of characters. */
   dense?: boolean;
-  /** Rolls that can be subtracted or added. */
-  extra?: ReactNode;
+  /** Further ways to change it, such as by a roll. `done` closes them all. */
+  extra?: (done: () => void) => ReactNode;
 };
 
 /**
@@ -166,7 +166,7 @@ function MoreWays({
           <Button onClick={() => use(onSet)}>{t("set")}</Button>
         </div>
       </form>
-      {extra}
+      {extra?.(done)}
       {onSetMaximum && (
         <form
           className={styles.maximum}

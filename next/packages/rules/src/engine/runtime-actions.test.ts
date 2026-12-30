@@ -86,7 +86,7 @@ describe("SystemRuntime contract", () => {
               code: "arithmetic_failure",
               actionId: "test_pool",
               expressionId: "pool_roll_expr",
-              message: expect.stringContaining("dice count must be an integer"),
+              message: expect.stringContaining("number of dice must be a whole number"),
             },
           ],
         },
@@ -218,7 +218,7 @@ describe("SystemRuntime contract", () => {
 
       expect(result).toEqual({
         ok: false,
-        error: { code: "budget_exceeded", message: "Runtime evaluation budget exceeded." },
+        error: { code: "budget_exceeded", message: "This takes more dice or more steps than are allowed." },
       });
     },
   );
@@ -507,7 +507,7 @@ describe("SystemRuntime contract", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: { code: "budget_exceeded", message: "Runtime evaluation budget exceeded." },
+      error: { code: "budget_exceeded", message: "This takes more dice or more steps than are allowed." },
     });
   });
 

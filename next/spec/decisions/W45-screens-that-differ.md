@@ -49,6 +49,8 @@ Systems and extensions:
 - **The builder of an extension** has the parts Basics and Items. A roll that is like
   one of the system gets formulas of its own, because the rules engine does not let
   an extension share the formulas of its system.
+- **Why a roll does not work** is one plain sentence, such as "The number of dice must
+  be a whole number and at least 0." The current app shows the words of the engine.
 - **What a picture shows** is read out where the picture is on its own. In a list the
   name beside it is enough.
 

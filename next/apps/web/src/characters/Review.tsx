@@ -11,6 +11,7 @@ const t = texts("review", {
   elsewhere: "{name} was changed somewhere else",
   elsewhereCharacter: "This character was changed somewhere else",
   refused: "{name} could not be changed",
+  refusedAct: "{name} did not work",
   refusedCharacter: "The last change was refused",
   wasThen: "It was {seen} then. It is {now} now.",
   isNow: "It is {now} now.",
@@ -36,7 +37,12 @@ const t = texts("review", {
   something: "something",
 });
 
-type Words = { readonly did: string; readonly anyway: string };
+type Words = {
+  readonly did: string;
+  readonly anyway: string;
+  /** It was something to do, and not a change of a value. */
+  readonly acted?: boolean;
+};
 
 /** What was asked for, and what a second try would do to the sheet as it is now. */
 export function wordsOf(command: SheetCommand, { label: name, value, field }: Subject): Words {
@@ -71,7 +77,7 @@ export function wordsOf(command: SheetCommand, { label: name, value, field }: Su
     case "removeEntry":
       return { did: t("remove", { name }), anyway: t("removeAnyway") };
     default:
-      return { did: t("act", { name }), anyway: t("actAnyway") };
+      return { did: t("act", { name }), anyway: t("actAnyway"), acted: true };
   }
 }
 
@@ -94,7 +100,7 @@ export default function Review({
   if (queued?.refused === undefined) return null;
   const { id, command, seen, refused } = queued;
   const subject = subjectOf(play.view, command);
-  const { did, anyway } = wordsOf(command, subject ?? { label: t("something") });
+  const { did, anyway, acted } = wordsOf(command, subject ?? { label: t("something") });
   const shown = (value: Subject["value"]) => valueText(subject?.field?.constraints ?? {}, value);
   const now = subject?.value === undefined ? undefined : shown(subject.value);
   const changed = refused.reason === "changed";
@@ -104,7 +110,7 @@ export default function Review({
       title={
         name === undefined
           ? t(changed ? "elsewhereCharacter" : "refusedCharacter")
-          : t(changed ? "elsewhere" : "refused", { name })
+          : t(changed ? "elsewhere" : acted ? "refusedAct" : "refused", { name })
       }
       open={open}
       onClose={onClose}

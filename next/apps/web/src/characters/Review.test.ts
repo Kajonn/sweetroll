@@ -8,7 +8,9 @@ import { wordsOf } from "./Review.tsx";
 
 const asked = (command: SheetCommand) => {
   const subject = subjectOf(PLAY.view, command);
-  return subject && Object.values(wordsOf(command, subject));
+  if (subject === undefined) return undefined;
+  const { did, anyway } = wordsOf(command, subject);
+  return [did, anyway];
 };
 const health = { resourceId: "health" };
 

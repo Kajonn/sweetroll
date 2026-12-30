@@ -16,8 +16,7 @@ import { type ReactNode, Suspense, useState } from "react";
 import { useParams } from "wouter";
 import { Button, IconButton } from "../../design/Button.tsx";
 import { Stack } from "../../design/Frame.tsx";
-import { List, Row } from "../../design/List.tsx";
-import { Dialog, Menu, type MenuItem } from "../../design/Overlay.tsx";
+import { Menu, type MenuItem } from "../../design/Overlay.tsx";
 import { SyncStatus } from "../../design/SyncStatus.tsx";
 import { useWide } from "../../design/use-wide.ts";
 import { Views } from "../../design/Views.tsx";
@@ -30,7 +29,8 @@ import type { Preview as PreviewPanel } from "../preview/Preview.tsx";
 import type { PublishProps } from "../PublishDialog.tsx";
 import { type Builder, BuilderProvider } from "./BuilderContext.ts";
 import styles from "./builder.module.css";
-import { AREAS, type Area, areaNames, type Finding, findingsOf } from "./places.ts";
+import type { Conflict, Problems } from "./questions.tsx";
+import { AREAS, type Area, areaNames, findingsOf } from "./places.ts";
 
 const t = texts("builder", {
   first: "Draft, nothing is published yet",
@@ -40,20 +40,20 @@ const t = texts("builder", {
   undo: "Undo",
   redo: "Do it again",
   problems: { one: "{count} problem", other: "{count} problems" },
-  problemsTitle: "What is wrong with the draft",
   problemsText: "The draft is saved as it is. A version can be published when these are corrected.",
   refusedText: "The draft cannot be saved like this. Correct it, or undo your last change.",
   publish: "Publish",
   preview: "Preview the sheet",
   more: "More for {name}",
-  conflict: "The draft was changed somewhere else",
-  conflictText:
-    "What you did here is not saved. Choose which draft goes on. You can undo afterwards to get this one back.",
-  mine: "Keep what is here",
-  theirs: "Take the other one",
 });
 
 const PUBLISH = page(() => import("../PublishDialog.tsx"));
+const PROBLEMS = page<Parameters<typeof Problems>[0]>(async () => ({
+  default: (await import("./questions.tsx")).Problems,
+}));
+const CONFLICT = page<Parameters<typeof Conflict>[0]>(async () => ({
+  default: (await import("./questions.tsx")).Conflict,
+}));
 const PAGES: Record<Area, { icon: LucideIcon; page: Page }> = {
   basics: { icon: Info, page: page(() => import("./areas/Basics.tsx")) },
   attributes: { icon: ListPlus, page: page(() => import("./areas/Attributes.tsx")) },
@@ -219,7 +219,8 @@ export function Shell({
           {wide && <Part page={PREVIEW} meanwhile={<Loading />} {...preview} />}
         </div>
       </Screen>
-      <Problems
+      <Part
+        page={PROBLEMS}
         open={asked === "problems"}
         findings={problems}
         text={t(state.status === "correction" ? "refusedText" : "problemsText")}
@@ -235,7 +236,12 @@ export function Shell({
         onClose={() => setAsked(undefined)}
         {...(next && { next })}
       />
-      <Conflict open={state.status === "review"} onMine={() => draft.keepMine()} onTheirs={onTakeTheirs} />
+      <Part
+        page={CONFLICT}
+        open={state.status === "review"}
+        onMine={() => draft.keepMine()}
+        onTheirs={onTakeTheirs}
+      />
     </BuilderProvider>
   );
 }
@@ -244,77 +250,4 @@ export function Shell({
 function refusedParts({ refusal }: DraftState<object>) {
   const { diagnostics } = (refusal?.details ?? {}) as { diagnostics?: { path: string; message: string }[] };
   return diagnostics ?? [{ path: "", message: refusal?.message ?? "" }];
-}
-
-function Problems({
-  open,
-  findings,
-  text,
-  home,
-  onClose,
-}: {
-  open: boolean;
-  findings: readonly Finding[];
-  text: string;
-  home: string;
-  onClose: () => void;
-}) {
-  return (
-    <Dialog title={t("problemsTitle")} open={open} onClose={onClose}>
-      <p>{text}</p>
-      {/* Any of the links goes to where it is corrected. */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: a link makes a click of the Enter key. */}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the links inside are what is pressed. */}
-      <div onClick={(event) => (event.target as Element).closest("a") && onClose()}>
-        <List label={t("problemsTitle")}>
-          {findings.map(({ about, message, to }) => (
-            <Row
-              key={`${to} ${message}`}
-              title={about}
-              detail={<span className={styles.message}>{message}</span>}
-              open={(content, className) => linkTo(`${home}/${to}`)(content, className)}
-            />
-          ))}
-        </List>
-      </div>
-    </Dialog>
-  );
-}
-
-/** Two devices changed the draft. Only a person knows which of the two goes on. */
-function Conflict({
-  open,
-  onMine,
-  onTheirs,
-}: {
-  open: boolean;
-  onMine: () => void;
-  onTheirs: () => Promise<void>;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [away, setAway] = useState(false);
-  return (
-    <Dialog
-      title={t("conflict")}
-      open={open && !away}
-      onClose={() => setAway(open)}
-      actions={
-        <>
-          <Button onClick={onMine}>{t("mine")}</Button>
-          <Button
-            look="primary"
-            busy={busy}
-            onClick={() => {
-              setBusy(true);
-              void onTheirs().finally(() => setBusy(false));
-            }}
-          >
-            {t("theirs")}
-          </Button>
-        </>
-      }
-    >
-      <p>{t("conflictText")}</p>
-    </Dialog>
-  );
 }

@@ -18,6 +18,7 @@ const t = texts("problems", {
   diceElsewhere: "Only rolls can have dice.",
   missing: "It uses something that is not in the system any more.",
   homeless: "No sheet of the system has a place for this kind of item, so nobody can add it.",
+  heavy: "The calculated attributes and checks of {name} take {steps} steps, and {most} are allowed.",
   cycle: "These calculated attributes read each other in a circle.",
 });
 
@@ -39,6 +40,10 @@ const SAID: readonly [RegExp, (...parts: string[]) => string][] = [
   [/^a roll expression must produce a number$/, () => t("rollNumber")],
   [/^dice expressions are only valid in roll contexts$/, () => t("diceElsewhere")],
   [/^No sheet slot in system version/, () => t("homeless")],
+  [
+    /^Computed fields and validations of "(.+)" need (\d+) evaluation steps; the limit is (\d+)/,
+    (name = "", steps = "", most = "") => t("heavy", { name, steps, most }),
+  ],
   [/dependency cycle/, () => t("cycle")],
 ];
 

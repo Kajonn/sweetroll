@@ -282,9 +282,17 @@ const at = (design: string, proof: Proof): Mapped => ({ design, proof });
  * left to prove.
  */
 export const PROVED_IN_REWRITE: Readonly<Record<string, readonly string[]>> = {
+  "e2e/acceptance.spec.ts": ["creator", "systems"],
   "e2e/character-sheet.spec.ts": ["journey"],
   "e2e/characterReadOnlyMessages.spec.ts": ["privacy", "sync"],
   "e2e/clientNavigation.spec.ts": ["shell"],
+  "e2e/creatorToCharacter.spec.ts": ["creator", "builder", "builder-sheet"],
+  "e2e/dicePoolReliability.spec.ts": ["creator"],
+  "e2e/dynamicObjects.spec.ts": ["builder-items", "creator", "play"],
+  "e2e/extensionAccessibility.spec.ts": ["builder-extension", "manage"],
+  "e2e/extensionAuthoring.spec.ts": ["builder-extension", "manage"],
+  "e2e/guiDisclosure.spec.ts": ["creator"],
+  "e2e/namedDiceGroups.spec.ts": ["builder-dice", "creator", "play"],
   "e2e/playerJourney.spec.ts": ["journey", "library", "manage"],
   "e2e/playerLibrary.spec.ts": ["library"],
   "e2e/playerShell.spec.ts": ["shell"],

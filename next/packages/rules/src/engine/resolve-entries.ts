@@ -289,7 +289,7 @@ function badRequest(message: string, definitionId?: string): RuntimeResult<never
 function budgetExceeded(): RuntimeResult<never> {
   return {
     ok: false,
-    error: { code: "budget_exceeded", message: "Runtime evaluation budget exceeded." },
+    error: { code: "budget_exceeded", message: "This takes more dice or more steps than are allowed." },
   };
 }
 

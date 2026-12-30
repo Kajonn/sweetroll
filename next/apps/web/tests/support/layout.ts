@@ -73,7 +73,7 @@ export function layoutProblems(page: Page): Promise<string[]> {
     const range = document.createRange();
     for (let node = texts.nextNode(); node !== null; node = texts.nextNode()) {
       if (node.parentElement === null || !shown(node.parentElement)) continue;
-      if (node.parentElement.closest("option, script, style") !== null) continue;
+      if (node.parentElement.closest("option, script, style, code") !== null) continue;
       for (const word of (node.textContent ?? "").matchAll(/[\p{L}\p{N}]+/gu)) {
         range.setStart(node, word.index);
         range.setEnd(node, word.index + word[0].length);
@@ -96,6 +96,29 @@ export function accessibilityProblems(page: Page): Promise<string[]> {
     });
     return violations.flatMap(({ id, nodes }) =>
       nodes.map(({ html, failureSummary }) => `${id}: ${html.slice(0, 120)} ${failureSummary ?? ""}`),
+    );
+  });
+}
+
+/** Text that is hard to read in the other theme, on the page as it is now. */
+export function contrastInOtherTheme(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const root = document.documentElement;
+    const { theme = "light" } = root.dataset;
+    const other = theme === "light" ? "dark" : "light";
+    // The page allows no styles in elements.
+    const still = new CSSStyleSheet();
+    still.replaceSync("* { transition: none !important; }");
+    document.adoptedStyleSheets.push(still);
+    root.dataset.theme = other;
+    const { violations } = await window.axe.run(document, {
+      runOnly: { type: "rule", values: ["color-contrast"] },
+      resultTypes: ["violations"],
+    });
+    root.dataset.theme = theme;
+    document.adoptedStyleSheets.pop();
+    return violations.flatMap(({ nodes }) =>
+      nodes.map(({ html, failureSummary }) => `${other}: ${html.slice(0, 120)} ${failureSummary ?? ""}`),
     );
   });
 }

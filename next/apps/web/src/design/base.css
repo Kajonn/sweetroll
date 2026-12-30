@@ -61,6 +61,11 @@ textarea {
   color: inherit;
 }
 
+/* An ID has no place to break, and is wider than a phone. */
+code {
+  overflow-wrap: anywhere;
+}
+
 a {
   color: var(--accent);
 }

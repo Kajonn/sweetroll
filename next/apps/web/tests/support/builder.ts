@@ -22,7 +22,9 @@ export function builderOf(page: Page) {
     select: (name: string) => page.getByRole("combobox", { name, exact: true }),
     /** What opens in its place when it is pressed; the preview can have the same names. */
     row: (title: string) =>
-      page.getByRole("button", { name: new RegExp(`^${title}`) }).and(page.locator("[aria-expanded]")),
+      page
+        .getByRole("button", { name: new RegExp(`^${title}`) })
+        .and(page.locator("[aria-expanded]:not([aria-controls])")),
     async open(systemId: string, area = "") {
       await page.goto(`/systems/${systemId}${area === "" ? "" : `/${area}`}`);
     },

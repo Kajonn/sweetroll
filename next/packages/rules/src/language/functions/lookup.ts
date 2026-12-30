@@ -46,7 +46,7 @@ function datasetLookup<N extends "lookup" | "lookupBand">(name: N): ExpressionFu
       if (key === null || Array.isArray(key)) return fail(ctx, "lookup needs a scalar key");
       const value = lookupValue(dataset, key, column, band);
       return value === undefined || value === null
-        ? fail(ctx, `no row in '${dataset.id}' for the lookup key`)
+        ? fail(ctx, `The table "${dataset.label ?? dataset.id}" has no row for this value.`)
         : value;
     },
   };

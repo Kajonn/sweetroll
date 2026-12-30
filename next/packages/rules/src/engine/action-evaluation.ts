@@ -2,6 +2,9 @@ import type { EvalResult } from "../language/evaluate.ts";
 import type { RuntimeError } from "./runtime.ts";
 
 /** Roll actions must never present a scalar fallback or partial dice as a factual roll. */
+/** Read by the person who rolls. */
+const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1).replace(/\.$/, "")}.`;
+
 export function actionEvaluationFailure(
   result: Extract<EvalResult, { ok: true }>,
   actionId: string,
@@ -18,7 +21,7 @@ export function actionEvaluationFailure(
   return {
     code: "action_evaluation_failed",
     definitionId: actionId,
-    message: `Roll could not be evaluated: ${actionDiagnostics[0]!.message}. Review the inputs or formula.`,
+    message: sentence(actionDiagnostics[0]!.message),
     actionDiagnostics,
   };
 }

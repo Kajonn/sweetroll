@@ -19,7 +19,7 @@ Section numbers (§) refer to `design_v2.md`.
 | API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 163 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
-| Browser test files | 83 | each runs against the current app; 18 proved in the rewrite |
+| Browser test files | 83 | each runs against the current app; 26 proved in the rewrite |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
 `/api/v1`. A row's planned proof is its area's parity scenario, which runs over
@@ -418,7 +418,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 
 | File | First test | Design | Planned proof | Proved in the rewrite by |
 | --- | --- | --- | --- | --- |
-| `e2e/acceptance.spec.ts` | acceptance: clone template, edit, preview, publish, breaking-change gate | §6.5 | `system-authoring` | — |
+| `e2e/acceptance.spec.ts` | acceptance: clone template, edit, preview, publish, breaking-change gate | §6.5 | `system-authoring` | `creator`, `systems` |
 | `e2e/campaignAccessibility.spec.ts` | campaigns list at ${width}px: axe, keyboard, no overflow | §10.4 | `checks` | — |
 | `e2e/campaignDerivedTemplates.spec.ts` | derived campaign template authoring, independent copies, actions, pushes and returned play | §5.4 | `gm-setup` | — |
 | `e2e/campaignJourney.spec.ts` | G7 exit: invitation accept, campaign list, claim, permitted content, activity, leave purg… | §5.3 | `multi-user-table` | — |
@@ -433,19 +433,19 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `e2e/clientNavigation.spec.ts` | client navigation: header hops keep the document alive | §4 | `component` | `shell` |
 | `e2e/compactNavigation.spec.ts` | compact Systems navigation at ${width}px | §10.1 | `component` | — |
 | `e2e/configurablePush.spec.ts` | creator publishes push rules; entity and item pushes preserve the original pool and reloa… | §6.4 | `system-authoring` | — |
-| `e2e/creatorToCharacter.spec.ts` | G5 exit: blank → simple system without expression → order sheet → preview → save → reopen… | §5.2 | `system-authoring` | — |
+| `e2e/creatorToCharacter.spec.ts` | G5 exit: blank → simple system without expression → order sheet → preview → save → reopen… | §5.2 | `system-authoring` | `creator`, `builder`, `builder-sheet` |
 | `e2e/customDice.spec.ts` | creator, player and GM roll ${fixture.name} | §6.4 | `system-authoring` | — |
-| `e2e/dicePoolReliability.spec.ts` | pool authoring, failed-roll review, zero pools and granted-action parity | §6.4 | `system-authoring` | — |
-| `e2e/dynamicObjects.spec.ts` | dynamic objects: creator templates+slot -> player entries+granted roll -> breaking gate | §6.6 | `system-authoring` | — |
+| `e2e/dicePoolReliability.spec.ts` | pool authoring, failed-roll review, zero pools and granted-action parity | §6.4 | `system-authoring` | `creator` |
+| `e2e/dynamicObjects.spec.ts` | dynamic objects: creator templates+slot -> player entries+granted roll -> breaking gate | §6.6 | `system-authoring` | `builder-items`, `creator`, `play` |
 | `e2e/dynamicPools.spec.ts` | creator, player and GM roll ${fixture.name} | §6.4 | `system-authoring` | — |
-| `e2e/extensionAccessibility.spec.ts` | extension screens work with the keyboard alone | §6.8 | `checks` | — |
-| `e2e/extensionAuthoring.spec.ts` | author publishes an extension in the GUI; a player uses its item | §6.8 | `system-authoring` | — |
+| `e2e/extensionAccessibility.spec.ts` | extension screens work with the keyboard alone | §6.8 | `checks` | `builder-extension`, `manage` |
+| `e2e/extensionAuthoring.spec.ts` | author publishes an extension in the GUI; a player uses its item | §6.8 | `system-authoring` | `builder-extension`, `manage` |
 | `e2e/extensionsAcceptance.spec.ts` | E8: extensions across a campaign, from creation to removal | §6.8 | `gm-setup` | — |
 | `e2e/gmCoGmConflict.spec.ts` | I7 exit: co-GM shared-edit conflict and independent operation | §4.2 | `gm-setup` | — |
 | `e2e/gmSessionJourney.spec.ts` | I7 exit: GM content and session through UI @ ${viewport.width}x${viewport.height} | §7.2 | `multi-user-table` | — |
 | `e2e/gmSetupJourney.spec.ts` | I7 exit: GM setup through UI, invitations, accept, promote, remove, unavailable | §5.1 | `gm-setup` | — |
-| `e2e/guiDisclosure.spec.ts` | technical information is opt-in and preserves creator values at ${width}px | §4.1 | `component` | — |
-| `e2e/namedDiceGroups.spec.ts` | named groups survive guided authoring, publishing, both action sources and history reload | §6.4 | `system-authoring` | — |
+| `e2e/guiDisclosure.spec.ts` | technical information is opt-in and preserves creator values at ${width}px | §4.1 | `component` | `creator` |
+| `e2e/namedDiceGroups.spec.ts` | named groups survive guided authoring, publishing, both action sources and history reload | §6.4 | `system-authoring` | `builder-dice`, `creator`, `play` |
 | `e2e/npcListJourney.spec.ts` | NPC list: npc-kind rows filter into a searchable Monsters & NPCs section | §6.1 | `gm-setup` | — |
 | `e2e/opposedRolls.spec.ts` | creator, players and GM play the Bridge Contest | §7.5 | `multi-user-table` | — |
 | `e2e/physicalDice.spec.ts` | renders Check on a standalone sheet and saves one private result | §7.5 | `physical-dice` | — |

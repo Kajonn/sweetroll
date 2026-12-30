@@ -3,6 +3,7 @@ import { children } from "./ast.ts";
 
 export type RulesDataset = {
   id: string;
+  label?: string;
   keyColumn?: string;
   columns?: Readonly<Record<string, ValueType>>;
   records: readonly { values: Readonly<Record<string, ScalarValue>> }[];

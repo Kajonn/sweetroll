@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { type BrowserContext, test as base, expect, type Page } from "@playwright/test";
-import { accessibilityProblems, layoutProblems, loadAxe } from "./layout.ts";
+import { accessibilityProblems, contrastInOtherTheme, layoutProblems, loadAxe } from "./layout.ts";
 
 export { expect };
 
@@ -65,8 +65,12 @@ export async function signedIn(context: BrowserContext, person: Person): Promise
   return page;
 }
 
-/** What is drawn now has no layout or accessibility faults. */
+/** What is drawn now has no layout or accessibility faults, and can be read in light and dark. */
 export async function expectDrawnWell(page: Page): Promise<void> {
   await loadAxe(page);
-  expect([...(await layoutProblems(page)), ...(await accessibilityProblems(page))]).toEqual([]);
+  expect([
+    ...(await layoutProblems(page)),
+    ...(await accessibilityProblems(page)),
+    ...(await contrastInOtherTheme(page)),
+  ]).toEqual([]);
 }

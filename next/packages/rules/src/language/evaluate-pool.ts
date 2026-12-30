@@ -109,12 +109,13 @@ export function evalPool(node: PoolAst, ctx: Ctx): number | undefined {
     return amount === undefined ? undefined : reducePool(prior.chains, definition, amount, false);
   }
 
-  const count = integer(source.count, ctx, "dice count", 0);
+  const count = integer(source.count, ctx, "number of dice", 0);
   if (count === undefined) return undefined;
   const custom =
     source.kind === "custom" ? ctx.bindings.dice?.find((die) => die.id === source.dieId) : undefined;
   if (source.kind === "custom" && !custom) return fail(ctx, `unknown custom die '${source.dieId}'`);
-  const sides = source.kind === "dice" ? integer(source.sides, ctx, "die sides", 1) : custom?.faces.length;
+  const sides =
+    source.kind === "dice" ? integer(source.sides, ctx, "number of sides", 1) : custom?.faces.length;
   if (sides === undefined) return undefined;
   if (count + ctx.dice.length > ctx.limits.dicePerRoll)
     return budgetExceeded(

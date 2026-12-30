@@ -56,9 +56,10 @@ export function integer(
   if (value === undefined) return undefined;
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < min || value > max) {
     if (max !== Number.MAX_SAFE_INTEGER)
-      return fail(ctx, `${name} must be an integer between ${min} and ${max}`);
-    if (min !== -Number.MAX_SAFE_INTEGER) return fail(ctx, `${name} must be an integer of at least ${min}`);
-    return fail(ctx, `${name} must be a safe integer`);
+      return fail(ctx, `the ${name} must be a whole number from ${min} to ${max}`);
+    if (min !== -Number.MAX_SAFE_INTEGER)
+      return fail(ctx, `the ${name} must be a whole number and at least ${min}`);
+    return fail(ctx, `the ${name} must be a whole number`);
   }
   return value;
 }

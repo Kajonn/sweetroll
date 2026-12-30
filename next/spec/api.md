@@ -17,8 +17,9 @@
   ([parity-inventory](parity-inventory.md)) maps every route of the current app
   to its replacement.
 - Reads are resource-oriented and shaped for screens where that saves calls:
-  the sheet read includes what the Play view needs, such as the portrait URL and
-  the applicable rolls. Behaviour that must apply rules atomically is a command
+  `GET /characters/{id}/play` answers the sheet, its view, art, decks and
+  applicable rolls together (decision
+  [W25](decisions/W25-keep-v1-character-shapes.md)). Behaviour that must apply rules atomically is a command
   route. Each route calls one feature command or read; the HTTP layer does no
   authorization, validation or ordering of its own.
 - Lists that can grow without bound use cursor pagination with a stable order.
@@ -159,9 +160,11 @@ Every mutation runs the same steps in one short transaction:
 
 ## 6. Authoritative dice
 
-Dice derive from an HMAC, keyed by a server secret, of a command execution ID
-that the server generates and records before evaluation. Clients cannot supply
-it. A retry reuses the recorded ID and reproduces the result. Previews use an
+Dice derive from an HMAC, keyed by a server secret, of the roll's ID. The server
+makes the ID in the command and saves it with the roll and the receipt in one
+transaction (decision [W26](decisions/W26-one-rolls-table.md)). Clients cannot
+supply it. A retry gets the stored result; after a failed transaction nothing was
+saved or shown. Previews use an
 explicit deterministic seed and are marked as not authoritative.
 
 ## 7. Package cache

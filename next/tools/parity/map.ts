@@ -238,6 +238,10 @@ export const OTHER_ROUTES: readonly OtherRoute[] = [
 export const SCENARIO_DESIGN: Readonly<Record<string, readonly string[]>> = {
   "campaign-isolation": ["7.1", "9"],
   "card-decks": ["6.4"],
+  "character-composition": ["6.7", "6.8"],
+  "character-images": ["7.8"],
+  "character-play": ["6.1", "6.4"],
+  characters: ["7.4", "12.3"],
   "custom-dice": ["6.4"],
   "dice-pool": ["6.4"],
   "dynamic-pools": ["6.4"],

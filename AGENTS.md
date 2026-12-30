@@ -2,8 +2,8 @@
 
 **Rewrite in progress (owner instruction 2026-12-15).** A parallel rewrite is
 being built in `next/` following the [clean-slate rewrite plan](docs/superpowers/plans/2026-12-02-clean-slate-rewrite.md)
-and its implementation plans for [P0–P1](docs/superpowers/plans/2026-12-15-rewrite-p0-p1-implementation.md)
-and [P2](docs/superpowers/plans/2026-12-29-rewrite-p2-systems.md).
+and its implementation plans for [P0–P1](docs/superpowers/plans/2026-12-15-rewrite-p0-p1-implementation.md),
+[P2](docs/superpowers/plans/2026-12-29-rewrite-p2-systems.md) and [P3](docs/superpowers/plans/2026-12-30-rewrite-p3-characters.md).
 The old app (everything outside `next/`) is frozen to bug fixes; each fix also
 adds a parity test. Work in `next/` follows the implementation plans' working
 rules, not the history below.

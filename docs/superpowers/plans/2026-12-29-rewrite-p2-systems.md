@@ -167,7 +167,7 @@ is the first step for every scenario that runs against the new app.
 | P2.11 | Done |
 | P2.12 | Done. `platform/images.ts`, `image-scanner.ts` and `asset-files.ts`, and `kernel/asset-store.ts`. An upload is recorded before its files are written and before a command attaches it, so whatever a crash leaves is an asset without references, which the sweep finds. `kernel/maintenance.ts` runs the sweep and removes old receipts, sessions and tokens, every hour in one replica at a time. ClamAV itself is not in CI; a stand-in daemon tests the protocol |
 | P2.13 | Done. `features/extensions/` uses the same draft, publish and art code as systems |
-| P2.14 | Done, with CI to confirm. `public-contract` calls every documented operation with a token that lacks its scope and expects 403, never 404; a server test checks that every contract is served. Nine P2 scenarios run against both apps. The inventory shows what the rewrite serves: 34 of 163 rows. The `sweetroll-dnd5e` check is below |
+| P2.14 | Done; all nine CI jobs passed on `7290145`. `public-contract` calls every documented operation with a token that lacks its scope and expects 403, never 404; a server test checks that every contract is served. Nine P2 scenarios run against both apps. The inventory shows what the rewrite serves: 34 of 163 rows. The `sweetroll-dnd5e` check is below |
 
 **The `sweetroll-dnd5e` document (1.9 MiB), checked by hand on 2026-12-30.** It
 validates, saves and publishes on both apps, and the packages are the same.

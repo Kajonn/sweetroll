@@ -4,10 +4,26 @@
     "DELETE /campaigns/{campaignId}/members/{userId}": [
       "opposed-rolls"
     ],
+    "DELETE /characters/{characterId}/entries/{entryId}": [
+      "character-composition",
+      "character-images",
+      "character-play",
+      "characters"
+    ],
+    "DELETE /characters/{characterId}/entries/{entryId}/image": [
+      "character-images",
+      "characters"
+    ],
+    "DELETE /characters/{characterId}/portrait": [
+      "character-images",
+      "characters"
+    ],
     "DELETE /scenes/{sceneId}/tokens/{tokenId}": [
       "knave"
     ],
     "DELETE /systems/{systemId}": [
+      "character-composition",
+      "characters",
       "extension-authoring",
       "system-authoring",
       "system-images"
@@ -50,7 +66,14 @@
     "GET /campaigns/{campaignId}/scenes": [
       "knave"
     ],
+    "GET /characters": [
+      "characters"
+    ],
     "GET /characters/{characterId}": [
+      "character-composition",
+      "character-images",
+      "character-play",
+      "characters",
       "ember-trail",
       "extensions",
       "knave",
@@ -63,6 +86,9 @@
     ],
     "GET /characters/{characterId}/activity": [
       "card-decks",
+      "character-composition",
+      "character-play",
+      "characters",
       "custom-dice",
       "dynamic-pools",
       "knave",
@@ -71,34 +97,89 @@
       "rules-outcomes"
     ],
     "GET /characters/{characterId}/applicable-rolls": [
+      "character-play",
+      "characters",
       "ember-trail"
     ],
     "GET /characters/{characterId}/composition-options": [
+      "character-composition",
+      "characters",
       "extensions"
     ],
     "GET /characters/{characterId}/decks": [
-      "card-decks"
+      "card-decks",
+      "character-play",
+      "characters"
+    ],
+    "GET /characters/{characterId}/entries/{entryId}/image": [
+      "character-images",
+      "characters"
+    ],
+    "GET /characters/{characterId}/entries/{entryId}/image/{fileId}": [
+      "character-images",
+      "characters"
+    ],
+    "GET /characters/{characterId}/entries/{entryId}/image/{fileId}/thumbnail": [
+      "characters"
+    ],
+    "GET /characters/{characterId}/entries/{entryId}/image/thumbnail": [
+      "character-images",
+      "characters"
+    ],
+    "GET /characters/{characterId}/portrait": [
+      "character-images",
+      "characters"
+    ],
+    "GET /characters/{characterId}/portrait/{fileId}": [
+      "character-images",
+      "characters"
+    ],
+    "GET /characters/{characterId}/portrait/{fileId}/thumbnail": [
+      "character-images",
+      "characters"
+    ],
+    "GET /characters/{characterId}/portrait/thumbnail": [
+      "character-images",
+      "characters"
     ],
     "GET /characters/{characterId}/reference-data": [
+      "character-play",
+      "characters",
       "ember-trail"
     ],
+    "GET /characters/{characterId}/reference-data/{datasetId}": [
+      "character-play",
+      "characters"
+    ],
     "GET /characters/{characterId}/rolls/{rollId}": [
+      "character-play",
+      "characters",
       "dice-pool"
     ],
     "GET /characters/{characterId}/rolls/{rollId}/push-options": [
+      "character-play",
+      "characters",
       "dice-pool"
     ],
     "GET /characters/{characterId}/templates": [
+      "character-composition",
+      "character-play",
+      "characters",
       "knave"
     ],
     "GET /characters/creation-options": [
+      "characters",
       "extensions",
       "knave"
+    ],
+    "GET /characters/creation-versions": [
+      "characters"
     ],
     "GET /content/{contentId}": [
       "knave"
     ],
     "GET /extensions/{extensionId}": [
+      "character-composition",
       "extension-authoring",
       "extensions"
     ],
@@ -132,6 +213,7 @@
       "system-authoring"
     ],
     "GET /systems/{systemId}": [
+      "character-composition",
       "extension-authoring",
       "knave",
       "system-authoring",
@@ -158,9 +240,13 @@
       "system-authoring"
     ],
     "PATCH /characters/{characterId}": [
+      "character-images",
+      "characters",
       "opposed-rolls"
     ],
     "PATCH /characters/{characterId}/entries/{entryId}": [
+      "character-play",
+      "characters",
       "ember-trail",
       "rules-data",
       "rules-outcomes"
@@ -172,6 +258,7 @@
       "system-authoring"
     ],
     "PATCH /systems/{systemId}": [
+      "characters",
       "extension-authoring",
       "extensions",
       "system-authoring"
@@ -244,6 +331,10 @@
     ],
     "POST /characters": [
       "card-decks",
+      "character-composition",
+      "character-images",
+      "character-play",
+      "characters",
       "dice-pool",
       "ember-trail",
       "extensions",
@@ -256,6 +347,9 @@
     ],
     "POST /characters/{characterId}/actions/{actionId}": [
       "card-decks",
+      "character-composition",
+      "character-play",
+      "characters",
       "custom-dice",
       "dice-pool",
       "dynamic-pools",
@@ -268,34 +362,60 @@
       "rules-outcomes"
     ],
     "POST /characters/{characterId}/composition": [
+      "character-composition",
+      "characters",
       "extensions"
     ],
     "POST /characters/{characterId}/composition-check": [
+      "character-composition",
+      "characters",
       "extensions"
     ],
+    "POST /characters/{characterId}/duplicate": [
+      "character-images",
+      "characters"
+    ],
     "POST /characters/{characterId}/entries": [
+      "character-composition",
+      "character-images",
+      "character-play",
+      "characters",
       "ember-trail",
       "extensions",
       "knave",
       "rules-data",
       "rules-outcomes"
     ],
+    "POST /characters/{characterId}/exports": [
+      "characters"
+    ],
     "POST /characters/{characterId}/fields/{fieldId}/set": [
+      "characters",
       "dice-pool",
       "rules-data",
       "rules-outcomes"
     ],
+    "POST /characters/{characterId}/ownership-transfer": [
+      "character-images",
+      "characters"
+    ],
     "POST /characters/{characterId}/resources/{resourceId}/adjust": [
+      "characters",
       "ember-trail",
       "resources"
     ],
     "POST /characters/{characterId}/resources/{resourceId}/apply-roll": [
+      "character-play",
+      "characters",
       "ember-trail"
     ],
     "POST /characters/{characterId}/resources/{resourceId}/bump": [
+      "characters",
       "knave"
     ],
     "POST /characters/{characterId}/rolls/{rollId}/push": [
+      "character-play",
+      "characters",
       "dice-pool",
       "rules-outcomes"
     ],
@@ -304,6 +424,7 @@
       "extensions"
     ],
     "POST /extensions/{extensionId}/publish": [
+      "character-composition",
       "extension-authoring",
       "extensions"
     ],
@@ -329,6 +450,10 @@
     ],
     "POST /systems": [
       "card-decks",
+      "character-composition",
+      "character-images",
+      "character-play",
+      "characters",
       "custom-dice",
       "dice-pool",
       "dynamic-pools",
@@ -344,6 +469,7 @@
       "system-images"
     ],
     "POST /systems/{systemId}/extensions": [
+      "character-composition",
       "extension-authoring",
       "extensions",
       "system-authoring"
@@ -353,6 +479,10 @@
     ],
     "POST /systems/{systemId}/publish": [
       "card-decks",
+      "character-composition",
+      "character-images",
+      "character-play",
+      "characters",
       "custom-dice",
       "dice-pool",
       "dynamic-pools",
@@ -375,19 +505,31 @@
     "PUT /campaigns/{campaignId}/item-templates/{templateId}/image": [
       "knave"
     ],
+    "PUT /characters/{characterId}/entries/{entryId}/image": [
+      "character-images",
+      "characters"
+    ],
     "PUT /characters/{characterId}/portrait": [
+      "character-images",
+      "characters",
       "knave"
     ],
     "PUT /characters/{characterId}/resources/{resourceId}": [
+      "characters",
       "resources",
       "rules-data"
     ],
     "PUT /extensions/{extensionId}/draft": [
+      "character-composition",
       "extension-authoring",
       "extensions"
     ],
     "PUT /systems/{systemId}/draft": [
       "card-decks",
+      "character-composition",
+      "character-images",
+      "character-play",
+      "characters",
       "custom-dice",
       "dice-pool",
       "dynamic-pools",
@@ -404,6 +546,7 @@
     ],
     "PUT /systems/{systemId}/sharing": [
       "card-decks",
+      "characters",
       "dice-pool",
       "ember-trail",
       "extension-authoring",
@@ -414,6 +557,7 @@
       "system-images"
     ],
     "PUT /systems/{systemId}/templates/{templateId}/image": [
+      "character-images",
       "extension-authoring",
       "knave",
       "system-images"

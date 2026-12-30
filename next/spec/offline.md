@@ -19,20 +19,28 @@ outbox, and nothing else (decision [W7](decisions/W07-cache-and-outbox.md)).
 
 ## 2. Model
 
-1. **Server cache.** Authorized reads, persisted in IndexedDB, scoped to the
-   signed-in account. It is the offline read path and the only copy of server
-   state. Screens render from it first, then refresh.
-2. **Outbox.** Pending commands in IndexedDB, each with its idempotency key and
-   expected revision, sent in order. A `409` moves the command to a review list,
-   where the person retries it on the new state with a new key or discards it.
-3. **View.** The cached server state with the pending commands applied locally
-   by the rules package, shown as estimates until the server confirms them.
-   Resource changes are estimated in order.
+1. **Server cache.** Authorized reads, persisted in IndexedDB, in one database
+   for each account. It is the offline read path and the only copy of server
+   state. Screens render from it first, then refresh. An older answer never
+   replaces a newer one.
+2. **Outbox.** The commands of a character wait in the same record as its cached
+   sheet and are sent in order. A command gets its expected revision when it is
+   first sent and keeps it, with its idempotency key, however often it is sent.
+   A refusal stops the queue: the person sends the command again on the new
+   state with a new key, or discards it, and the rest follows. An answered
+   command stays in the record until a read contains it.
+3. **View.** The cached server state with the commands of the outbox applied
+   locally by the rules package, in order. Only what a person changes is
+   estimated (fields, resources, entries); what the rules compute keeps its last
+   known value until the next read (decision
+   [W41](decisions/W41-one-record-per-character.md)).
 
 Refresh happens on change events
 ([api](api.md#5-real-time)), on open, on reconnect, when the page becomes
-visible and after each command (from its response). A fallback refresh of about
-60 seconds covers lost event connections.
+visible, and when the outbox has been sent. The stream's `ready` event starts the
+read, so opening a sheet reads it once; without a stream the read starts after a
+second and repeats every 60 seconds. A page that has been hidden for 30 seconds
+closes its stream.
 
 ## 3. Editing lock
 
@@ -48,7 +56,9 @@ visible and after each command (from its response). A fallback refresh of about
   own: only that retry clears it, and no other error (offline, failed refresh,
   sign-in, conflict, review) replaces it.
 - A signed-in, online person can still read a sheet that cannot be stored
-  locally. That view is online only and refreshed like any other read.
+  locally. In a browser that stores nothing from the start (some private
+  windows) that view is "available online only"; where storing stopped, it is a
+  storage failure. Both are refreshed like any other read.
 
 ## 4. What the sheet shows
 
@@ -111,7 +121,9 @@ Server messages for rejected values are shown as they come.
   data cannot reappear later.
 - Authorization is checked again on reconnect. Information already received
   cannot be erased from an offline device, and the app never claims it can.
-- A successful command refreshes the summaries, roster and revisions it touched
-  before the next command.
+- A queue that has been sent is followed by a read of what it touched.
+- Signing out names the number of changes that have not reached the server. It
+  removes the data at once, also without a connection, and repeats at the next
+  start whatever failed of it.
 - Before a device becomes a player display, the private session and its cache
   are purged ([domain](domain.md#87-scenes-and-the-player-display)).

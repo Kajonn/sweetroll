@@ -4,6 +4,8 @@ import { defineConfig } from "vite";
 import { compressed } from "./tools/compressed.ts";
 
 const page = (name: string) => fileURLToPath(new URL(name, import.meta.url));
+// The browser tests add a page of their own to the app that they test.
+const bench = process.env.SWEETROLL_BENCH === undefined ? [] : [page("tests/bench/index.html")];
 const api = process.env.SWEETROLL_API ?? "http://127.0.0.1:4820";
 
 // `vite build` makes the app and `vite build --mode stories` the page that
@@ -19,6 +21,6 @@ export default defineConfig(({ mode }) => ({
     sourcemap: "hidden",
     // Browsers without module preload still load the same files, a little later.
     modulePreload: { polyfill: false },
-    rolldownOptions: { input: page(mode === "stories" ? "stories.html" : "index.html") },
+    rolldownOptions: { input: mode === "stories" ? [page("stories.html")] : [page("index.html"), ...bench] },
   },
 }));

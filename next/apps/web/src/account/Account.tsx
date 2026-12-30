@@ -4,11 +4,12 @@ import { Button } from "../design/Button.tsx";
 import { CheckField } from "../design/Field.tsx";
 import { Columns } from "../design/Frame.tsx";
 import { Dialog } from "../design/Overlay.tsx";
-import { Section } from "../design/Surface.tsx";
+import { Notice, Section } from "../design/Surface.tsx";
 import { texts } from "../i18n/texts.ts";
 import { DebugOnly, debugSetting, useDebug } from "../session/debug.tsx";
 import { useAccount, useSession } from "../session/SessionContext.ts";
 import { Screen } from "../shell/Screen.tsx";
+import { useStore } from "../sync/SyncContext.ts";
 import { Appearance } from "./Appearance.tsx";
 import { Dice } from "./Dice.tsx";
 import { Tokens } from "./Tokens.tsx";
@@ -20,6 +21,10 @@ const t = texts("account", {
   signOut: "Sign out",
   confirmTitle: "Sign out on this device?",
   confirm: "Your characters are removed from this device. They stay in your account.",
+  unsent: {
+    one: "{count} change has not reached the server and will be lost",
+    other: "{count} changes have not reached the server and will be lost",
+  },
   stay: "Stay signed in",
   developer: "Developer tools",
   debug: "Show debug information",
@@ -69,10 +74,17 @@ export default function Account() {
 
 function SignOut() {
   const session = useSession();
+  const openStore = useStore();
   const [asking, setAsking] = useState(false);
+  const [unsent, setUnsent] = useState(0);
+  const ask = async () => {
+    const store = await openStore().catch(() => undefined);
+    setUnsent((await store?.unsent().catch(() => 0)) ?? 0);
+    setAsking(true);
+  };
   return (
     <>
-      <Button icon={LogOut} onClick={() => setAsking(true)}>
+      <Button icon={LogOut} onClick={() => void ask()}>
         {t("signOut")}
       </Button>
       <Dialog
@@ -88,6 +100,7 @@ function SignOut() {
           </>
         }
       >
+        {unsent > 0 && <Notice tone="warn" title={t("unsent", { count: unsent })} />}
         <p>{t("confirm")}</p>
       </Dialog>
     </>

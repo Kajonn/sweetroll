@@ -20,7 +20,7 @@ const env = {
   HOST: "127.0.0.1",
   PORT: process.argv[2],
   LOG_LEVEL: "warn",
-  SWEETROLL_WEB_DIR: at("../../dist/app"),
+  SWEETROLL_WEB_DIR: at("../../dist/tested"),
   SWEETROLL_MEDIA_DIR: media,
   SWEETROLL_IMAGE_SCANNING: "false",
   SWEETROLL_PHYSICAL_DICE: "true",

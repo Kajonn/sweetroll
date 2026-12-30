@@ -1,7 +1,8 @@
 import { type Static, Type } from "@sinclair/typebox";
 import { DefinitionIdSchema } from "../package/schema/common.ts";
 import { LabelSchema } from "../package/schema/text.ts";
-import { INVALID, bindSelf, defineFieldType, onStep, valid } from "./field-type.ts";
+import { INVALID, bindSelf, defineFieldType, valid } from "./field-type.ts";
+import { onStep } from "./resource-steps.ts";
 
 function numberSchema<K extends "integer" | "decimal">(kind: K) {
   return Type.Object(

@@ -1,0 +1,94 @@
+import type { SheetChange } from "@sweetroll/rules/estimate";
+import type { Call, CallInput, CallOutput, RouteKey } from "../api/call.ts";
+
+// What a person can do on a sheet without a connection. Each waits in the
+// queue of its character and is sent as one request.
+
+type Asked<Key extends RouteKey> =
+  CallInput<Key> extends { body: infer Body } ? Omit<Body, "expectedRevision" | "idempotencyKey"> : never;
+
+const SET_FIELD = "POST /characters/{characterId}/fields/{fieldId}/set";
+const BUMP = "POST /characters/{characterId}/resources/{resourceId}/bump";
+const ADJUST = "POST /characters/{characterId}/resources/{resourceId}/adjust";
+const SET_RESOURCE = "PUT /characters/{characterId}/resources/{resourceId}";
+const ADD = "POST /characters/{characterId}/entries";
+const UPDATE = "PATCH /characters/{characterId}/entries/{entryId}";
+const REMOVE = "DELETE /characters/{characterId}/entries/{entryId}";
+const ACT = "POST /characters/{characterId}/actions/{actionId}";
+
+export type SheetCommand =
+  | Extract<SheetChange, { kind: "setField" }>
+  | ({ kind: "bumpResource"; resourceId: string } & Asked<typeof BUMP>)
+  | ({ kind: "adjustResource"; resourceId: string } & Asked<typeof ADJUST>)
+  | ({ kind: "setResource"; resourceId: string } & Asked<typeof SET_RESOURCE>)
+  /** `label` is what the sheet calls the entry until the server names it. */
+  | ({ kind: "addEntry"; label: string } & Asked<typeof ADD>)
+  | ({ kind: "updateEntry"; entryId: string } & Asked<typeof UPDATE>)
+  | { kind: "removeEntry"; entryId: string }
+  | ({ kind: "act"; actionId: string } & Asked<typeof ACT>);
+
+export type Answer = Partial<CallOutput<typeof ACT>> & { characterId: string; revision: number };
+
+/** What the sheet can show of a command before the server answers. A roll shows nothing. */
+export const changeOf = (command: SheetCommand): SheetChange | undefined =>
+  command.kind === "act" ? undefined : command;
+
+export function send(
+  call: Call,
+  characterId: string,
+  command: SheetCommand,
+  meta: { expectedRevision: number; idempotencyKey: string },
+): Promise<Answer> {
+  switch (command.kind) {
+    case "setField": {
+      const { fieldId, value } = command;
+      return call(SET_FIELD, {
+        params: { characterId, fieldId },
+        body: { value, ...meta },
+      });
+    }
+    case "bumpResource": {
+      const { resourceId, direction } = command;
+      return call(BUMP, {
+        params: { characterId, resourceId },
+        body: { direction, ...meta },
+      });
+    }
+    case "adjustResource": {
+      const { resourceId, delta } = command;
+      return call(ADJUST, {
+        params: { characterId, resourceId },
+        body: { delta, ...meta },
+      });
+    }
+    case "setResource": {
+      const { kind: _, resourceId, ...amounts } = command;
+      return call(SET_RESOURCE, {
+        params: { characterId, resourceId },
+        body: { ...amounts, ...meta },
+      });
+    }
+    case "addEntry": {
+      const { kind: _, label: __, ...entry } = command;
+      return call(ADD, { params: { characterId }, body: { ...entry, ...meta } });
+    }
+    case "updateEntry": {
+      const { kind: _, entryId, ...changes } = command;
+      return call(UPDATE, {
+        params: { characterId, entryId },
+        body: { ...changes, ...meta },
+      });
+    }
+    case "removeEntry": {
+      const { entryId } = command;
+      return call(REMOVE, {
+        params: { characterId, entryId },
+        body: meta,
+      });
+    }
+    case "act": {
+      const { kind: _, actionId, ...how } = command;
+      return call(ACT, { params: { characterId, actionId }, body: { ...how, ...meta } });
+    }
+  }
+}

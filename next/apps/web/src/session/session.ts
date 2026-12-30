@@ -79,7 +79,8 @@ export function createSession({
   }
 
   async function check(): Promise<void> {
-    if (stored.ending.read() !== null) return endOnServer();
+    const ending = stored.ending.read();
+    if (ending !== null) return end(ending);
     const mine = ++turn;
     let answer: CallOutput<"GET /session">;
     try {
@@ -100,7 +101,9 @@ export function createSession({
     const { user, preferences, simulatedDice } = answer;
     const before = remembered();
     if (before !== undefined && before.id !== user.id) {
-      await forget(before.id);
+      // The screens of the one before would now ask the server as someone else.
+      become({ status: "starting" });
+      await forget(before.id).catch(() => {});
       if (mine !== turn) return;
     }
     const account: Account = { id: user.id, displayName: user.displayName, preferences, simulatedDice };
@@ -115,13 +118,15 @@ export function createSession({
     writing = false;
   }
 
-  async function endOnServer(): Promise<void> {
-    try {
-      await call("DELETE /session");
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.passing) return;
-      // The server has no such session any more, which is what was asked for.
-    }
+  /** Removes the account from this device and from the server. What fails is done at the next start. */
+  async function end(accountId: string): Promise<void> {
+    const forgotten = forget(accountId).then(yes, no);
+    const ended = call("DELETE /session").then(
+      yes,
+      // A refusal means that the server has no such session any more, which is what was asked for.
+      (error: unknown) => error instanceof ApiError && !error.passing,
+    );
+    if (!(await forgotten) || !(await ended)) return;
     stored.ending.write(null);
     if (state.status === "signed-out") become({ status: "signed-out", ending: false });
   }
@@ -158,7 +163,7 @@ export function createSession({
       stored.ending.write(id);
       remember(null);
       become({ status: "signed-out", ending: true });
-      await Promise.all([forget(id), endOnServer()]);
+      await end(id);
     },
     async changePreferences(change) {
       const preferences = await call("PATCH /session/preferences", {
@@ -171,3 +176,6 @@ export function createSession({
     },
   };
 }
+
+const yes = () => true;
+const no = () => false;

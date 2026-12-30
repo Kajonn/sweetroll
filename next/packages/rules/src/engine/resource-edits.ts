@@ -1,3 +1,4 @@
+import { adjusted, assigned, bumped, onStep } from "../fields/resource-steps.ts";
 import type { EntityDefinitionV1 } from "../package/schema/index.ts";
 import { badRequest } from "./runtime-errors.ts";
 import type {
@@ -20,10 +21,7 @@ export function changeResource(
   if (resource?.kind !== "resource") return badRequest("Resource does not belong to the entity.", resourceId);
   const current = state.values[resource.id] as RuntimeResourceValue;
   const nextState = structuredClone(state);
-  nextState.values[resource.id] = {
-    current: current.current + direction * resource.step,
-    max: current.max,
-  };
+  nextState.values[resource.id] = bumped(current, resource, direction);
   const decoded = decodeRuntimeState(entity, nextState);
   return decoded.ok ? decoded : badRequest("Resource bump exceeds its bounds.", resource.id);
 }
@@ -58,12 +56,10 @@ export function adjustResource(
   if (typeof delta !== "number" || !Number.isFinite(delta) || delta === 0) {
     return badRequest("Resource amount must be a non-zero number.", resourceId);
   }
-  const steps = delta / owned.resource.step;
-  if (Math.abs(steps - Math.round(steps)) > 1e-9) {
+  if (!onStep(delta, 0, owned.resource.step)) {
     return badRequest("Resource amount must be a multiple of the resource's step.", resourceId);
   }
-  const current = Math.max(owned.resource.min, Math.min(owned.value.max, owned.value.current + delta));
-  return withResource(entity, state, resourceId, { current, max: owned.value.max });
+  return withResource(entity, state, resourceId, adjusted(owned.value, owned.resource, delta));
 }
 
 /** Sets current and/or maximum. Lowering the maximum alone lowers a higher current value with it. */
@@ -86,9 +82,12 @@ export function setResource(
       return badRequest("Resource values must be numbers.", resourceId);
     }
   }
-  const max = (input.max as number | undefined) ?? owned.value.max;
-  const current = (input.current as number | undefined) ?? Math.min(owned.value.current, max);
-  return withResource(entity, state, resourceId, { current, max });
+  return withResource(
+    entity,
+    state,
+    resourceId,
+    assigned(owned.value, input as Partial<RuntimeResourceValue>),
+  );
 }
 
 export function sameValue(left: RuntimeStoredValue, right: RuntimeStoredValue): boolean {

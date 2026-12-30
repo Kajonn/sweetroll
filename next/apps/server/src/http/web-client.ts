@@ -13,9 +13,11 @@ type Served = {
   etag: string;
   /** Its name changes with its content, so a browser keeps it for good. */
   immutable: boolean;
+  /** What a page may load. */
+  policy: string | undefined;
   bodies: Partial<Record<Encoding, Buffer>> & { identity: Buffer };
 };
-export type WebClient = { files: ReadonlyMap<string, Served>; page: Served; pagePolicy: string };
+export type WebClient = { files: ReadonlyMap<string, Served>; page: Served };
 
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
@@ -49,13 +51,14 @@ export async function loadWebClient(directory: string): Promise<WebClient> {
         type,
         etag: `"${createHash("sha256").update(identity).digest("base64url").slice(0, 22)}"`,
         immutable: name.startsWith(`assets${sep}`),
+        policy: extname(name) === ".html" ? contentPolicy(identity.toString("utf8")) : undefined,
         bodies,
       });
     }),
   );
   const page = files.get(PAGE);
   if (page === undefined) throw new Error(`${directory} has no index.html; build the web client first`);
-  return { files, page, pagePolicy: contentPolicy(page.bodies.identity.toString("utf8")) };
+  return { files, page };
 }
 
 /** Everything comes from this server. The one inline script, which sets the theme, is allowed by its hash. */
@@ -82,10 +85,9 @@ export function serveWebClient(app: FastifyInstance, client: WebClient): void {
   app.get("/*", async (request, reply) => {
     const path = pathOf(request);
     const file = client.files.get(path);
-    if (file !== undefined)
-      return send(request, reply, file, file === client.page ? client.pagePolicy : undefined);
+    if (file !== undefined) return send(request, reply, file);
     if (!isScreen(request, path)) return reply.callNotFound();
-    return send(request, reply, client.page, client.pagePolicy);
+    return send(request, reply, client.page);
   });
 }
 
@@ -97,11 +99,11 @@ function isScreen(request: FastifyRequest, path: string): boolean {
   return extname(path) === "" && (request.headers.accept ?? "*/*").match(/text\/html|\*\/\*/) !== null;
 }
 
-function send(request: FastifyRequest, reply: FastifyReply, file: Served, policy: string | undefined) {
+function send(request: FastifyRequest, reply: FastifyReply, file: Served) {
   reply.header("cache-control", file.immutable ? "public, max-age=31536000, immutable" : "no-cache");
   reply.header("etag", file.etag);
   reply.header("vary", "accept-encoding");
-  if (policy !== undefined) reply.header("content-security-policy", policy);
+  if (file.policy !== undefined) reply.header("content-security-policy", file.policy);
   if (request.headers["if-none-match"]?.includes(file.etag)) return reply.code(304).send();
   const encoding = chooseEncoding(request.headers["accept-encoding"], file);
   if (encoding !== "identity") reply.header("content-encoding", encoding);

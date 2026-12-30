@@ -1,7 +1,8 @@
 import { type Static, Type } from "@sinclair/typebox";
 import { DefinitionIdSchema } from "../package/schema/common.ts";
 import { LabelSchema } from "../package/schema/text.ts";
-import { INVALID, defineFieldType, isRecord, onStep, valid } from "./field-type.ts";
+import { INVALID, defineFieldType, isRecord, valid } from "./field-type.ts";
+import { holds } from "./resource-steps.ts";
 
 export const ResourceValueV1Schema = Type.Object(
   {
@@ -73,12 +74,8 @@ export const resourceField = defineFieldType({
       typeof max !== "number" ||
       !Number.isFinite(current) ||
       !Number.isFinite(max) ||
-      max < field.min ||
       max > field.max ||
-      current < field.min ||
-      current > max ||
-      !onStep(current, field.min, field.step) ||
-      !onStep(max, field.min, field.step)
+      !holds({ current, max }, field)
     )
       return INVALID;
     return valid({ current, max });

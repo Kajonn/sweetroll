@@ -70,7 +70,10 @@ describe("the session", () => {
   it("removes the data of the one before when someone else signs in", async () => {
     await signedIn("ada");
     const { session, forget } = open({ "GET /session": () => person("bo") });
+    const shown: string[] = [];
+    session.subscribe(() => shown.push(session.get().status));
     await session.check();
+    expect(shown).toEqual(["starting", "signed-in"]);
     expect(forget).toHaveBeenCalledExactlyOnceWith("ada");
     expect(session.get()).toMatchObject({ account: { id: "bo" }, trust: "confirmed" });
   });
@@ -94,6 +97,19 @@ describe("the session", () => {
     expect(next.session.get()).toEqual({ status: "signed-out", ending: true });
     online = true;
     await next.session.check();
+    expect(next.session.get()).toEqual({ status: "signed-out", ending: false });
+  });
+
+  it("removes the data at the next start when that failed", async () => {
+    await signedIn("ada");
+    const answers = { "DELETE /session": () => undefined };
+    const first = open(answers);
+    first.forget.mockRejectedValue(new Error("busy"));
+    await first.session.signOut();
+    expect(first.session.get()).toEqual({ status: "signed-out", ending: true });
+    const next = open(answers);
+    await next.session.check();
+    expect(next.forget).toHaveBeenCalledWith("ada");
     expect(next.session.get()).toEqual({ status: "signed-out", ending: false });
   });
 

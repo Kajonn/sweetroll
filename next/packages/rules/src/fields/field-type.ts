@@ -60,12 +60,6 @@ export function bindSelf(field: { id: string }, value: unknown): Record<string, 
   return { [field.id]: value as BindingValue };
 }
 
-export function onStep(value: number, min: number, step: number): boolean {
-  if (!Number.isFinite(step) || step <= 0) return false;
-  const quotient = (value - min) / step;
-  return Math.abs(quotient - Math.round(quotient)) < 1e-9;
-}
-
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

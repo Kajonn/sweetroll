@@ -18,7 +18,9 @@ export default defineConfig({
   // A test that needs a second try hides a fault, so there is none.
   retries: 0,
   reporter: [["list"]],
+  timeout: 20_000,
   use: {
+    actionTimeout: 5_000,
     trace: "retain-on-failure",
     launchOptions: executablePath === undefined ? {} : { executablePath },
   },
@@ -33,7 +35,8 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     runs("app") && {
-      command: `npx vite build --logLevel warn && node tests/support/serve.ts ${APP_PORT}`,
+      command: `npx vite build --outDir dist/tested --logLevel warn && node tests/support/serve.ts ${APP_PORT}`,
+      env: { SWEETROLL_BENCH: "1" },
       url: `http://127.0.0.1:${APP_PORT}/health/ready`,
       reuseExistingServer: false,
       gracefulShutdown: { signal: "SIGTERM" as const, timeout: 5_000 },

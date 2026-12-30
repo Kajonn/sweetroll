@@ -1,8 +1,6 @@
-import { type QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { CloudOff, Lock } from "lucide-react";
-import { type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Redirect, Route, Switch, useLocation, useSearch } from "wouter";
-import { createQueryClient } from "../api/client.ts";
 import { Button } from "../design/Button.tsx";
 import { Frame } from "../design/Frame.tsx";
 import { Dialog } from "../design/Overlay.tsx";
@@ -10,6 +8,7 @@ import { Empty, Notice } from "../design/Surface.tsx";
 import { texts } from "../i18n/texts.ts";
 import { useSession, useSessionState } from "../session/SessionContext.ts";
 import type { SessionState } from "../session/session.ts";
+import { AccountScope, Queries } from "./AccountScope.tsx";
 import { Boundary } from "./Boundary.tsx";
 import { linkTo } from "./links.tsx";
 import { page } from "./pages.ts";
@@ -47,13 +46,6 @@ export function App() {
       </Frame>
     </Queries>
   );
-}
-
-/** Each signed-in account, and nobody, has a memory of its own. */
-function Queries({ children }: { children: ReactNode }) {
-  const [client] = useState<QueryClient>(createQueryClient);
-  useEffect(() => () => client.clear(), [client]);
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
 function Outside({ state }: { state: Exclude<SessionState, { status: "signed-in" }> }) {
@@ -96,8 +88,7 @@ function SignedIn({ state }: { state: Extract<SessionState, { status: "signed-in
   useStartOfScreen(path);
 
   return (
-    <Queries>
-      <ReadAgain trust={state.trust} />
+    <AccountScope accountId={state.account.id}>
       <Frame
         brand={linkTo("/characters")(t("brand"))}
         places={PLACES.map(({ path: place, name, icon }) => ({
@@ -114,19 +105,8 @@ function SignedIn({ state }: { state: Extract<SessionState, { status: "signed-in
           </Suspense>
         </Boundary>
       </Frame>
-    </Queries>
+    </AccountScope>
   );
-}
-
-/** What was refused while the sign-in was over is asked for again. */
-function ReadAgain({ trust }: { trust: string }) {
-  const queries = useQueryClient();
-  const before = useRef(trust);
-  useEffect(() => {
-    if (before.current === "expired" && trust === "confirmed") void queries.invalidateQueries();
-    before.current = trust;
-  }, [trust, queries]);
-  return null;
 }
 
 function Routes() {

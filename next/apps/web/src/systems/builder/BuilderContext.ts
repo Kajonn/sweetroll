@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { NewPicture } from "../../pictures/PictureForm.tsx";
 import type { SystemDocument, Template } from "../document/types.ts";
 import type { Finding } from "./places.ts";
 
@@ -20,6 +21,8 @@ export type Builder = {
   readonly findings: readonly Finding[];
   /** Changes the draft. `about` names what someone types, so that undo takes back the whole word. */
   edit(change: (document: SystemDocument) => SystemDocument, about?: string): void;
+  /** Gives an item a picture, or takes it away. The server keeps it with the draft, which is saved first. */
+  setPicture(templateId: string, picture: NewPicture | undefined): Promise<void>;
 };
 
 const BuilderContext = createContext<Builder | undefined>(undefined);

@@ -34,6 +34,7 @@ const t = texts("rollWords", {
   resets: "{name} starts again",
   draw: { one: "Draw {count} card from {deck}", other: "Draw {count} cards from {deck}" },
   shuffle: "Shuffle {deck}",
+  text: "Shows a text",
 });
 
 type Say = (source: string) => string;
@@ -111,6 +112,7 @@ export function actionInWords(
     const amount = formatNumber(Math.abs(operation.amount));
     return t(operation.amount < 0 ? "takes" : "adds", { name, amount });
   };
+  if ("nominal" in action && action.nominal) return t("text");
   switch (action.kind) {
     case "roll":
       return rollInWords(document, { kind: "roll", ...place }, sourceOf(document, place));

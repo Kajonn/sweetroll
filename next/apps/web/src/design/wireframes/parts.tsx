@@ -9,7 +9,7 @@ import styles from "./wireframes.module.css";
 
 export const link = (content: ReactNode, current: boolean | string) => (
   <a
-    href="#place"
+    href="?place"
     className={typeof current === "string" ? current : undefined}
     aria-current={current === true ? "page" : undefined}
   >

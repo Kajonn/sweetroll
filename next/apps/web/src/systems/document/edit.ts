@@ -1,4 +1,4 @@
-import type { ActionPlace, Field, GrantedAction, Owner, SystemDocument } from "./types.ts";
+import type { ActionPlace, Field, GrantedAction, Owner, SystemDocument, Template } from "./types.ts";
 
 // Changes to a document. Every one gives a new document and leaves the old one
 // as it was; what is not changed stays the same object.
@@ -82,4 +82,16 @@ export const withSource = (
 ): SystemDocument => ({
   ...document,
   expressions: changed(document.expressions, expressionId, (expression) => ({ ...expression, source })),
+});
+
+/** Gives an item the picture that the server has now. */
+export const withPicture = <Document extends { templates: Template[] }>(
+  document: Document,
+  templateId: string,
+  picture: Template["image"] | null,
+): Document => ({
+  ...document,
+  templates: changed(document.templates, templateId, ({ image: _, ...rest }) =>
+    picture ? { ...rest, image: picture } : rest,
+  ),
 });

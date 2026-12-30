@@ -1,5 +1,6 @@
 import type { ActionPlace, Owner, SheetElement, SystemDocument, Validation } from "./types.ts";
 import { withActions, withFields, without } from "./edit.ts";
+import { shows, type Thing } from "./sheets.ts";
 import { entityOfCheck, withoutUnused } from "./uses.ts";
 
 // Taking something out of a document, together with what only makes sense with
@@ -51,13 +52,9 @@ function withoutCondition(document: SystemDocument, entityId: string, fieldId: s
   return { ...document, sheets };
 }
 
-/** Takes an action off the sheets of one kind of character. The action stays. */
-export const hideAction = (document: SystemDocument, entityId: string, actionId: string): SystemDocument =>
-  withoutElements(
-    document,
-    (element) => element.kind === "action" && element.actionId === actionId,
-    entityId,
-  );
+/** Takes something off the sheets of one kind of character. The thing itself stays. */
+export const hide = (document: SystemDocument, entityId: string, thing: Thing): SystemDocument =>
+  withoutElements(document, (element) => shows(element, thing), entityId);
 
 export function removeAction(
   document: SystemDocument,

@@ -19,6 +19,7 @@ import type { Builder } from "./BuilderContext.ts";
 import { findingsOf } from "./places.ts";
 import { Shell } from "./Shell.tsx";
 import { useDraft } from "./use-draft.ts";
+import { useSetPicture } from "./use-pictures.ts";
 
 const t = texts("systemBuilder", {
   title: "System",
@@ -94,6 +95,8 @@ function Opened({
     [saved, assessment],
   );
   const { document } = state;
+  const shownBy = useMemo(() => systemKey(systemId), [systemId]);
+  const setPicture = useSetPicture(systemId, draft, shownBy);
   const builder: Builder = useMemo(
     () => ({
       id: systemId,
@@ -102,8 +105,9 @@ function Opened({
       isExtension: false,
       findings,
       edit: (change, about) => draft.edit(change, about),
+      setPicture,
     }),
-    [systemId, document, findings, draft],
+    [systemId, document, findings, draft, setPicture],
   );
   const known = { ...system, name: document.metadata.name };
   return (

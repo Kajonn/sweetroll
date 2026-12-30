@@ -1,29 +1,13 @@
 import { readFile } from "node:fs/promises";
 import type { SystemDocumentV1 } from "@sweetroll/rules/schema";
 import { expect, expectDrawnWell, signedIn, someone, test } from "../support/app.ts";
-import { campaignWith, extend, publishNext, trailCharacter } from "../support/data.ts";
+import { campaignWith, extend, picture, publishNext, trailCharacter } from "../support/data.ts";
 import { HEIGHTS, WIDTHS } from "../support/layout.ts";
 import { sheetOf } from "../support/sheet.ts";
 import { trailDocument } from "../support/trail.ts";
 
 // What someone does with a character between games: its name and picture, its
 // history, its rules, a copy, a file and putting it away.
-
-/** A picture of one color, as a file from someone's device. */
-const picture = (page: import("@playwright/test").Page, width: number, height: number) =>
-  page
-    .evaluate(
-      ([width, height]) => {
-        const canvas = Object.assign(document.createElement("canvas"), { width, height });
-        const pen = canvas.getContext("2d");
-        if (pen === null) throw new Error("no canvas");
-        pen.fillStyle = "#3a7";
-        pen.fillRect(0, 0, width, height);
-        return canvas.toDataURL("image/png").split(",")[1] ?? "";
-      },
-      [width, height] as const,
-    )
-    .then((data) => ({ name: "rowan.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") }));
 
 const nextDocument: SystemDocumentV1 = {
   ...trailDocument,

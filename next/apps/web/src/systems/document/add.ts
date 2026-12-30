@@ -132,15 +132,12 @@ export function addEntity(
   };
 }
 
+/** `base` are the items of the system that an extension adds to. They have the same names in formulas. */
 export function addTemplate(
   document: SystemDocument,
-  {
-    name,
-    kind,
-    taken = documentIds(document),
-  }: { name: string; kind: Template["kind"]; taken?: ReadonlySet<string> },
+  { name, kind, base = [] }: { name: string; kind: Template["kind"]; base?: readonly Template[] | undefined },
 ): { document: SystemDocument; templateId: string } {
-  const templateId = idFor(name, taken, "item");
+  const templateId = idFor(name, new Set([...documentIds(document), ...idsOf(base)]), "item");
   const template: Template = { id: templateId, label: name, kind, fields: [], grantedActions: [] };
   return { document: { ...document, templates: [...document.templates, template] }, templateId };
 }

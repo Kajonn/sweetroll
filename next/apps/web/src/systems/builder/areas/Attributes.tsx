@@ -1,24 +1,22 @@
-import { EyeOff, Pencil, Plus, Trash2, TriangleAlert, UserPlus, EllipsisVertical } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { EllipsisVertical, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
+import { useState } from "react";
 import { useSearchParams } from "wouter";
 import { Button } from "../../../design/Button.tsx";
-import { CheckField, SelectField, TextField } from "../../../design/Field.tsx";
+import { SelectField } from "../../../design/Field.tsx";
 import { Group } from "../../../design/Frame.tsx";
-import { Row } from "../../../design/List.tsx";
 import { Dialog, Menu } from "../../../design/Overlay.tsx";
-import { SortableList } from "../../../design/Sortable.tsx";
-import { Badge, Empty, Section } from "../../../design/Surface.tsx";
+import { Empty, Section } from "../../../design/Surface.tsx";
 import { texts } from "../../../i18n/texts.ts";
 import { addEntity, addField } from "../../document/add.ts";
-import { changed, moved, withFields } from "../../document/edit.ts";
+import { changed } from "../../document/edit.ts";
 import { removeEntity } from "../../document/remove.ts";
-import type { Entity, FieldKind, Owner } from "../../document/types.ts";
-import { AttributeEditor } from "../AttributeEditor.tsx";
-import { detailOf, isOnSheet, KINDS, kindName } from "../attributes.ts";
+import type { Entity, Owner } from "../../document/types.ts";
+import { AttributeList } from "../AttributeList.tsx";
 import { useBuilder } from "../BuilderContext.ts";
 import styles from "../builder.module.css";
 import { NameField } from "../inputs.tsx";
-import { at } from "../places.ts";
+import { NewAttribute } from "../NewAttribute.tsx";
+import { NewForm } from "../NewForm.tsx";
 
 const t = texts("attributes", {
   none: "Who is this system about?",
@@ -33,7 +31,6 @@ const t = texts("attributes", {
   ready: "Ready-made characters",
   readyHint: "Each row of the table is a character that someone can start with.",
   noReady: "None",
-  add: "Add",
   done: "Done",
   edit: "Name and players",
   delete: "Delete",
@@ -44,14 +41,8 @@ const t = texts("attributes", {
   attribute: "Attribute",
   attributeOf: "Attribute of {name}",
   newAttribute: "New attribute of {name}",
-  name: "Name",
-  needed: "Give it a name.",
-  kind: "Kind",
-  onSheet: "Show it on the sheet",
   empty: "{name} has no attributes yet",
   list: "Attributes of {name}",
-  hidden: "Not on the sheet",
-  problem: "Problem",
 });
 
 export default function Attributes() {
@@ -92,12 +83,12 @@ export default function Attributes() {
 
 /** One kind of character with its attributes. The one that is edited opens in its row. */
 function Kind({ entity }: { entity: Entity }) {
-  const { document, edit, findings } = useBuilder();
+  const { edit } = useBuilder();
   const [search, setSearch] = useSearchParams();
   const [asked, setAsked] = useState<"attribute" | "edit" | "delete">();
   const { id, label, fields } = entity;
   const owner: Owner = { kind: "entity", id };
-  const open = search.get("at");
+  const [entityId, openField] = search.get("at")?.split(".") ?? [];
   const show = (fieldId: string | undefined) =>
     setSearch(fieldId === undefined ? {} : { at: `${id}.${fieldId}` }, { replace: true });
   const close = () => setAsked(undefined);
@@ -128,52 +119,13 @@ function Kind({ entity }: { entity: Entity }) {
       {fields.length === 0 ? (
         <Empty title={t("empty", { name: label })} />
       ) : (
-        <SortableList
+        <AttributeList
           label={t("list", { name: label })}
-          items={fields}
-          name={(field) => field.label}
-          onMove={(from, to) =>
-            edit((document) => withFields(document, owner, (fields) => moved(fields, from, to)))
-          }
-        >
-          {(field, handle) => {
-            const isOpen = open === `${id}.${field.id}`;
-            const isWrong = findings.some(({ to }) => to === at.attribute(owner, field.id));
-            return (
-              <Row
-                key={field.id}
-                title={field.label}
-                detail={detailOf(document, owner, field)}
-                handle={handle}
-                mark={
-                  isWrong ? (
-                    <Badge tone="danger" icon={TriangleAlert}>
-                      {t("problem")}
-                    </Badge>
-                  ) : (
-                    !isOnSheet(document, id, field.id) && (
-                      <Badge tone="warn" icon={EyeOff}>
-                        {t("hidden")}
-                      </Badge>
-                    )
-                  )
-                }
-                open={(content, className) => (
-                  <button
-                    type="button"
-                    className={className}
-                    aria-expanded={isOpen}
-                    onClick={() => show(isOpen ? undefined : field.id)}
-                  >
-                    {content}
-                  </button>
-                )}
-              >
-                {isOpen && <AttributeEditor owner={owner} field={field} onGone={() => show(undefined)} />}
-              </Row>
-            );
-          }}
-        </SortableList>
+          owner={owner}
+          fields={fields}
+          open={entityId === id ? openField : undefined}
+          onOpen={show}
+        />
       )}
       <Dialog title={t("newAttribute", { name: label })} open={asked === "attribute"} onClose={close}>
         <NewAttribute
@@ -219,35 +171,11 @@ function Kind({ entity }: { entity: Entity }) {
 type Played = "playable" | "npc";
 
 function NewKind({ onDone }: { onDone: (name: string, kind: Played) => void }) {
-  const [name, setName] = useState("");
   const [kind, setKind] = useState<Played>("playable");
-  const [empty, setEmpty] = useState(false);
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (name.trim() === "") return setEmpty(true);
-        onDone(name.trim(), kind);
-      }}
-    >
-      <TextField
-        label={t("name")}
-        value={name}
-        maxLength={120}
-        autoComplete="off"
-        data-first
-        error={empty ? t("needed") : undefined}
-        onChange={(event) => {
-          setName(event.target.value);
-          setEmpty(false);
-        }}
-      />
+    <NewForm onDone={(name) => onDone(name, kind)}>
       <WhoPlays value={kind} onChange={setKind} />
-      <Button look="primary" submit wide>
-        {t("add")}
-      </Button>
-    </form>
+    </NewForm>
   );
 }
 
@@ -291,62 +219,5 @@ function EditKind({ entity }: { entity: Entity }) {
         </SelectField>
       )}
     </>
-  );
-}
-
-/** Asks what a new attribute is called and what it is. The rest has a value that fits most. */
-export function NewAttribute({
-  onDone,
-  ofItem = false,
-}: {
-  onDone: (wanted: { name: string; kind: FieldKind; shown: boolean }) => void;
-  ofItem?: boolean;
-}) {
-  const form = useId();
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<FieldKind>("integer");
-  const [shown, setShown] = useState(true);
-  const [empty, setEmpty] = useState(false);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (name.trim() === "") return setEmpty(true);
-    onDone({ name: name.trim(), kind, shown });
-  };
-  return (
-    <form id={form} onSubmit={submit} noValidate>
-      <TextField
-        label={t("name")}
-        value={name}
-        maxLength={120}
-        autoComplete="off"
-        data-first
-        error={empty ? t("needed") : undefined}
-        onChange={(event) => {
-          setName(event.target.value);
-          setEmpty(false);
-        }}
-      />
-      <SelectField
-        label={t("kind")}
-        value={kind}
-        onChange={(event) => setKind(event.target.value as FieldKind)}
-      >
-        {KINDS.map((kind) => (
-          <option key={kind} value={kind}>
-            {kindName(kind)}
-          </option>
-        ))}
-      </SelectField>
-      {!ofItem && (
-        <CheckField
-          label={t("onSheet")}
-          checked={shown}
-          onChange={(event) => setShown(event.target.checked)}
-        />
-      )}
-      <Button look="primary" submit wide>
-        {t("add")}
-      </Button>
-    </form>
   );
 }

@@ -1,36 +1,42 @@
-import { type FormEvent, useState } from "react";
-import { Button } from "../../../design/Button.tsx";
-import { SelectField, TextField } from "../../../design/Field.tsx";
+import { useState } from "react";
+import { SelectField } from "../../../design/Field.tsx";
 import { texts } from "../../../i18n/texts.ts";
-import { firstRoll, type NewAction as Wanted, resourcesFor } from "../../document/actions.ts";
-import type { Owner } from "../../document/types.ts";
+import { addAction, firstRoll, resourcesFor } from "../../document/actions.ts";
+import { addSameRoll, addText, rollsOfOthers } from "../../document/items.ts";
+import type { Owner, SystemDocument } from "../../document/types.ts";
 import { wordsOf } from "../../document/words.ts";
 import { useBuilder } from "../BuilderContext.ts";
+import { NewForm } from "../NewForm.tsx";
 
 const t = texts("newAction", {
-  name: "Name",
-  needed: "Give it a name.",
   what: "What it does",
   roll: "Rolls dice",
+  same: "Rolls like another item",
   resourceBump: "Changes a resource",
   resourceBatch: "Changes several resources, like a rest",
   draw: "Draws cards",
   shuffle: "Shuffles a deck",
+  text: "Shows a text",
   dice: "Dice",
   pool: "A pool of dice",
   attribute: "Add an attribute",
   poolAttribute: "As many dice as",
   none: "None",
   three: "Three",
+  like: "Like",
+  likeHint: "Both use the same formulas. A change to them reaches both.",
+  ofItem: "{item}: {name}",
   resource: "Resource",
   deck: "Deck",
   sheet: "On the sheet of",
   noSheet: "No sheet",
-  add: "Add",
 });
 
-type Kind = Wanted["kind"];
+type Kind = "roll" | "same" | "resourceBump" | "resourceBatch" | "draw" | "shuffle" | "text";
 const DICE = ["d20", "2d6", "3d6", "d100", "pool"] as const;
+
+/** Puts the new action into a document. */
+export type MakeAction = (document: SystemDocument) => { document: SystemDocument; actionId: string };
 
 /** Asks what a new action is called and what it does. */
 export function NewAction({
@@ -39,12 +45,10 @@ export function NewAction({
 }: {
   /** The item that gets the action, unless it is one of the sheet. */
   templateId?: string;
-  onDone: (wanted: Wanted, entityId: string | undefined) => void;
+  onDone: (make: MakeAction) => void;
 }) {
   const { document } = useBuilder();
   const { entities, decks = [] } = document;
-  const [name, setName] = useState("");
-  const [empty, setEmpty] = useState(false);
   const [kind, setKind] = useState<Kind>("roll");
   const [entityId, setEntityId] = useState(entities[0]?.id ?? "");
   const [dice, setDice] = useState<string>(DICE[0]);
@@ -54,42 +58,49 @@ export function NewAction({
   const owner: Owner = isItem ? { kind: "template", id: templateId } : { kind: "entity", id: entityId };
   const resources = resourcesFor(document, isItem ? { templateId } : { entityId });
   const numbers = wordsOf(document, owner).filter(({ type }) => type === "number");
-  const kinds: Kind[] = [
-    "roll",
-    ...(resources.length > 0 ? (["resourceBump"] as const) : []),
-    ...(resources.length > 0 && !isItem ? (["resourceBatch"] as const) : []),
-    ...(decks.length > 0 && !isItem ? (["draw", "shuffle"] as const) : []),
-  ];
-  const from = kind === "draw" || kind === "shuffle" ? decks : resources;
+  const others = isItem
+    ? rollsOfOthers(document, templateId).map(({ place, item, label: name }) => ({
+        id: `${place.templateId} ${place.actionId}`,
+        label: t("ofItem", { item, name }),
+        place,
+      }))
+    : [];
+  const canDo: Record<Kind, boolean> = {
+    roll: true,
+    same: others.length > 0,
+    resourceBump: resources.length > 0,
+    resourceBatch: resources.length > 0 && !isItem,
+    draw: decks.length > 0 && !isItem,
+    shuffle: decks.length > 0 && !isItem,
+    text: isItem,
+  };
+  const kinds = (Object.keys(canDo) as Kind[]).filter((kind) => canDo[kind]);
+  const isCards = kind === "draw" || kind === "shuffle";
+  const from: readonly { id: string; label: string }[] = isCards
+    ? decks
+    : kind === "same"
+      ? others
+      : resources;
   const picked = from.find(({ id }) => id === chosen)?.id ?? from[0]?.id ?? "";
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const label = name.trim();
-    if (label === "") return setEmpty(true);
-    const source = numbers.find((word) => word.source === attribute)?.source;
-    const wanted: Wanted =
-      kind === "roll"
-        ? { name: label, kind, source: firstRoll(dice, source) }
-        : kind === "draw" || kind === "shuffle"
-          ? { name: label, kind, deckId: picked }
-          : { name: label, kind, resourceId: picked };
-    onDone(wanted, isItem || entityId === "" ? undefined : entityId);
+  const making = (name: string): MakeAction => {
+    const place = { templateId, entityId: isItem || entityId === "" ? undefined : entityId };
+    if (kind === "roll") {
+      const source = firstRoll(dice, numbers.find((word) => word.source === attribute)?.source);
+      return (document) => addAction(document, { name, kind, source }, place);
+    }
+    if (kind === "draw" || kind === "shuffle")
+      return (document) => addAction(document, { name, kind, deckId: picked }, place);
+    if (kind === "resourceBump" || kind === "resourceBatch")
+      return (document) => addAction(document, { name, kind, resourceId: picked }, place);
+    const other = others.find(({ id }) => id === picked);
+    return (document) =>
+      kind === "same" && other
+        ? addSameRoll(document, templateId ?? "", { name, from: other.place })
+        : addText(document, templateId ?? "", name);
   };
   return (
-    <form onSubmit={submit} noValidate>
-      <TextField
-        label={t("name")}
-        value={name}
-        maxLength={120}
-        autoComplete="off"
-        data-first
-        error={empty ? t("needed") : undefined}
-        onChange={(event) => {
-          setName(event.target.value);
-          setEmpty(false);
-        }}
-      />
+    <NewForm onDone={(name) => onDone(making(name))}>
       {kinds.length > 1 && (
         <SelectField label={t("what")} value={kind} onChange={(event) => setKind(event.target.value as Kind)}>
           {kinds.map((kind) => (
@@ -113,33 +124,33 @@ export function NewAction({
           <option value="">{t("noSheet")}</option>
         </SelectField>
       )}
-      {kind === "roll" ? (
-        <>
-          <SelectField label={t("dice")} value={dice} onChange={(event) => setDice(event.target.value)}>
-            {DICE.map((dice) => (
-              <option key={dice} value={dice}>
-                {dice === "pool" ? t("pool") : /^d/.test(dice) ? `1${dice}` : dice}
-              </option>
-            ))}
-          </SelectField>
-          {numbers.length > 0 && (
-            <SelectField
-              label={t(dice === "pool" ? "poolAttribute" : "attribute")}
-              value={attribute}
-              onChange={(event) => setAttribute(event.target.value)}
-            >
-              <option value="">{t(dice === "pool" ? "three" : "none")}</option>
-              {numbers.map(({ source, label }) => (
-                <option key={source} value={source}>
-                  {label}
-                </option>
-              ))}
-            </SelectField>
-          )}
-        </>
-      ) : (
+      {kind === "roll" && (
+        <SelectField label={t("dice")} value={dice} onChange={(event) => setDice(event.target.value)}>
+          {DICE.map((dice) => (
+            <option key={dice} value={dice}>
+              {dice === "pool" ? t("pool") : /^d/.test(dice) ? `1${dice}` : dice}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      {kind === "roll" && numbers.length > 0 && (
         <SelectField
-          label={t(kind === "draw" || kind === "shuffle" ? "deck" : "resource")}
+          label={t(dice === "pool" ? "poolAttribute" : "attribute")}
+          value={attribute}
+          onChange={(event) => setAttribute(event.target.value)}
+        >
+          <option value="">{t(dice === "pool" ? "three" : "none")}</option>
+          {numbers.map(({ source, label }) => (
+            <option key={source} value={source}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      {kind !== "roll" && kind !== "text" && (
+        <SelectField
+          label={t(isCards ? "deck" : kind === "same" ? "like" : "resource")}
+          hint={kind === "same" ? t("likeHint") : undefined}
           value={picked}
           onChange={(event) => setChosen(event.target.value)}
         >
@@ -150,9 +161,6 @@ export function NewAction({
           ))}
         </SelectField>
       )}
-      <Button look="primary" submit wide>
-        {t("add")}
-      </Button>
-    </form>
+    </NewForm>
   );
 }

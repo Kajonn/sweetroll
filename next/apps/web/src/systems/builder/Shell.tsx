@@ -53,14 +53,13 @@ const t = texts("builder", {
 });
 
 const PUBLISH = page(() => import("../PublishDialog.tsx"));
-const Later = page(() => import("../../shell/Later.tsx"));
 const PAGES: Record<Area, { icon: LucideIcon; page: Page }> = {
   basics: { icon: Info, page: page(() => import("./areas/Basics.tsx")) },
   attributes: { icon: ListPlus, page: page(() => import("./areas/Attributes.tsx")) },
   dice: { icon: Dices, page: page(() => import("./areas/Dice.tsx")) },
-  items: { icon: Backpack, page: Later },
-  sheet: { icon: LayoutList, page: Later },
-  advanced: { icon: Wrench, page: Later },
+  items: { icon: Backpack, page: page(() => import("./areas/Items.tsx")) },
+  sheet: { icon: LayoutList, page: page(() => import("./areas/Sheet.tsx")) },
+  advanced: { icon: Wrench, page: page(() => import("./areas/Advanced.tsx")) },
 };
 /** Draws a sheet, so it is as large as one, and comes after the editor. */
 const PREVIEW = page<Parameters<typeof PreviewPanel>[0]>(async () => ({

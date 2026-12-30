@@ -1,4 +1,5 @@
 .views ul {
+  position: relative;
   display: flex;
   max-inline-size: 30rem;
   gap: 2px;

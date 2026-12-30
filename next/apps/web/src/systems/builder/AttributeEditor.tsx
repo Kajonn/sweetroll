@@ -13,10 +13,11 @@ import { idsOf } from "../document/ids.ts";
 import { changeKind } from "../document/kinds.ts";
 import { removeField } from "../document/remove.ts";
 import { renameField } from "../document/rename.ts";
+import { isShown, thingOf } from "../document/sheets.ts";
 import type { Field, FieldKind, Owner } from "../document/types.ts";
 import { formulaUses } from "../document/uses.ts";
 import { readersOfField } from "../document/words.ts";
-import { isOnSheet, KINDS, kindName } from "./attributes.ts";
+import { KINDS, kindName } from "./attributes.ts";
 import { useBuilder } from "./BuilderContext.ts";
 import styles from "./builder.module.css";
 import { IdentifierField, NameField } from "./inputs.tsx";
@@ -94,20 +95,10 @@ export function AttributeEditor({
       </More>
       {names !== "" && <p className={styles.quiet}>{t("readBy", { names })}</p>}
       <Group>
-        {owner.kind === "entity" && !isOnSheet(document, owner.id, field.id) && (
+        {owner.kind === "entity" && !isShown(document, thingOf(field), owner.id) && (
           <Button
             icon={Eye}
-            onClick={() =>
-              edit((document) =>
-                showOnSheet(
-                  document,
-                  owner.id,
-                  field.kind === "resource"
-                    ? { kind: "resource", resourceId: field.id }
-                    : { kind: "field", fieldId: field.id },
-                ),
-              )
-            }
+            onClick={() => edit((document) => showOnSheet(document, owner.id, thingOf(field)))}
           >
             {t("show")}
           </Button>

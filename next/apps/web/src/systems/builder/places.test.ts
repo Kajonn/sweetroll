@@ -1,6 +1,7 @@
 import { assessDocument, documentDiagnosticPointers } from "@sweetroll/rules/authoring";
 import { expect, it } from "vitest";
 import { trailDocument } from "../../../tests/support/trail.ts";
+import { removeSlot } from "../document/remove.ts";
 import type { SystemDocument } from "../document/types.ts";
 import { findingsOf } from "./places.ts";
 import { sayProblem } from "./problems.ts";
@@ -32,6 +33,13 @@ it("leads from a wrong formula to what uses it", () => {
   expect(strike?.message).toBe("The formula stops too early.");
 });
 
+it("says that nobody can have an item when its formula reads what is not there", () => {
+  const homeless = wrongIn((document) => removeSlot(document, "gear"));
+  expect(homeless).toMatchObject([
+    { to: "items/spear/strike", message: expect.stringContaining("no sheet has a place") },
+  ]);
+});
+
 it("leads from a part of the document to where it is edited", () => {
   const about = (path: string) => {
     const [finding] = findingsOf(trailDocument, [{ path, message: "wrong" }]);
@@ -48,6 +56,11 @@ it("leads from a part of the document to where it is edited", () => {
     trailDocument.actions[0]?.label,
   ]);
   expect(about("/sheets/1/label")).toEqual(["sheet", "Story"]);
+  expect(about("/sheets/1/sections/1/elements/0")).toEqual(["sheet?at=note_section", "Story: Notes"]);
+  expect(about("/referenceData/0/records/1/values")).toEqual([
+    "advanced/omens",
+    expect.stringMatching(/^Omens: /),
+  ]);
   expect(about("/decks/0")).toEqual(["dice", trailDocument.decks?.[0]?.label]);
   expect(about("/entities/9")).toEqual(["attributes", "Attributes"]);
   expect(about("")).toEqual(["basics", "Basics"]);

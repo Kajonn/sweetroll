@@ -68,16 +68,3 @@ export function detailOf(document: SystemDocument, owner: Owner, field: Field): 
       return kind;
   }
 }
-
-export const isOnSheet = ({ sheets }: SystemDocument, entityId: string, fieldId: string): boolean =>
-  sheets.some(
-    ({ targetEntityId, sections }) =>
-      targetEntityId === entityId &&
-      sections.some(({ elements }) =>
-        elements.some(
-          (element) =>
-            (element.kind === "field" && element.fieldId === fieldId) ||
-            (element.kind === "resource" && element.resourceId === fieldId),
-        ),
-      ),
-  );

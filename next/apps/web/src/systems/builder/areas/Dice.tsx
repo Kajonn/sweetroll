@@ -1,16 +1,16 @@
-import { ArrowLeft, Dices, EyeOff, Layers, Plus, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Dices, Layers, Plus } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button } from "../../../design/Button.tsx";
-import { TextField } from "../../../design/Field.tsx";
 import { Group } from "../../../design/Frame.tsx";
 import { List, Row } from "../../../design/List.tsx";
 import { Dialog } from "../../../design/Overlay.tsx";
-import { Badge, Empty, Section } from "../../../design/Surface.tsx";
+import { Empty, Section } from "../../../design/Surface.tsx";
 import { texts } from "../../../i18n/texts.ts";
 import { IconLink, linkTo } from "../../../shell/links.tsx";
-import { addAction, addDeck, addDie } from "../../document/actions.ts";
+import { addDeck, addDie } from "../../document/actions.ts";
 import { actionInWords } from "../../document/roll-words.ts";
+import { isShown } from "../../document/sheets.ts";
 import type { SystemDocument } from "../../document/types.ts";
 import { ActionEditor } from "../actions/ActionEditor.tsx";
 import { DeckEditor } from "../actions/DeckEditor.tsx";
@@ -19,6 +19,8 @@ import { NewAction } from "../actions/NewAction.tsx";
 import { useBuilder } from "../BuilderContext.ts";
 import styles from "../builder.module.css";
 import { AmountField } from "../inputs.tsx";
+import { Mark } from "../marks.tsx";
+import { NewForm } from "../NewForm.tsx";
 import { at } from "../places.ts";
 
 const t = texts("diceArea", {
@@ -28,7 +30,6 @@ const t = texts("diceArea", {
   action: "Action",
   newAction: "New action",
   hidden: "On no sheet",
-  problem: "Problem",
   decks: "Decks of cards",
   deck: "Deck of cards",
   newDeck: "New deck of cards",
@@ -43,9 +44,6 @@ const t = texts("diceArea", {
   moreDice: "Cards and dice of your own",
   moreDiceText: "Most systems need neither. Dice with numbers on their sides are there already.",
   back: "All actions",
-  name: "Name",
-  needed: "Give it a name.",
-  add: "Add",
 });
 
 const MOST = { decks: 4, dice: 16 } as const;
@@ -69,13 +67,6 @@ export default function DiceArea() {
     </Section>
   );
 }
-
-const isOnSomeSheet = ({ sheets }: SystemDocument, actionId: string): boolean =>
-  sheets.some(({ sections }) =>
-    sections.some(({ elements }) =>
-      elements.some((element) => element.kind === "action" && element.actionId === actionId),
-    ),
-  );
 
 function Overview() {
   const { document, edit, findings, home } = useBuilder();
@@ -119,25 +110,18 @@ function Overview() {
         <Section title={t("title")} aside={add}>
           <List label={t("title")}>
             {actions.map((action) => {
-              const isWrong = findings.some(({ to }) => to === at.action({ actionId: action.id }));
+              const { id, label } = action;
               return (
                 <Row
-                  key={action.id}
-                  title={action.label}
+                  key={id}
+                  title={label}
                   detail={actionInWords(document, action)}
-                  open={open(action.id)}
+                  open={open(id)}
                   mark={
-                    isWrong ? (
-                      <Badge tone="danger" icon={TriangleAlert}>
-                        {t("problem")}
-                      </Badge>
-                    ) : (
-                      !isOnSomeSheet(document, action.id) && (
-                        <Badge tone="warn" icon={EyeOff}>
-                          {t("hidden")}
-                        </Badge>
-                      )
-                    )
+                    <Mark
+                      wrong={findings.some(({ to }) => to === at.action({ actionId: id }))}
+                      hidden={!isShown(document, { kind: "action", actionId: id }) && t("hidden")}
+                    />
                   }
                 />
               );
@@ -170,16 +154,16 @@ function Overview() {
       </Section>
       <Dialog title={t("newAction")} open={asked === "action"} onClose={close}>
         <NewAction
-          onDone={(wanted, entityId) =>
+          onDone={(making) =>
             make((document) => {
-              const { document: next, actionId: id } = addAction(document, wanted, { entityId });
+              const { document: next, actionId: id } = making(document);
               return { document: next, id };
             })
           }
         />
       </Dialog>
       <Dialog title={t("newDeck")} open={asked === "deck"} onClose={close}>
-        <Named
+        <NewForm
           onDone={(name) =>
             make((document) => {
               const words = { name, cards: t("cardsOf", { name }), card: t("firstCard") };
@@ -190,8 +174,7 @@ function Overview() {
         />
       </Dialog>
       <Dialog title={t("newDie")} open={asked === "die"} onClose={close}>
-        <Named
-          sides
+        <NewDie
           onDone={(name, sides) =>
             make((document) => {
               const { document: next, dieId: id } = addDie(document, { name, sides });
@@ -204,43 +187,11 @@ function Overview() {
   );
 }
 
-function Named({
-  sides: hasSides = false,
-  onDone,
-}: {
-  sides?: boolean;
-  onDone: (name: string, sides: number) => void;
-}) {
-  const [name, setName] = useState("");
+function NewDie({ onDone }: { onDone: (name: string, sides: number) => void }) {
   const [sides, setSides] = useState(6);
-  const [empty, setEmpty] = useState(false);
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (name.trim() === "") return setEmpty(true);
-        onDone(name.trim(), sides);
-      }}
-    >
-      <TextField
-        label={t("name")}
-        value={name}
-        maxLength={120}
-        autoComplete="off"
-        data-first
-        error={empty ? t("needed") : undefined}
-        onChange={(event) => {
-          setName(event.target.value);
-          setEmpty(false);
-        }}
-      />
-      {hasSides && (
-        <AmountField label={t("sidesLabel")} whole min={1} max={20} value={sides} onChange={setSides} />
-      )}
-      <Button look="primary" submit wide>
-        {t("add")}
-      </Button>
-    </form>
+    <NewForm onDone={(name) => onDone(name, sides)}>
+      <AmountField label={t("sidesLabel")} whole min={1} max={20} value={sides} onChange={setSides} />
+    </NewForm>
   );
 }

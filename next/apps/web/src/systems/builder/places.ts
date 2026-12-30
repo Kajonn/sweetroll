@@ -1,11 +1,15 @@
 import type { Diagnostic } from "@sweetroll/contracts";
 import { texts } from "../../i18n/texts.ts";
 import type { ActionPlace, Owner, SystemDocument } from "../document/types.ts";
-import { formulaUses, type Use } from "../document/uses.ts";
+import { formulaUses, readersOf, type Use } from "../document/uses.ts";
 import { sayProblem } from "./problems.ts";
 
 // Where in the builder each part of a document is edited, and so where a
 // finding of the server leads.
+
+const t = texts("findings", {
+  homeless: "It reads an attribute of whoever has the item, and no sheet has a place for this kind of item.",
+});
 
 export const areaNames = texts("areas", {
   basics: "Basics",
@@ -25,6 +29,8 @@ export const at = {
   action: ({ templateId, actionId }: ActionPlace): string =>
     templateId === undefined ? `dice/${actionId}` : `items/${templateId}/${actionId}`,
   item: (templateId: string): string => `items/${templateId}`,
+  section: (sectionId: string): string => `sheet?at=${sectionId}`,
+  table: (datasetId: string): string => `advanced/${datasetId}`,
   check: (validationId: string): string => `advanced?at=${validationId}`,
 };
 
@@ -42,11 +48,17 @@ export type Finding = {
 
 export function findingsOf(document: SystemDocument, diagnostics: readonly Partial<Diagnostic>[]): Finding[] {
   const uses = formulaUses(document);
-  return diagnostics.map(({ path = "", message = "", severity, code }) => ({
-    message: sayProblem(message, code),
-    minor: severity === "warning",
-    ...placeOf(document, path, uses),
-  }));
+  return diagnostics.map(({ path = "", message = "", severity, code }) => {
+    const place = placeOf(document, path, uses);
+    const placed = { minor: severity === "warning", ...place };
+    if (!/^unknown fields reference/.test(message)) return { ...placed, message: sayProblem(message, code) };
+    // The attributes are those of whoever has the item, and nobody can have it.
+    const homeless = (uses.get(place.expressionId ?? "") ?? []).find(
+      (use) => readersOf(document, use).length === 0,
+    );
+    if (homeless === undefined) return { ...placed, message: sayProblem(message, code) };
+    return { ...placed, ...placeOfUse(document, homeless), message: t("homeless") };
+  });
 }
 
 type Place = Pick<Finding, "to" | "about" | "expressionId">;
@@ -87,14 +99,24 @@ function placeOf(document: SystemDocument, path: string, uses: ReadonlyMap<strin
       return area("dice", document.dice?.[index]?.label);
     case "decks":
       return area("dice", document.decks?.[index]?.label);
-    case "sheets":
-      return area("sheet", document.sheets[index]?.label);
+    case "sheets": {
+      const sheet = document.sheets[index];
+      const section = inside === "sections" ? sheet?.sections[Number(second)] : undefined;
+      return section
+        ? { to: at.section(section.id), about: `${sheet?.label}: ${section.label}` }
+        : area("sheet", sheet?.label);
+    }
     case "validations": {
       const check = document.validations[index];
       return check ? { to: at.check(check.id), about: check.message } : area("advanced");
     }
-    case "referenceData":
-      return area("advanced", document.referenceData[index]?.label);
+    case "referenceData": {
+      const table = document.referenceData[index];
+      if (table === undefined) return area("advanced");
+      const row = inside === "records" ? table.records[Number(second)] : undefined;
+      const about = row === undefined ? table.label : `${table.label}: ${row.label}`;
+      return { to: at.table(table.id), about };
+    }
     case "expressions": {
       const expression = document.expressions[index];
       const [use] = uses.get(expression?.id ?? "") ?? [];

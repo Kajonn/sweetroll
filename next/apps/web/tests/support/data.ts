@@ -152,3 +152,19 @@ export async function campaignWith(page: Page, characterId: string, title: strin
   });
   return campaignId;
 }
+
+/** A picture of one color, as a file from someone's device. */
+export const picture = (page: Page, width: number, height: number) =>
+  page
+    .evaluate(
+      ([width, height]) => {
+        const canvas = Object.assign(document.createElement("canvas"), { width, height });
+        const pen = canvas.getContext("2d");
+        if (pen === null) throw new Error("no canvas");
+        pen.fillStyle = "#3a7";
+        pen.fillRect(0, 0, width, height);
+        return canvas.toDataURL("image/png").split(",")[1] ?? "";
+      },
+      [width, height] as const,
+    )
+    .then((data) => ({ name: "rowan.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") }));

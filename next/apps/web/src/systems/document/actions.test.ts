@@ -23,7 +23,7 @@ import {
   writeSymbols,
 } from "./actions.ts";
 import { actionAt } from "./edit.ts";
-import { hideAction, removeAction } from "./remove.ts";
+import { hide, removeAction } from "./remove.ts";
 import { actionInWords, conditionInWords } from "./roll-words.ts";
 import type { ActionPlace, RollAction, SystemDocument } from "./types.ts";
 
@@ -47,7 +47,7 @@ describe("actions of a system", () => {
     expect(action && actionInWords(document, action)).toBe(words);
     expect(JSON.stringify(document.sheets)).toContain(`"actionId":"${actionId}"`);
     expect(removeAction(document, { actionId })).toEqual(trailDocument);
-    const hidden = hideAction(document, "hero", actionId);
+    const hidden = hide(document, "hero", { kind: "action", actionId });
     expect(hidden.sheets).toEqual(trailDocument.sheets);
     expect(hidden.actions).toEqual(document.actions);
   });

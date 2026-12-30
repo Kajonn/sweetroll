@@ -1,18 +1,19 @@
 import { Trash2 } from "lucide-react";
 import { Button } from "../../../design/Button.tsx";
-import { CheckField, SelectField } from "../../../design/Field.tsx";
+import { CheckField, LongTextField, SelectField } from "../../../design/Field.tsx";
 import { Group } from "../../../design/Frame.tsx";
 import { More } from "../../../design/More.tsx";
 import { Notice } from "../../../design/Surface.tsx";
 import { texts } from "../../../i18n/texts.ts";
 import { othersOfAction, resourcesFor, withOwnFormulas } from "../../document/actions.ts";
-import { showOnSheet } from "../../document/add.ts";
 import { actionAt, withAction } from "../../document/edit.ts";
-import { hideAction, removeAction } from "../../document/remove.ts";
+import { withNominal } from "../../document/items.ts";
+import { removeAction } from "../../document/remove.ts";
 import type { ActionPlace, RollAction, SystemDocument } from "../../document/types.ts";
 import { useBuilder } from "../BuilderContext.ts";
 import styles from "../builder.module.css";
 import { AmountField, NameField } from "../inputs.tsx";
+import { OnSheets } from "../OnSheets.tsx";
 import { at } from "../places.ts";
 import { Against } from "./Against.tsx";
 import { Bands } from "./Bands.tsx";
@@ -23,7 +24,7 @@ import { RollFormula } from "./RollFormula.tsx";
 import { StepEditor, Steps } from "./Steps.tsx";
 
 const t = texts("actionEditor", {
-  shared: "{names} rolls by the same formulas",
+  shared: "The same formulas as {names}",
   sharedText: "What you change in the formulas here changes there too.",
   own: "Give this one its own",
   deck: "Deck",
@@ -31,9 +32,11 @@ const t = texts("actionEditor", {
   against: "Another character",
   pushes: "Pushes",
   text: "Text of the result",
+  says: "What it says",
+  saysHint: "Players read it when they press the action.",
+  only: "Only shows its text",
+  onlyHint: "Nothing is rolled and nothing changes.",
   details: "Numbers beside the result",
-  sheet: "Show it on the sheet",
-  sheetOf: "Show it on the sheet of {name}",
   remove: "Delete",
 });
 
@@ -43,6 +46,7 @@ export function ActionEditor({ place, onGone }: { place: ActionPlace; onGone: ()
   const action = actionAt(document, place);
   if (action === undefined) return null;
   const here = at.action(place);
+  const isText = "nominal" in action && action.nominal === true;
   const others = othersOfAction(document, place).map((other) => nameOf(document, other));
   const setName = (label: string) =>
     edit(
@@ -59,6 +63,14 @@ export function ActionEditor({ place, onGone }: { place: ActionPlace; onGone: ()
         }),
       `${here} label`,
     );
+  const setText = (outputTemplate: string) =>
+    edit(
+      (document) =>
+        withAction(document, place, (action) =>
+          action.kind === "roll" ? { ...action, outputTemplate } : action,
+        ),
+      `${here} text`,
+    );
   return (
     <div className={styles.editor}>
       {findings
@@ -67,7 +79,7 @@ export function ActionEditor({ place, onGone }: { place: ActionPlace; onGone: ()
           <Notice key={message} tone="danger" title={message} />
         ))}
       <NameField value={action.label} onChange={setName} />
-      {others.length > 0 && (
+      {others.length > 0 && !isText && (
         <Notice
           title={t("shared", { names: others.join(", ") })}
           action={
@@ -77,7 +89,17 @@ export function ActionEditor({ place, onGone }: { place: ActionPlace; onGone: ()
           {t("sharedText")}
         </Notice>
       )}
-      {action.kind === "roll" && <Roll place={place} action={action} />}
+      {action.kind === "roll" && isText && (
+        <LongTextField
+          label={t("says")}
+          hint={t("saysHint")}
+          rows={4}
+          maxLength={2000}
+          value={action.outputTemplate}
+          onChange={(event) => setText(event.target.value)}
+        />
+      )}
+      {action.kind === "roll" && !isText && <Roll place={place} action={action} />}
       {action.kind === "resourceBump" && (
         <StepEditor
           step={action}
@@ -131,7 +153,15 @@ export function ActionEditor({ place, onGone }: { place: ActionPlace; onGone: ()
           }
         />
       )}
-      {place.templateId === undefined && <OnSheets actionId={place.actionId} />}
+      {place.templateId !== undefined && (
+        <CheckField
+          label={t("only")}
+          hint={t("onlyHint")}
+          checked={isText}
+          onChange={() => edit((document) => withNominal(document, place, !isText))}
+        />
+      )}
+      {place.templateId === undefined && <OnSheets thing={{ kind: "action", actionId: place.actionId }} />}
       <Group>
         <Button
           icon={Trash2}
@@ -178,32 +208,4 @@ function Roll({ place, action }: { place: ActionPlace; action: RollAction }) {
       </div>
     </>
   );
-}
-
-function OnSheets({ actionId }: { actionId: string }) {
-  const { document, edit } = useBuilder();
-  const { entities, sheets } = document;
-  return entities.map(({ id, label }) => {
-    const isShown = sheets.some(
-      ({ targetEntityId, sections }) =>
-        targetEntityId === id &&
-        sections.some(({ elements }) =>
-          elements.some((element) => element.kind === "action" && element.actionId === actionId),
-        ),
-    );
-    return (
-      <CheckField
-        key={id}
-        label={entities.length === 1 ? t("sheet") : t("sheetOf", { name: label })}
-        checked={isShown}
-        onChange={() =>
-          edit((document) =>
-            isShown
-              ? hideAction(document, id, actionId)
-              : showOnSheet(document, id, { kind: "action", actionId }),
-          )
-        }
-      />
-    );
-  });
 }

@@ -7,7 +7,7 @@ import type { Stories } from "./stories/story.ts";
 import { Views } from "./Views.tsx";
 
 const link = (content: React.ReactNode, current: boolean) => (
-  <a href="#place" aria-current={current ? "page" : undefined}>
+  <a href="?place" aria-current={current ? "page" : undefined}>
     {content}
   </a>
 );

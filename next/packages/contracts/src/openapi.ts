@@ -15,10 +15,14 @@ import * as rolls from "./character-rolls.ts";
 import * as characters from "./characters.ts";
 import { Diagnostic, ErrorResponse, ImageState } from "./common.ts";
 import * as compositions from "./compositions.ts";
+import * as displays from "./displays.ts";
+import * as events from "./events.ts";
 import * as extensions from "./extensions.ts";
 import * as identity from "./identity.ts";
+import * as physicalRolls from "./physical-rolls.ts";
 import { apiRoutes, DEFAULT_BODY_LIMIT } from "./routes.ts";
 import { publishedShape, type RouteAccess, type RouteContract } from "./route.ts";
+import * as scenes from "./scenes.ts";
 import * as systems from "./systems.ts";
 
 /** Schemas that get a name in the document; every other schema is written where it is used. */
@@ -78,6 +82,12 @@ const COMPONENTS: Readonly<Record<string, TSchema>> = {
   CompositionDescription: compositions.CompositionDescription,
   CompositionOptions: compositions.CompositionOptions,
   CharacterCompositionCheck: compositions.CharacterCompositionCheck,
+  Change: events.Change,
+  Scene: scenes.Scene,
+  SceneState: scenes.SceneState,
+  ShownScene: displays.ShownScene,
+  DiceLaunch: physicalRolls.DiceLaunch,
+  Settlement: physicalRolls.Settlement,
 };
 
 const ERRORS: Readonly<Record<string, string>> = {
@@ -127,6 +137,7 @@ function schemaWriter() {
 function security(access: RouteAccess) {
   if (access === "anyone") return { security: [] };
   if (access === "session") return { security: [{ sessionCookie: [] }] };
+  if (access === "display") return { security: [{ displaySecret: [] }] };
   const scopes = access === "signed_in" ? {} : { "x-required-scopes": [access].flat() };
   return { security: [{ bearerAuth: [] }, { sessionCookie: [] }], ...scopes };
 }
@@ -145,12 +156,18 @@ function parameters(
 }
 
 function success(contract: RouteContract, write: (value: unknown) => unknown) {
-  const { schema, binary, status } = contract.success;
+  const { schema, binary, events, status } = contract.success;
   if (binary === true) {
     const bytes = { schema: { type: "string", format: "binary" } };
     return {
       description: "Image bytes; responses are private and never cached",
       content: { "image/png": bytes, "image/jpeg": bytes, "image/webp": bytes },
+    };
+  }
+  if (events !== undefined) {
+    return {
+      description: "Server-sent events. x-events has the data of each kind of event.",
+      content: { "text/event-stream": { schema: { type: "string" }, "x-events": write(events) } },
     };
   }
   if (schema === undefined) return { description: "Done" };
@@ -224,6 +241,7 @@ export function openApiDocument(): OpenApiDocument {
             "Personal access token. An operation needs every scope in x-required-scopes; a write scope includes read for the same area.",
         },
         sessionCookie: { type: "apiKey", in: "cookie", name: "__Host-sweetroll_session" },
+        displaySecret: { type: "apiKey", in: "header", name: "X-Display-Secret" },
       },
       schemas: components(),
     },

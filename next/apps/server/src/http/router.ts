@@ -9,6 +9,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { allows, type Principal } from "../kernel/principal.ts";
 import { HttpError } from "./errors.ts";
+import { EventBody } from "./event-body.ts";
 import { requirePrincipal, requireSession } from "./principal.ts";
 import { responseChecker } from "./validation.ts";
 
@@ -24,7 +25,9 @@ declare module "fastify" {
 /** Image bytes; the browser may show them but nothing may store them. */
 export type Binary = { contentType: string; bytes: Buffer };
 
-type PrincipalOf<Access extends RouteAccess> = Access extends "anyone" ? Principal | undefined : Principal;
+type PrincipalOf<Access extends RouteAccess> = Access extends "anyone" | "display"
+  ? Principal | undefined
+  : Principal;
 
 export type RouteCall<Contract extends RouteContract> = RouteInput<Contract> & {
   principal: PrincipalOf<Contract["access"]>;
@@ -34,7 +37,9 @@ export type RouteCall<Contract extends RouteContract> = RouteInput<Contract> & {
 
 type Result<Contract extends RouteContract> = Contract["success"] extends { binary: true }
   ? Binary
-  : RouteOutput<Contract>;
+  : Contract["success"] extends { events: object }
+    ? EventBody
+    : RouteOutput<Contract>;
 
 export type Mount = <Contract extends RouteContract>(
   contract: Contract,
@@ -44,7 +49,8 @@ export type Mount = <Contract extends RouteContract>(
 const SAFE = "default-src 'none'; sandbox";
 
 function checkAccess(access: RouteAccess, request: FastifyRequest): void {
-  if (access === "anyone") return;
+  // The routes for displays check the display's own credential.
+  if (access === "anyone" || access === "display") return;
   if (access === "session") {
     requireSession(request);
     return;
@@ -76,6 +82,8 @@ export function createRouter(
     api.route({
       method: contract.method,
       url: options.prefix + contract.path.replace(/\{(\w+)\}/g, ":$1"),
+      // A request for the head of a stream would open one.
+      exposeHeadRoute: success.events === undefined,
       bodyLimit: contract.bodyLimit ?? DEFAULT_BODY_LIMIT,
       config: { contract, ...(contract.bucket === undefined ? {} : { rateBucket: contract.bucket }) },
       schema: {
@@ -100,6 +108,13 @@ export function createRouter(
             .header("content-security-policy", SAFE)
             .type(contentType)
             .send(bytes);
+        }
+        if (result instanceof EventBody) {
+          return reply
+            .header("cache-control", "private, no-store")
+            .header("x-accel-buffering", "no")
+            .type("text/event-stream; charset=utf-8")
+            .send(result);
         }
         if (success.schema === undefined) return reply.code(success.status).send();
         const problem = check?.(JSON.parse(JSON.stringify(result)));

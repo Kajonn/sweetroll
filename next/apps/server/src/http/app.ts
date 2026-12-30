@@ -1,4 +1,6 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import type { IncomingMessage } from "node:http";
+import type { Socket } from "node:net";
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyError,
@@ -21,6 +23,8 @@ export type AppDependencies = {
   metricsToken?: string | undefined;
   /** The proxies whose `X-Forwarded-For` says who the client is. */
   trustedProxies?: readonly string[];
+  /** How long a request may take to finish when the server stops. */
+  graceMs?: number;
   /** Registers the feature routes; they are mounted under /api. */
   registerApi?: (api: FastifyInstance) => Promise<void> | void;
 };
@@ -39,6 +43,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   });
 
   if (trustedProxies.length === 0) warnOfUnknownProxy(app);
+  stopPromptly(app, deps.graceMs ?? 10_000);
 
   const metrics = createMetrics();
   app.addHook("onSend", async (request, reply) => {
@@ -53,7 +58,10 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       status_code: String(reply.statusCode),
     };
     metrics.requests.inc(labels);
-    metrics.duration.observe(labels, reply.elapsedTime / 1000);
+    // A stream lasts as long as someone listens, which says nothing about speed.
+    if (!String(reply.getHeader("content-type")).startsWith("text/event-stream")) {
+      metrics.duration.observe(labels, reply.elapsedTime / 1000);
+    }
   });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
@@ -110,6 +118,23 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     );
   }
   return app;
+}
+
+/**
+ * Stopping waits for the requests that are being answered, but not for
+ * connections that a client opened ahead and never used, and not for ever.
+ */
+function stopPromptly(app: FastifyInstance, graceMs: number): void {
+  const unused = new Set<Socket>();
+  app.server.on("connection", (socket: Socket) => {
+    unused.add(socket);
+    socket.once("close", () => unused.delete(socket));
+  });
+  app.server.on("request", ({ socket }: IncomingMessage) => unused.delete(socket));
+  app.addHook("preClose", async () => {
+    for (const socket of unused) socket.destroy();
+    setTimeout(() => app.server.closeAllConnections(), graceMs).unref();
+  });
 }
 
 /** Behind a proxy that is not listed, everyone shares the address, and the limits, of the proxy. */

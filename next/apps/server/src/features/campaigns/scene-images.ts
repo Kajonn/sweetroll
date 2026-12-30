@@ -17,6 +17,7 @@ import { decodeBase64, type ImageMediaType, sha256 } from "../../platform/images
 import { type After, pageOf } from "../../platform/pages.ts";
 import type { CharacterServices } from "../characters/services.ts";
 import { notFound } from "../systems/services.ts";
+import { changedForGms } from "./changes.ts";
 import {
   campaignTrace,
   enterCampaign,
@@ -128,7 +129,8 @@ const addFeature: Feature<AddImage, OpenCampaign, Added, Media> = {
       revision: 1,
     };
     const trace = campaignTrace(campaignId, "campaign_image_added", { fileId });
-    return { ok: true, change: { media, assetId: asset.id }, result: media, ...trace };
+    const heard = [changedForGms(media, "image", fileId, media.revision)];
+    return { ok: true, change: { media, assetId: asset.id }, result: media, ...trace, announce: heard };
   },
   async save(tx, _open, { media, assetId }) {
     await tx.query(
@@ -195,7 +197,8 @@ const removeFeature = (dropped: string[]): Feature<OnImage, WithImage, Media, Me
     const { media } = open;
     const { campaignId, fileId } = media;
     const trace = campaignTrace(campaignId, "campaign_image_removed", { fileId });
-    return { ok: true, change: media, result: media, ...trace };
+    const heard = [changedForGms(media, "image", fileId, media.revision)];
+    return { ok: true, change: media, result: media, ...trace, announce: heard };
   },
   async save(tx, _open, { fileId }) {
     dropped.push(...(await clearHolderRefs(tx, holderOf(fileId))));

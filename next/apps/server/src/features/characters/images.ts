@@ -6,6 +6,7 @@ import type { Principal } from "../../kernel/principal.ts";
 import type { AssetVariant } from "../../platform/asset-files.ts";
 import { characterRights } from "../../policy/characters.ts";
 import { notFound } from "../systems/services.ts";
+import { characterChanged } from "./events.ts";
 import { refuseArchived } from "./play.ts";
 import {
   type CharacterArt,
@@ -73,7 +74,7 @@ const setPicture = (dropped: string[]): Feature<SetPicture, OpenPicture, Charact
           details: { ...(entryId !== null && { entryId }), assetId: image?.fileId ?? null },
         },
       ],
-      topics: [`character:${characterId}`],
+      announce: characterChanged({ ...character, revision: undefined }),
     };
   },
   async save(tx, { character }, next) {

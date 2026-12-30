@@ -3,12 +3,13 @@ import type { FastifyInstance } from "fastify";
 import type pg from "pg";
 import { createCharacterServices } from "../features/characters/services.ts";
 import { createSystemServices, type SystemServices } from "../features/systems/services.ts";
-import { registerApi } from "../http/api.ts";
+import { type ApiDependencies, registerApi } from "../http/api.ts";
 import { buildApp } from "../http/app.ts";
 import type { RateLimits } from "../http/rate-limits.ts";
 import { createIdentity, type Identity } from "../identity/identity.ts";
 import { devSignInProvider } from "../identity/provider.ts";
 import { type AssetStore, createAssetStore } from "../kernel/asset-store.ts";
+import type { ChangeHub } from "../kernel/change-hub.ts";
 import type { Scope } from "../kernel/principal.ts";
 import { createAssetFiles } from "../platform/asset-files.ts";
 import type { AuthSettings } from "../platform/config.ts";
@@ -41,6 +42,9 @@ export async function buildTestApi(
     rateLimits?: RateLimits;
     /** Without one, uploads are refused as the scanner is unavailable. */
     assets?: AssetStore;
+    /** Without one, nobody can follow changes. */
+    hub?: ChangeHub;
+    streams?: ApiDependencies["streams"];
   } = {},
 ): Promise<TestApi> {
   const auth = { ...TEST_AUTH, ...options.auth };
@@ -63,6 +67,8 @@ export async function buildTestApi(
       characters: createCharacterServices({ systems, rollSecret: TEST_ROLL_SECRET }),
       checkResponses: true,
       ...(options.rateLimits && { rateLimits: options.rateLimits }),
+      ...(options.hub && { hub: options.hub }),
+      ...(options.streams && { streams: options.streams }),
     }),
   });
   return { app, identity, systems };
@@ -107,6 +113,7 @@ export async function issueToken(
 export type TestReply<T> = { status: number; body: T; headers: Record<string, unknown>; bytes: Buffer };
 export type TestClient = {
   readonly userId: string;
+  readonly cookie: string;
   call<T = Record<string, unknown>>(method: string, path: string, payload?: object): Promise<TestReply<T>>;
 };
 
@@ -115,6 +122,7 @@ export async function clientFor(app: FastifyInstance, name: string): Promise<Tes
   const { cookie, userId } = await signIn(app, `${name}-${randomBytes(4).toString("hex")}`);
   return {
     userId,
+    cookie,
     async call(method, path, payload) {
       const response = await app.inject({
         method: method as "GET",

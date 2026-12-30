@@ -7,6 +7,7 @@ import type { Queryable } from "../../platform/database.ts";
 import type { After } from "../../platform/pages.ts";
 import { campaignRights, isGm } from "../../policy/campaigns.ts";
 import { notFound } from "../systems/services.ts";
+import { proposalChanged } from "./changes.ts";
 import {
   campaignTrace,
   enterCampaign,
@@ -90,7 +91,13 @@ export const submitProposal = (
       updatedAt: time,
     };
     const trace = campaignTrace(campaignId, "proposal_submitted", { proposalId });
-    return { ok: true, change: proposal, result: proposalJson(proposal), ...trace };
+    return {
+      ok: true,
+      change: proposal,
+      result: proposalJson(proposal),
+      ...trace,
+      announce: [proposalChanged(proposal)],
+    };
   },
   async save(tx, _open, proposal) {
     await saveProposal(tx, proposal);
@@ -152,6 +159,7 @@ export const decideProposal = (
       approvedTemplateId: template?.templateId ?? null,
       updatedAt: time,
     };
+    const created = template && templateTrace(template, "create");
     const trace = campaignTrace(proposal.campaignId, `proposal_${next.status}`, {
       proposalId: proposal.proposalId,
     });
@@ -163,7 +171,8 @@ export const decideProposal = (
         template: template && templateJson(template),
       },
       ...trace,
-      activity: template === null ? [] : templateTrace(template, "create").activity,
+      activity: created?.activity ?? [],
+      announce: [proposalChanged(next), ...(created?.announce ?? [])],
     };
   },
   async save(tx, _open, { proposal, template }) {

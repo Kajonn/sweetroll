@@ -54,14 +54,13 @@ export function changedCampaign(
   };
 }
 
-/** What a change of a campaign leaves behind besides its activity. */
+/** What is recorded of a change in a campaign, besides its activity. */
 export const campaignTrace = (
   campaignId: string,
   kind: string,
   details: Readonly<Record<string, unknown>> = {},
-): { audit: AuditEntry[]; topics: string[] } => ({
+): { audit: AuditEntry[] } => ({
   audit: [{ scopeType: "campaign", scopeId: campaignId, kind, details }],
-  topics: [`campaign:${campaignId}`],
 });
 
 /** The campaign for a read by one of its members, or by one of its GMs. */

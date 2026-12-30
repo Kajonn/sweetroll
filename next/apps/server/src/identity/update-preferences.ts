@@ -18,7 +18,7 @@ export const updatePreferences: Feature<PreferencesPatch, Account, Preferences, 
   canAccess: (principal, account) => account.id === principal.userId,
   decide(account, patch) {
     const next = applyPreferences(account.preferences, patch);
-    return { ok: true, change: next, result: next, topics: [`user:${account.id}`] };
+    return { ok: true, change: next, result: next };
   },
   async save(tx, account, next) {
     await tx.query("UPDATE users SET preferences = $2::jsonb, updated_at = now() WHERE id = $1", [

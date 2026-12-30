@@ -3,16 +3,24 @@ import pg from "pg";
 import { insertCampaign } from "../testing/campaigns.ts";
 import { createTestDatabase, hasTestDatabase, insertUser, type TestDatabase } from "../testing/database.ts";
 import { compiledPackage, insertSystem, insertVersion } from "../testing/systems.ts";
+import { type Announcement, CHANGE_CHANNEL } from "./changes.ts";
 import { type Feature, findReplay, type Kernel, runCommand } from "./command.ts";
 import { type Principal, sessionPrincipal, tokenPrincipal } from "./principal.ts";
 import { pruneReceipts, RECEIPT_TTL_MS } from "./receipts.ts";
-import { CHANGE_CHANNEL } from "./records.ts";
 
 type Note = { id: string; ownerId: string; body: string; revision: number };
 type Rename = { noteId: string; body: string };
 type Renamed = { noteId: string; body: string; revision: number };
 
 const NOW = new Date("2026-12-15T12:00:00Z");
+
+const changed = ({ id, revision }: Pick<Note, "id" | "revision">): Announcement => ({
+  topic: `character:${id}`,
+  type: "character",
+  id,
+  revision,
+  to: "everyone",
+});
 
 function renameNote(options: { activityKind?: string } = {}): Feature<Rename, Note, Note, Renamed> {
   return {
@@ -43,7 +51,7 @@ function renameNote(options: { activityKind?: string } = {}): Feature<Rename, No
             payload: { body: next.body },
           },
         ],
-        topics: [`note:${note.id}`, `note:${note.id}`],
+        announce: [changed(next), changed(next)],
       };
     },
     async save(tx, _note, next) {
@@ -468,7 +476,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
       await listener.query("SELECT 1");
     }
 
-    it("sends each topic once, after the change is visible to other connections", async () => {
+    it("announces each change once, after the change is visible to other connections", async () => {
       const owner = await signedIn();
       const id = await newNote(owner);
       let seenRevision: number | undefined;
@@ -482,7 +490,7 @@ describe.skipIf(!hasTestDatabase)("runCommand", () => {
       await settle();
       await vi.waitFor(() => expect(seenRevision).toBeDefined());
 
-      expect(heard).toEqual([`note:${id}`]);
+      expect(heard.map((message) => JSON.parse(message))).toEqual([changed({ id, revision: 2 })]);
       expect(seenRevision).toBe(2);
     });
 

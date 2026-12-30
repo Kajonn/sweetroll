@@ -20,10 +20,12 @@ import {
   runCommand,
   staleRevision,
 } from "../../kernel/command.ts";
+import type { Announcement } from "../../kernel/changes.ts";
 import type { Principal } from "../../kernel/principal.ts";
 import type { Queryable } from "../../platform/database.ts";
 import { type After, pageOf } from "../../platform/pages.ts";
 import type { CharacterServices } from "../characters/services.ts";
+import { campaignChanged, changedForGms } from "./changes.ts";
 import {
   campaignTrace,
   changedCampaign,
@@ -52,6 +54,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_DAYS = 7;
 const MAX_DAYS = 30;
 const MAX_MEMBERS = 100;
+
+const invitationChanged = (invitation: Invitation): Announcement =>
+  changedForGms(invitation, "invitation", invitation.invitationId, invitation.revision);
 
 type Invitation = {
   readonly invitationId: string;
@@ -226,11 +231,13 @@ const invitationFeature: Feature<Prepared, WithInvitation, Changed, IssuedInvita
       };
     }
     const kind = { issue: "invitation_issued", rotate: "invitation_rotated", revoke: "invitation_revoked" };
+    const changed = changedCampaign(campaign, now, "access");
     return {
       ok: true,
-      change: { campaign: changedCampaign(campaign, now, "access"), invitation: next },
+      change: { campaign: changed, invitation: next },
       result: issuedJson(next),
       ...campaignTrace(campaign.campaignId, kind[request.command], { invitationId: next.invitationId }),
+      announce: [campaignChanged(changed), invitationChanged(next)],
     };
   },
   async save(tx, { campaign }, next) {
@@ -364,15 +371,14 @@ const acceptFeature: Feature<
       updatedAt: time,
     };
     const { invitationId } = invitation;
+    const changed = changedCampaign(campaign, now, "access");
+    const used: Invitation = { ...invitation, status: "accepted", revision: invitation.revision + 1 };
     return {
       ok: true,
-      change: {
-        campaign: changedCampaign(campaign, now, "access"),
-        invitation: { ...invitation, status: "accepted", revision: invitation.revision + 1 },
-        member: joined,
-      },
+      change: { campaign: changed, invitation: used, member: joined },
       result: { invitationId, campaignId, membership: joined, membershipGeneration: joined.generation },
       ...campaignTrace(campaignId, "invitation_accepted", { invitationId }),
+      announce: [campaignChanged(changed), invitationChanged(used)],
     };
   },
   async save(tx, { campaign }, next) {
@@ -393,11 +399,13 @@ const declineFeature: Feature<AnswerInvitation, Answering, Invitation, Invitatio
     if (refused !== undefined) return refused;
     const { invitationId } = invitation;
     const { campaignId } = campaign;
+    const declined: Invitation = { ...invitation, status: "declined", revision: invitation.revision + 1 };
     return {
       ok: true,
-      change: { ...invitation, status: "declined", revision: invitation.revision + 1 },
+      change: declined,
       result: { invitationId, campaignId, status: "declined" },
       ...campaignTrace(campaignId, "invitation_declined", { invitationId }),
+      announce: [invitationChanged(declined)],
     };
   },
   save: (tx, _offer, invitation) => saveInvitation(tx, invitation),

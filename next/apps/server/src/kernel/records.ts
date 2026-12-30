@@ -1,9 +1,9 @@
 import type { PoolClient } from "pg";
 import type { Principal } from "./principal.ts";
 
-// The records every command may leave besides its own change: an audit
-// entry, activity for the table, and change notifications. Each kind is
-// written with one statement however many entries a command produces.
+// The records every command may leave besides its own change: audit entries,
+// and activity for the table. Each kind is written with one statement however
+// many entries a command produces.
 
 export type AuditEntry = {
   readonly scopeType: string;
@@ -26,9 +26,6 @@ export type ActivityEntry = {
   readonly noteId?: string;
   readonly payload?: Readonly<Record<string, unknown>>;
 };
-
-/** The PostgreSQL channel that carries change topics to the event streams. */
-export const CHANGE_CHANNEL = "sweetroll_changes";
 
 export async function appendAudit(
   tx: PoolClient,
@@ -76,17 +73,4 @@ export async function appendActivity(
             note_id uuid, payload jsonb)`,
     [principal.userId, requestId, JSON.stringify(rows)],
   );
-}
-
-/**
- * Queues one notification per distinct topic. PostgreSQL delivers them only
- * when the transaction commits, so a listener never hears of a change it
- * cannot read yet, and a rolled-back command sends nothing.
- */
-export async function notifyTopics(tx: PoolClient, topics: readonly string[]): Promise<void> {
-  if (topics.length === 0) return;
-  await tx.query("SELECT pg_notify($1, topic) FROM unnest($2::text[]) AS topic", [
-    CHANGE_CHANNEL,
-    [...new Set(topics)],
-  ]);
 }

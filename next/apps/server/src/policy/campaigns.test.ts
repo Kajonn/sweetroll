@@ -1,7 +1,8 @@
 import type { MemberRole } from "@sweetroll/contracts";
 import { describe, expect, it } from "vitest";
+import { isIn } from "../kernel/changes.ts";
 import { sessionPrincipal, tokenPrincipal } from "../kernel/principal.ts";
-import { campaignRights, narrower, previewReach, reachOf, type Shown } from "./campaigns.ts";
+import { audienceOf, campaignRights, narrower, previewReach, reachOf, type Shown } from "./campaigns.ts";
 
 const people = {
   session: sessionPrincipal("person"),
@@ -58,6 +59,28 @@ describe("campaign policy", () => {
     ]);
     expect(Object.fromEntries(table)).toEqual(SEEN[kind]);
     expect(reachOf(kind, "owner")).toEqual(reachOf(kind, "co_gm"));
+  });
+
+  it.each(Object.keys(SEEN) as Shown[])("announces each %s to the same people", (kind) => {
+    const ways = { all: "someone", named: "a named one", own: "the owner" };
+    for (const audience of Object.keys(SEEN[kind])) {
+      const heardBy = audienceOf(kind, audience as never, { ownerId: ways.own, named: [ways.named] });
+      for (const role of ["co_gm", "player"] as const) {
+        const reach = reachOf(kind, role);
+        for (const userId of Object.values(ways)) {
+          const sees =
+            reach.all.includes(audience) ||
+            (reach.named.includes(audience) && userId === ways.named) ||
+            (reach.own.includes(audience) && userId === ways.own);
+          expect([audience, role, userId, isIn(heardBy, { userId, gm: role === "co_gm" })]).toEqual([
+            audience,
+            role,
+            userId,
+            sees,
+          ]);
+        }
+      }
+    }
   });
 
   it("takes the narrower of two audiences", () => {

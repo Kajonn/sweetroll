@@ -10,7 +10,7 @@ import {
 } from "../../kernel/command.ts";
 import type { Principal } from "../../kernel/principal.ts";
 import { holdVersions, usableComposition } from "../systems/composition.ts";
-import { characterEvent } from "./events.ts";
+import { characterChanged, characterEvent } from "./events.ts";
 import { type CharacterRecord, insertCharacter, NO_ART } from "./records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
 
@@ -63,6 +63,7 @@ const createFeature: Feature<NewCharacter, true, CharacterRecord, CharacterMutat
       change: character,
       result: { characterId, revision: character.revision },
       ...characterEvent(character, "character_created", { entityDefinitionId: character.entityDefinitionId }),
+      announce: characterChanged(character),
     };
   },
   save: (tx, _versions, character) => insertCharacter(tx, character),

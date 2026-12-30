@@ -5,6 +5,7 @@ import { buildApp } from "./http/app.ts";
 import { createIdentity } from "./identity/identity.ts";
 import { devSignInProvider } from "./identity/provider.ts";
 import { createAssetStore } from "./kernel/asset-store.ts";
+import { startChangeHub } from "./kernel/change-hub.ts";
 import { startMaintenance } from "./kernel/maintenance.ts";
 import { createAssetFiles } from "./platform/asset-files.ts";
 import { loadConfig } from "./platform/config.ts";
@@ -31,6 +32,7 @@ const identity = createIdentity({
   sessionTtlMs: config.auth.sessionTtlDays * 86_400_000,
 });
 const systems = createSystemServices({ pool, assets, reportError });
+const hub = await startChangeHub({ databaseUrl: config.databaseUrl, reportError });
 const app = await buildApp({
   logger,
   database: pool,
@@ -43,6 +45,8 @@ const app = await buildApp({
     pool,
     systems,
     characters: createCharacterServices({ systems, rollSecret: config.rollSecret }),
+    hub,
+    reportError,
     checkResponses: config.nodeEnv !== "production",
   }),
 });
@@ -53,6 +57,7 @@ const stopMaintenance = startMaintenance({ pool, assets, reportError }, config.p
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, "shutting down");
   await app.close();
+  await hub.close();
   await stopMaintenance();
   await pool.end();
   process.exit(0);

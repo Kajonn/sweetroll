@@ -2,8 +2,9 @@ import type { InvitedRole, Member } from "@sweetroll/contracts";
 import { type Feature, reject } from "../../kernel/command.ts";
 import type { Queryable } from "../../platform/database.ts";
 import { isGm } from "../../policy/campaigns.ts";
-import { characterEvent } from "../characters/events.ts";
+import { characterChanged, characterEvent } from "../characters/events.ts";
 import { type CharacterRecord, campaignCharacters, saveCharacter } from "../characters/records.ts";
+import { campaignChanged } from "./changes.ts";
 import {
   campaignTrace,
   changedCampaign,
@@ -48,15 +49,17 @@ export const changeRole: Feature<
     if (refused !== undefined) return refused;
     if (member.role === "owner") return reject("bad_request", "The owner of a campaign stays its owner.");
     const next: Member = { ...member, role, updatedAt: now.toISOString() };
+    const changed = changedCampaign(campaign, now, "access");
     return {
       ok: true,
-      change: { campaign: changedCampaign(campaign, now, "access"), member: next },
+      change: { campaign: changed, member: next },
       result: next,
       ...campaignTrace(campaign.campaignId, "member_role_changed", {
         userId: member.userId,
         from: member.role,
         to: role,
       }),
+      announce: [campaignChanged(changed, "access")],
     };
   },
   async save(tx, { campaign }, next) {
@@ -114,13 +117,17 @@ export const removeMember: Feature<OnMember, Leaving, Left, Member> = {
     const home = brought.map((character) => sentHome(character, member.userId, now));
     const events = home.map((character) => characterEvent(character, "character_returned", { campaignId }));
     const trace = campaignTrace(campaignId, "member_removed", { userId: member.userId });
+    const changed = changedCampaign(campaign, now, "access");
     return {
       ok: true,
-      change: { campaign: changedCampaign(campaign, now, "access"), member: next, home },
+      change: { campaign: changed, member: next, home },
       result: next,
       activity: events.flatMap(({ activity }) => activity),
       audit: [...trace.audit, ...events.flatMap(({ audit }) => audit)],
-      topics: [...trace.topics, ...events.flatMap(({ topics }) => topics)],
+      announce: [
+        campaignChanged(changed, "access"),
+        ...home.flatMap((after, index) => characterChanged(after, { before: brought[index] ?? after })),
+      ],
     };
   },
   async save(tx, { campaign, brought }, next) {

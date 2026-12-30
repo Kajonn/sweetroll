@@ -12,7 +12,7 @@ import {
 import type { Principal } from "../../kernel/principal.ts";
 import { characterRights } from "../../policy/characters.ts";
 import { notFound } from "../systems/services.ts";
-import { characterEvent } from "./events.ts";
+import { characterChanged, characterEvent } from "./events.ts";
 import { characterRules } from "./library.ts";
 import { refuseArchived, refuseArchivedCampaign } from "./play.ts";
 import {
@@ -58,6 +58,7 @@ function changed(
     change: next,
     result: { characterId: next.characterId, revision },
     ...characterEvent(next, kind, payload),
+    announce: characterChanged(next, { before: character }),
   };
 }
 

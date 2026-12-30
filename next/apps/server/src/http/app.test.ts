@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { type AddressInfo, connect } from "node:net";
 import { Writable } from "node:stream";
 import { pino } from "pino";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -50,6 +52,59 @@ async function appWithFailingRoutes(database: QueryRunner = readyDatabase) {
   });
   return { app, lines };
 }
+
+describe("stopping", () => {
+  async function listening(graceMs?: number) {
+    let started = () => {};
+    const waiting = new Promise<void>((resolve) => (started = resolve));
+    let finish = () => {};
+    const app = await buildApp({
+      logger: capturedLogger().logger,
+      database: readyDatabase,
+      ...(graceMs !== undefined && { graceMs }),
+      registerApi(api) {
+        api.get("/slow", async () => {
+          started();
+          await new Promise<void>((resolve) => (finish = resolve));
+          return { done: true };
+        });
+      },
+    });
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const { port } = app.server.address() as AddressInfo;
+    return { app, port, waiting, finish: () => finish() };
+  }
+
+  it("does not wait for a connection that nobody used", async () => {
+    const { app, port } = await listening();
+    const socket = connect(port, "127.0.0.1");
+    await once(app.server, "connection");
+
+    const closed = once(socket, "close");
+    await app.close();
+    await closed;
+  });
+
+  it("finishes what it is answering", async () => {
+    const { app, port, waiting, finish } = await listening();
+    const answer = fetch(`http://127.0.0.1:${port}/api/slow`);
+    await waiting;
+    const closed = app.close();
+    finish();
+
+    expect(await (await answer).json()).toEqual({ done: true });
+    await closed;
+  });
+
+  it("does not wait for ever", async () => {
+    const { app, port, waiting } = await listening(20);
+    const answer = fetch(`http://127.0.0.1:${port}/api/slow`).catch(() => "cut off");
+    await waiting;
+    await app.close();
+
+    expect(await answer).toBe("cut off");
+  });
+});
 
 describe("the client's address", () => {
   const from = (address: string) => ({ url: "/api/address", headers: { "x-forwarded-for": address } });

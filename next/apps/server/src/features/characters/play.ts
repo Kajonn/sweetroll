@@ -19,7 +19,7 @@ import {
 import type { Principal } from "../../kernel/principal.ts";
 import { characterRights, playable } from "../../policy/characters.ts";
 import { notFound } from "../systems/services.ts";
-import { characterEvent } from "./events.ts";
+import { characterChanged, characterEvent, decksChanged, rollMade } from "./events.ts";
 import {
   type CharacterArt,
   type CharacterRecord,
@@ -155,6 +155,11 @@ function playFeature<Extra, Result>(
         change: { ...resolved, deck: resolution.deck, actorId: principal.userId, at: now },
         result: step.result(resolved),
         ...characterEvent(after, kind, payload, roll === null ? {} : { rollId: roll.rollId }),
+        announce: [
+          ...(after === before ? [] : characterChanged(after)),
+          ...(roll === null ? [] : rollMade(roll)),
+          ...(resolution.deck === undefined ? [] : decksChanged(after)),
+        ],
       };
     },
     async save(tx, _aggregate, { before, after, roll, deck, actorId, at }) {

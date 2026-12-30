@@ -14,6 +14,8 @@ export type SessionState = "authenticated" | "anonymous" | "session_expired";
 declare module "fastify" {
   interface FastifyRequest {
     principal: Principal | undefined;
+    /** The session or token that the principal came with. */
+    credentialId: string | undefined;
     sessionState: SessionState;
     /** The raw session cookie, for sign-in rotation and sign-out. */
     sessionToken: string | undefined;
@@ -48,6 +50,7 @@ export function permitsCookieWrite(request: FastifyRequest, auth: AuthSettings):
 export function registerPrincipal(api: FastifyInstance, deps: PrincipalDependencies): void {
   const cookieName = sessionCookieName(deps.auth.cookieSecure);
   api.decorateRequest("principal", undefined);
+  api.decorateRequest("credentialId", undefined);
   api.decorateRequest("sessionState", "anonymous");
   api.decorateRequest("sessionToken", undefined);
 
@@ -63,6 +66,7 @@ export function registerPrincipal(api: FastifyInstance, deps: PrincipalDependenc
         throw new HttpError("unauthenticated", "The API token is invalid, expired or revoked.");
       }
       request.principal = tokenPrincipal(resolved.userId, resolved.scopes);
+      request.credentialId = resolved.tokenId;
       request.sessionState = "authenticated";
       return;
     }
@@ -84,6 +88,7 @@ export function registerPrincipal(api: FastifyInstance, deps: PrincipalDependenc
     }
     if (lookup.state === "authenticated") {
       request.principal = sessionPrincipal(lookup.userId);
+      request.credentialId = lookup.sessionId;
       request.sessionState = "authenticated";
       return;
     }

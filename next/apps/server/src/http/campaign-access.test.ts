@@ -153,6 +153,8 @@ const ELSEWHERE = new Set([
   "declineInvitation",
   // Everyone brings a character of their own.
   "adoptCampaignCharacter",
+  // Does not end; who may follow a campaign is tested with the streams.
+  "streamCampaignEvents",
 ]);
 
 /** A body with a key of its own, when the route takes one. */

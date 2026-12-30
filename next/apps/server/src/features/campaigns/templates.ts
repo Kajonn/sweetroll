@@ -24,6 +24,7 @@ import type { After } from "../../platform/pages.ts";
 import { campaignRights, isGm, previewReach, reachOf } from "../../policy/campaigns.ts";
 import type { CharacterServices } from "../characters/services.ts";
 import { notFound } from "../systems/services.ts";
+import { templateChanged } from "./changes.ts";
 import {
   campaignTrace,
   enterCampaign,
@@ -117,13 +118,17 @@ function sharingOf({ audience, grants }: Sharing, players: TemplateGrants): Shar
 }
 
 /** What a change of a template leaves behind. The table is told of what all of it sees. */
-export const templateTrace = ({ campaignId, templateId, audience }: TemplateRecord, change: string) => ({
-  ...campaignTrace(campaignId, `template_${change}`, { templateId }),
-  activity:
-    audience === "all_players" && ["create", "update", "archive", "recover"].includes(change)
-      ? [{ kind: `template_${change}`, campaignId }]
-      : [],
-});
+export const templateTrace = (template: TemplateRecord, change: string, before?: TemplateRecord) => {
+  const { campaignId, templateId, audience } = template;
+  return {
+    ...campaignTrace(campaignId, `template_${change}`, { templateId }),
+    activity:
+      audience === "all_players" && ["create", "update", "archive", "recover"].includes(change)
+        ? [{ kind: `template_${change}`, campaignId }]
+        : [],
+    announce: [templateChanged(template, before)],
+  };
+};
 
 export type CreateTemplate = OnCampaign & {
   readonly kind: TemplateKind;
@@ -283,7 +288,7 @@ const changeFeature: Feature<
     if (refused !== undefined) return refused;
     const changed = (change: Partial<TemplateRecord>) => {
       const next = changedTemplate(template, now, change);
-      const trace = templateTrace(next, request.command);
+      const trace = templateTrace(next, request.command, template);
       return { ok: true as const, change: next, result: templateJson(next), ...trace };
     };
     switch (request.command) {

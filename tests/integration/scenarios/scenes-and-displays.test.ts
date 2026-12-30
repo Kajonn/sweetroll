@@ -32,14 +32,15 @@ async function twoHalves(left: string, right: string): Promise<string> {
   return map.toString("base64");
 }
 
+const NAMES: Record<string, string> = { "1,0,0": "red", "0,0,1": "blue", "0,0,0": "black" };
 /** Reads the color of a picture at a point; a format that loses detail may be off by a little. */
 async function colorsOf(bytes: Buffer) {
   const { data, info } = await sharp(bytes).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  return (x: number, y: number): "red" | "blue" | "black" | string => {
+  return (x: number, y: number): string => {
     const start = (Math.floor(y * info.height) * info.width + Math.floor(x * info.width)) * info.channels;
     const [red, green, blue] = data.subarray(start, start + 3) as unknown as [number, number, number];
     const [r, g, b] = [red, green, blue].map((value) => (value > 200 ? 1 : value < 30 ? 0 : 9));
-    return { "1,0,0": "red", "0,0,1": "blue", "0,0,0": "black" }[`${r},${g},${b}`] ?? `rgb(${red}, ${green}, ${blue})`;
+    return NAMES[`${r},${g},${b}`] ?? `rgb(${red}, ${green}, ${blue})`;
   };
 }
 

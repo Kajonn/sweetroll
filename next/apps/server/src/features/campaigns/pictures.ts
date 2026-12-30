@@ -16,6 +16,7 @@ import type { AssetVariant } from "../../platform/asset-files.ts";
 import { campaignRights } from "../../policy/campaigns.ts";
 import type { CharacterServices } from "../characters/services.ts";
 import { notFound } from "../systems/services.ts";
+import { proposalChanged } from "./changes.ts";
 import { campaignTrace, inCampaign, type OnCampaign, refuseClosed, refuseNotGm } from "./commands.ts";
 import {
   type OnProposal,
@@ -124,7 +125,13 @@ const proposalPicture = (
     };
     const { campaignId, proposalId } = proposal;
     const trace = campaignTrace(campaignId, "proposal_picture_changed", { proposalId });
-    return { ok: true, change: next, result: proposalState(next), ...trace };
+    return {
+      ok: true,
+      change: next,
+      result: proposalState(next),
+      ...trace,
+      announce: [proposalChanged(next)],
+    };
   },
   async save(tx, _open, proposal) {
     dropped.push(...(await saveProposal(tx, proposal)));

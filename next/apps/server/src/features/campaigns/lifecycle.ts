@@ -11,6 +11,7 @@ import {
 import type { Principal } from "../../kernel/principal.ts";
 import type { CharacterServices } from "../characters/services.ts";
 import { holdVersions, usableComposition } from "../systems/composition.ts";
+import { campaignChanged } from "./changes.ts";
 import {
   campaignTrace,
   changedCampaign,
@@ -144,6 +145,7 @@ export const changeCampaign: Feature<ChangeCampaign, OpenCampaign, CampaignRecor
       change: next,
       result: campaignJson(next),
       ...campaignTrace(campaign.campaignId, kind, details),
+      announce: [campaignChanged(next)],
     });
     switch (command.command) {
       case "update": {

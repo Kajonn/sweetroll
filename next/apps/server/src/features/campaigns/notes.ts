@@ -15,6 +15,7 @@ import type { After } from "../../platform/pages.ts";
 import { campaignRights, isGm, previewReach, reachOf } from "../../policy/campaigns.ts";
 import type { CharacterServices } from "../characters/services.ts";
 import { notFound } from "../systems/services.ts";
+import { noteChanged } from "./changes.ts";
 import {
   campaignTrace,
   enterCampaign,
@@ -40,10 +41,14 @@ import { activeMembers, type OpenCampaign, openCampaign } from "./records.ts";
 const notReaders = reject("bad_request", "Only members of the campaign can be named as readers.");
 
 /** What a change of a note leaves behind. Who may not read the note does not see its activity either. */
-const noteTrace = ({ campaignId, noteId }: NoteRecord, kind: string) => ({
-  ...campaignTrace(campaignId, kind, { noteId }),
-  activity: [{ kind, campaignId, noteId }],
-});
+const noteTrace = (note: NoteRecord, kind: string, before?: NoteRecord) => {
+  const { campaignId, noteId } = note;
+  return {
+    ...campaignTrace(campaignId, kind, { noteId }),
+    activity: [{ kind, campaignId, noteId }],
+    announce: [noteChanged(note, before)],
+  };
+};
 
 export type WriteNote = OnCampaign & {
   readonly title?: string | undefined;
@@ -144,7 +149,7 @@ const savedNote = (open: WithNote, principal: Principal, note: NoteRecord, kind:
   ok: true as const,
   change: note,
   result: noteJson(note, { userId: principal.userId, role: open.seat.role }),
-  ...noteTrace(note, kind),
+  ...noteTrace(note, kind, open.note),
 });
 
 export type EditNote = OnNote & {

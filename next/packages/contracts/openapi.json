@@ -23173,6 +23173,168 @@
      }
     }
    }
+  },
+  "/campaigns/{campaignId}/events": {
+   "get": {
+    "operationId": "streamCampaignEvents",
+    "description": "Hear of changes in a campaign that you may see. The stream ends when your access changes; connect again and read what you show.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:read"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Server-sent events. x-events has the data of each kind of event.",
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        },
+        "x-events": {
+         "ready": {
+          "additionalProperties": false,
+          "description": "Changes may have been missed until now: read again what you show. Always the first event.",
+          "type": "object",
+          "properties": {}
+         },
+         "change": {
+          "$ref": "#/components/schemas/Change"
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
+  "/characters/{characterId}/events": {
+   "get": {
+    "operationId": "streamCharacterEvents",
+    "description": "Hear of changes to a character that you may see. The stream ends when your access changes; connect again and read what you show.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "characters:read"
+    ],
+    "parameters": [
+     {
+      "name": "characterId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Server-sent events. x-events has the data of each kind of event.",
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        },
+        "x-events": {
+         "ready": {
+          "additionalProperties": false,
+          "description": "Changes may have been missed until now: read again what you show. Always the first event.",
+          "type": "object",
+          "properties": {}
+         },
+         "change": {
+          "$ref": "#/components/schemas/Change"
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
   }
  },
  "components": {
@@ -23288,6 +23450,11 @@
     "type": "apiKey",
     "in": "cookie",
     "name": "__Host-sweetroll_session"
+   },
+   "displaySecret": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-Display-Secret"
    }
   },
   "schemas": {
@@ -37977,6 +38144,588 @@
              "type": "string"
             }
            ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "Change": {
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "type",
+     "id",
+     "revision"
+    ],
+    "properties": {
+     "type": {
+      "anyOf": [
+       {
+        "const": "campaign",
+        "type": "string"
+       },
+       {
+        "const": "character",
+        "type": "string"
+       },
+       {
+        "const": "content",
+        "type": "string"
+       },
+       {
+        "const": "decks",
+        "type": "string"
+       },
+       {
+        "const": "display",
+        "type": "string"
+       },
+       {
+        "const": "image",
+        "type": "string"
+       },
+       {
+        "const": "invitation",
+        "type": "string"
+       },
+       {
+        "const": "physical_roll",
+        "type": "string"
+       },
+       {
+        "const": "proposal",
+        "type": "string"
+       },
+       {
+        "const": "roll",
+        "type": "string"
+       },
+       {
+        "const": "scene",
+        "type": "string"
+       },
+       {
+        "const": "template",
+        "type": "string"
+       }
+      ]
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "revision": {
+      "description": "null when what changed has no revision, or something that belongs to it changed.",
+      "anyOf": [
+       {
+        "minimum": 1,
+        "maximum": 2147483647,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "Scene": {
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "sceneId",
+     "campaignId",
+     "revision",
+     "backgroundFileId",
+     "tokens",
+     "fog"
+    ],
+    "properties": {
+     "sceneId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "campaignId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "revision": {
+      "minimum": 1,
+      "maximum": 2147483647,
+      "type": "integer"
+     },
+     "backgroundFileId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "tokens": {
+      "type": "array",
+      "items": {
+       "additionalProperties": false,
+       "type": "object",
+       "required": [
+        "tokenId",
+        "label",
+        "x",
+        "y",
+        "size",
+        "visible",
+        "imageFileId"
+       ],
+       "properties": {
+        "tokenId": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "x": {
+         "type": "number"
+        },
+        "y": {
+         "type": "number"
+        },
+        "size": {
+         "type": "number"
+        },
+        "visible": {
+         "type": "boolean"
+        },
+        "imageFileId": {
+         "anyOf": [
+          {
+           "format": "uuid",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "fog": {
+      "type": "array",
+      "items": {
+       "additionalProperties": false,
+       "type": "object",
+       "required": [
+        "mode",
+        "runs"
+       ],
+       "properties": {
+        "mode": {
+         "anyOf": [
+          {
+           "const": "reveal",
+           "type": "string"
+          },
+          {
+           "const": "conceal",
+           "type": "string"
+          }
+         ]
+        },
+        "runs": {
+         "minItems": 1,
+         "maxItems": 512,
+         "type": "array",
+         "items": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+           "x",
+           "y",
+           "r"
+          ],
+          "properties": {
+           "x": {
+            "minimum": 0,
+            "maximum": 1,
+            "type": "number"
+           },
+           "y": {
+            "minimum": 0,
+            "maximum": 1,
+            "type": "number"
+           },
+           "r": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "SceneState": {
+    "additionalProperties": false,
+    "description": "The scene without its fog.",
+    "type": "object",
+    "required": [
+     "sceneId",
+     "campaignId",
+     "revision",
+     "backgroundFileId",
+     "tokens"
+    ],
+    "properties": {
+     "sceneId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "campaignId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "revision": {
+      "minimum": 1,
+      "maximum": 2147483647,
+      "type": "integer"
+     },
+     "backgroundFileId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "tokens": {
+      "type": "array",
+      "items": {
+       "additionalProperties": false,
+       "type": "object",
+       "required": [
+        "tokenId",
+        "label",
+        "x",
+        "y",
+        "size",
+        "visible",
+        "imageFileId"
+       ],
+       "properties": {
+        "tokenId": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "x": {
+         "type": "number"
+        },
+        "y": {
+         "type": "number"
+        },
+        "size": {
+         "type": "number"
+        },
+        "visible": {
+         "type": "boolean"
+        },
+        "imageFileId": {
+         "anyOf": [
+          {
+           "format": "uuid",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   },
+   "ShownScene": {
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "sceneId",
+     "sceneRevision",
+     "imageRevision",
+     "imageUrl",
+     "tokens"
+    ],
+    "properties": {
+     "sceneId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "sceneRevision": {
+      "minimum": 1,
+      "maximum": 2147483647,
+      "type": "integer"
+     },
+     "imageRevision": {
+      "minimum": 1,
+      "maximum": 2147483647,
+      "description": "Changes with what the map shows, and not when only tokens move.",
+      "type": "integer"
+     },
+     "imageUrl": {
+      "description": "Where to download the picture, under this API.",
+      "type": "string"
+     },
+     "tokens": {
+      "description": "The visible tokens that stand in the open.",
+      "type": "array",
+      "items": {
+       "additionalProperties": false,
+       "type": "object",
+       "required": [
+        "tokenId",
+        "label",
+        "x",
+        "y",
+        "size",
+        "imageUrl"
+       ],
+       "properties": {
+        "tokenId": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "x": {
+         "type": "number"
+        },
+        "y": {
+         "type": "number"
+        },
+        "size": {
+         "type": "number"
+        },
+        "imageUrl": {
+         "anyOf": [
+          {
+           "description": "Where to download the picture, under this API.",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   },
+   "DiceLaunch": {
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "version",
+     "seed",
+     "startsAt",
+     "bodies"
+    ],
+    "properties": {
+     "version": {
+      "const": "rapier-v2",
+      "type": "string"
+     },
+     "seed": {
+      "minimum": 0,
+      "maximum": 4294967295,
+      "type": "integer"
+     },
+     "startsAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "bodies": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "additionalProperties": false,
+       "type": "object",
+       "required": [
+        "position",
+        "orientation",
+        "linearVelocity",
+        "angularVelocity"
+       ],
+       "properties": {
+        "position": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "x",
+          "y",
+          "z"
+         ],
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          },
+          "z": {
+           "type": "number"
+          }
+         }
+        },
+        "orientation": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "x",
+          "y",
+          "z",
+          "w"
+         ],
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          },
+          "z": {
+           "type": "number"
+          },
+          "w": {
+           "type": "number"
+          }
+         }
+        },
+        "linearVelocity": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "x",
+          "y",
+          "z"
+         ],
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          },
+          "z": {
+           "type": "number"
+          }
+         }
+        },
+        "angularVelocity": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "x",
+          "y",
+          "z"
+         ],
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          },
+          "z": {
+           "type": "number"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "Settlement": {
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "tick",
+     "dice"
+    ],
+    "properties": {
+     "tick": {
+      "minimum": 1,
+      "maximum": 3600,
+      "type": "integer"
+     },
+     "dice": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "additionalProperties": false,
+       "type": "object",
+       "required": [
+        "id",
+        "value",
+        "position",
+        "orientation"
+       ],
+       "properties": {
+        "id": {
+         "minLength": 1,
+         "maxLength": 256,
+         "type": "string"
+        },
+        "value": {
+         "minimum": 1,
+         "maximum": 20,
+         "type": "integer"
+        },
+        "position": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "x",
+          "y",
+          "z"
+         ],
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          },
+          "z": {
+           "type": "number"
+          }
+         }
+        },
+        "orientation": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "x",
+          "y",
+          "z",
+          "w"
+         ],
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          },
+          "z": {
+           "type": "number"
+          },
+          "w": {
+           "type": "number"
           }
          }
         }

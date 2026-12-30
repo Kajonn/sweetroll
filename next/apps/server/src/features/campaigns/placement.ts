@@ -15,7 +15,7 @@ import {
 import type { Principal } from "../../kernel/principal.ts";
 import type { Queryable } from "../../platform/database.ts";
 import { isGm } from "../../policy/campaigns.ts";
-import { characterEvent } from "../characters/events.ts";
+import { characterChanged, characterEvent } from "../characters/events.ts";
 import {
   type CharacterRecord,
   findCharacter,
@@ -26,6 +26,7 @@ import {
 } from "../characters/records.ts";
 import type { CharacterServices } from "../characters/services.ts";
 import { hasRoom, notMembers, placedSheet, refuseFull } from "./characters.ts";
+import { campaignChanged } from "./changes.ts";
 import {
   campaignTrace,
   changedCampaign,
@@ -121,10 +122,11 @@ const assignFeature: Feature<AssignCharacter, Assigning, Assigned, Result> = {
       return reject("conflict", "The character is offered to this member already.");
     }
     const next = withControllers(character, controllers);
+    const changed = changedCampaign(campaign, now, "access");
     return {
       ok: true,
       change: {
-        campaign: changedCampaign(campaign, now, "access"),
+        campaign: changed,
         character: next,
         offeredTo,
         offeredBy: principal.userId,
@@ -134,6 +136,10 @@ const assignFeature: Feature<AssignCharacter, Assigning, Assigned, Result> = {
         controllers,
         designations: offeredTo,
       }),
+      announce: [
+        campaignChanged(changed),
+        ...characterChanged(next, { before: character, offeredTo: [...designated, ...offeredTo] }),
+      ],
     };
   },
   async save(tx, { campaign, character }, next) {
@@ -178,11 +184,13 @@ const claimFeature: Feature<OnCharacter, WithCharacter, Claimed, Result> = {
     if (character.revision !== expectedCharacterRevision) return staleRevision(character.revision);
     const { controllers } = character.placement;
     const next = withControllers(character, [...new Set([...controllers, principal.userId])]);
+    const changed = changedCampaign(campaign, now, "access");
     return {
       ok: true,
-      change: { campaign: changedCampaign(campaign, now, "access"), character: next, by: principal.userId },
+      change: { campaign: changed, character: next, by: principal.userId },
       result: { characterId: next.characterId },
       ...placed(next, campaign.campaignId, "character_claimed"),
+      announce: [campaignChanged(changed), ...characterChanged(next, { before: character })],
     };
   },
   async save(tx, { campaign, character }, next) {
@@ -319,16 +327,21 @@ const adoptFeature: Feature<Bringing, Adopting, Adopted, Result> = {
       ...others.map((other) => characterEvent(other, "extensions_changed", { added, removed: [] })),
     ];
     const change = added.length > 0 && { composition: rules, previousComposition: campaign.composition };
+    const changed = changedCampaign(campaign, now, "access", change || {});
     return {
       ok: true,
-      change: { campaign: changedCampaign(campaign, now, "access", change || {}), character: next, others },
+      change: { campaign: changed, character: next, others },
       result: { characterId: next.characterId },
       activity: [
         ...events.flatMap(({ activity }) => activity),
         ...added.map(() => ({ kind: "extension_added", campaignId })),
       ],
       audit: events.flatMap(({ audit }) => audit),
-      topics: events.flatMap(({ topics }) => topics),
+      announce: [
+        campaignChanged(changed),
+        ...characterChanged(next, { before: character }),
+        ...others.flatMap((other) => characterChanged(other)),
+      ],
     };
   },
   async save(tx, { campaign, character, others }, next) {

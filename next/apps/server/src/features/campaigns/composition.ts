@@ -29,6 +29,7 @@ import { movedCharacter, RULES_ACTIVITY, type RulesStep, UNAVAILABLE } from "../
 import { type CharacterRecord, campaignCharacters, saveCharacter } from "../characters/records.ts";
 import { type CharacterServices, rulesFailure } from "../characters/services.ts";
 import { holdVersions, mayTakeStep, readCompositionOptions, stepTo } from "../systems/composition.ts";
+import { campaignChanged, templateChanged } from "./changes.ts";
 import {
   campaignTrace,
   changedCampaign,
@@ -214,7 +215,7 @@ const moveFeature: Feature<Move, OpenMove, Moved, CampaignCompositionResult> = {
     const all = tryAll(step, characters, templates);
     const activity = [];
     const audit = [];
-    const topics = [];
+    const announce = [];
     const movedCharacters = [];
     for (const { character, report } of all.characters) {
       const { nextState } = report;
@@ -223,7 +224,7 @@ const moveFeature: Feature<Move, OpenMove, Moved, CampaignCompositionResult> = {
       movedCharacters.push({ before: character, after: next });
       activity.push(...trace.activity);
       audit.push(...trace.audit);
-      topics.push(...trace.topics);
+      announce.push(...trace.announce);
     }
     const movedTemplates = [];
     for (const { template, moved } of all.templates) {
@@ -245,7 +246,11 @@ const moveFeature: Feature<Move, OpenMove, Moved, CampaignCompositionResult> = {
       result: { campaignId, revision, systemVersionId: step.target.systemVersionId },
       activity: [{ kind, campaignId, payload: { change: step.change } }, ...activity],
       audit: [...trace.audit, ...audit],
-      topics: [...new Set([...trace.topics, ...topics])],
+      announce: [
+        campaignChanged(next),
+        ...announce,
+        ...movedTemplates.map((template) => templateChanged(template)),
+      ],
     };
   },
   async save(tx, { campaign }, moved) {

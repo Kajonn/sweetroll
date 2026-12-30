@@ -153,15 +153,31 @@ export function createIdentity(deps: IdentityDependencies) {
       );
     },
 
-    async resolveToken(token: string): Promise<{ userId: string; scopes: Scope[] } | undefined> {
+    async resolveToken(
+      token: string,
+    ): Promise<{ userId: string; tokenId: string; scopes: Scope[] } | undefined> {
       if (!isPersonalToken(token)) return undefined;
-      const { rows } = await pool.query<{ user_id: string; scopes: Scope[] }>(
-        `SELECT t.user_id, t.scopes FROM personal_access_tokens t JOIN users u ON u.id = t.user_id
+      const { rows } = await pool.query<{ id: string; user_id: string; scopes: Scope[] }>(
+        `SELECT t.id, t.user_id, t.scopes FROM personal_access_tokens t JOIN users u ON u.id = t.user_id
          WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND t.expires_at > $2 AND u.status = 'active'`,
         [hashSecret(token), now()],
       );
       const row = rows[0];
-      return row && { userId: row.user_id, scopes: row.scopes };
+      return row && { userId: row.user_id, tokenId: row.id, scopes: row.scopes };
+    },
+
+    /** Which of these sessions and tokens can still be used. */
+    async liveCredentials(ids: readonly string[]): Promise<ReadonlySet<string>> {
+      const { rows } = await pool.query<{ id: string }>(
+        `SELECT c.id FROM (
+           SELECT id, user_id, expires_at, revoked_at FROM sessions WHERE id = ANY($1)
+           UNION ALL
+           SELECT id, user_id, expires_at, revoked_at FROM personal_access_tokens WHERE id = ANY($1)
+         ) c JOIN users u ON u.id = c.user_id
+         WHERE c.revoked_at IS NULL AND c.expires_at > $2 AND u.status = 'active'`,
+        [ids, now()],
+      );
+      return new Set(rows.map(({ id }) => id));
     },
 
     /** `undefined` when the user already holds the maximum number of active tokens. */

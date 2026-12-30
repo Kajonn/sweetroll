@@ -15,10 +15,11 @@ import type { Principal } from "../../kernel/principal.ts";
 import type { Queryable } from "../../platform/database.ts";
 import { type After, pageOf } from "../../platform/pages.ts";
 import { isGm } from "../../policy/campaigns.ts";
-import { characterEvent } from "../characters/events.ts";
+import { characterChanged, characterEvent } from "../characters/events.ts";
 import { type CharacterRecord, insertCharacter, NO_ART } from "../characters/records.ts";
 import { type CharacterServices, rulesFailure } from "../characters/services.ts";
 import { readSheet } from "../characters/sheet.ts";
+import { campaignChanged } from "./changes.ts";
 import {
   campaignTrace,
   changedCampaign,
@@ -210,11 +211,13 @@ const createFeature: Feature<NewCharacter, Creating, Created, { characterId: str
     const { entityDefinitionId } = character;
     const event = characterEvent(character, "character_campaign_created", { entityDefinitionId });
     const trace = campaignTrace(campaign.campaignId, "character_campaign_created", { characterId });
+    const next = changedCampaign(campaign, now, "access");
     return {
       ok: true,
-      change: { campaign: changedCampaign(campaign, now, "access"), character },
+      change: { campaign: next, character },
       result: { characterId },
       ...event,
+      announce: [campaignChanged(next), ...characterChanged(character)],
       audit: [...event.audit, ...trace.audit],
     };
   },

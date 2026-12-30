@@ -80,8 +80,8 @@ apps in CI. The following hold as well:
 | Task | State |
 |---|---|
 | P5.1 | Done: `scenes-and-displays` (two scenarios) and `physical-dice` pass on the current app, in process and over HTTP. The runner also acts as a browser session and as a paired display, and reads event streams |
-| P5.2 | Not started |
-| P5.3 | Not started |
+| P5.2 | Done: contracts for scenes, displays, streams and simulated dice. A group joins the served API, and the comparison, when its routes work |
+| P5.3 | Done: every command names the audience of what it changed. `GET /campaigns/{id}/events` and `GET /characters/{id}/events` pass on changes; tests follow the streams as two GMs and three players and check who hears of each kind of thing. The server also stops promptly when clients keep unused connections open |
 | P5.4 | Not started |
 | P5.5 | Not started |
 | P5.6 | Not started |

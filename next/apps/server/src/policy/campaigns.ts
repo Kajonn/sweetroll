@@ -1,4 +1,5 @@
 import type { Lifecycle, MemberRole } from "@sweetroll/contracts";
+import type { Audience } from "../kernel/changes.ts";
 import { hasScope, type Principal } from "../kernel/principal.ts";
 
 // Who may do what in a campaign, and what of it each person sees. A person
@@ -75,6 +76,23 @@ export function reachOf(kind: Shown, role: MemberRole): Reach {
   const seen = (way: Way) =>
     entries.filter(([, ways]) => ways[isGm(role) ? "gm" : "player"] === way).map(([audience]) => audience);
   return { all: seen("all"), named: seen("named"), own: seen("own") };
+}
+
+/** Who sees a thing: the same table, read the other way. */
+export function audienceOf<Kind extends Shown>(
+  kind: Kind,
+  audience: AudienceOf<Kind>,
+  { ownerId, named = [] }: { readonly ownerId: string; readonly named?: readonly string[] },
+): Audience {
+  const { gm, player } = (AUDIENCES[kind] as Record<string, { gm: Way; player: Way }>)[audience] ?? {
+    gm: null,
+    player: null,
+  };
+  if (gm === "all" && player === "all") return "everyone";
+  return {
+    gms: gm === "all",
+    people: [...(player === "named" ? named : []), ...([gm, player].includes("own") ? [ownerId] : [])],
+  };
 }
 
 /** What a GM sees who looks at the campaign as another member: not what is that member's own. */

@@ -19,19 +19,28 @@ export type Scope = (typeof SCOPES)[number];
 /**
  * Who may call a route: a token scope, or several that are all needed;
  * `session` for account management that needs a browser session, `signed_in`
- * for any principal, or `anyone`.
+ * for any principal, `display` for a paired display with the secret of its own
+ * credential, or `anyone`.
  */
-export type RouteAccess = Scope | readonly Scope[] | "session" | "signed_in" | "anyone";
+export type RouteAccess = Scope | readonly Scope[] | "session" | "signed_in" | "display" | "anyone";
+
+/** The header in which a paired display sends its secret. */
+export const DISPLAY_SECRET_HEADER = "x-display-secret";
 
 export type RateBucket = "validate" | "publish" | "upload";
 
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-/** `binary` answers an image; a status without a schema answers no body. */
+/**
+ * `binary` answers an image, and `events` a stream of server-sent events with
+ * the data that each kind of event carries; a status without any of them
+ * answers no body.
+ */
 export type Success = {
   readonly status: 200 | 201 | 204;
   readonly schema?: TSchema;
   readonly binary?: true;
+  readonly events?: Readonly<Record<string, TSchema>>;
 };
 
 export type RouteContract = {

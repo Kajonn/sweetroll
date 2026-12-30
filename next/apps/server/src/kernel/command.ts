@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import type { Queryable } from "../platform/database.ts";
 import { type TransactionPool, withTransaction } from "../platform/transactions.ts";
+import { type Announcement, announce } from "./changes.ts";
 import { type Access, allows, type Principal } from "./principal.ts";
 import {
   findReceipt,
@@ -11,7 +12,7 @@ import {
   type ReceiptKey,
   storeReceipt,
 } from "./receipts.ts";
-import { type ActivityEntry, type AuditEntry, appendActivity, appendAudit, notifyTopics } from "./records.ts";
+import { type ActivityEntry, type AuditEntry, appendActivity, appendAudit } from "./records.ts";
 
 // Every write in the application goes through `runCommand`, in one short
 // transaction: replay check, load with a row lock, policy, revision check, a
@@ -46,8 +47,8 @@ export type Decision<Change, Result> =
       readonly result: Result;
       readonly audit?: readonly AuditEntry[];
       readonly activity?: readonly ActivityEntry[];
-      /** Change topics, such as `character:<id>`, that open event streams should refetch. */
-      readonly topics?: readonly string[];
+      /** What the open event streams hear, and who of them. */
+      readonly announce?: readonly Announcement[];
     };
 
 export type Feature<Command, Aggregate, Change, Result> = {
@@ -251,7 +252,7 @@ export async function runCommand<Command, Aggregate, Change, Result>(
         expiresAt: new Date(now.getTime() + RECEIPT_TTL_MS),
       });
     }
-    await notifyTopics(tx, decision.topics ?? []);
+    await announce(tx, decision.announce ?? []);
     return { ok: true as const, result: JSON.parse(resultJson) as Result, replayed: false };
   }).catch((error: unknown) => {
     if (error instanceof Rejected) return error.failure;

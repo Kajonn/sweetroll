@@ -21,7 +21,7 @@ import type { Principal } from "../../kernel/principal.ts";
 import { characterRights } from "../../policy/characters.ts";
 import { holdVersions, mayTakeStep, readCompositionOptions, stepTo } from "../systems/composition.ts";
 import { notFound } from "../systems/services.ts";
-import { characterEvent } from "./events.ts";
+import { characterChanged, characterEvent } from "./events.ts";
 import { refuseNotOwned } from "./manage.ts";
 import { type CharacterRecord, type FoundCharacter, findCharacter, saveCharacter } from "./records.ts";
 import { type CharacterServices, rulesFailure } from "./services.ts";
@@ -151,7 +151,8 @@ export function movedCharacter(
     revision: character.revision + 1,
     updatedAt: now.toISOString(),
   };
-  return { next, trace: characterEvent(next, RULES_ACTIVITY[change.kind], payload) };
+  const trace = characterEvent(next, RULES_ACTIVITY[change.kind], payload);
+  return { next, trace: { ...trace, announce: characterChanged(next) } };
 }
 
 const moveFeature: Feature<Move, OpenMove, CharacterRecord, CharacterMutation> = {

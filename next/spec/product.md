@@ -83,25 +83,26 @@ guard.
 ## 4. Screens and navigation
 
 Screens follow tasks and roles, not API resources (decision
-[W13](decisions/W13-task-first-screens.md)). The approved wireframes (P0.5) set
-the layouts; until then this section states only what is fixed.
+[W13](decisions/W13-task-first-screens.md)). The owner approved the wireframes on
+2026-12-30 (decision [W43](decisions/W43-approved-screens.md)); they are drawn
+with the real components in `apps/web/src/design/wireframes/`.
 
-| Workspace | Primary navigation | Responsive intent |
+The app has four places for everyone: **Characters, Campaigns, Systems** and
+**Account**. They are a bar at the bottom of a phone and one header row on a
+larger screen. The app opens where the person was last, and on Characters the
+first time.
+
+| Screen | Layout | Responsive intent |
 |---|---|---|
-| System Creator | Basics, Attributes, Dice, Templates, Sections, Advanced. Preview, diagnostics and versions are header actions | Desktop-first, tablet supported. Phones offer review and small edits, not layout authoring |
-| Game Master | The campaign opens on **Session**. Setup (members, content, templates, settings) is grouped apart from play | Mobile-first quick actions, richer desktop organization |
-| Player | Characters, Campaigns, Activity, Account | Mobile-first, platform-owned bottom navigation, thumb-reachable controls |
-| Account | Systems, Campaigns, Characters, Profile | One launcher that reflects every role |
+| Character sheet | **Play** and **Manage**. Play shows the sections in the order the system gives them. Manage holds the name and picture, rules, activity, copies, export and archive | Mobile-first, thumb-reachable controls. The last roll's result stays at the bottom of a phone; a larger screen shows it with the latest rolls beside the sheet |
+| Campaign, for a GM | Opens on **Session**; everything else (characters, notes, items, members, settings) is grouped under **Prepare** | Mobile-first quick actions, richer desktop organization |
+| Campaign, for a player | Their characters, notes and the latest activity | Mobile-first |
+| System builder | **Basics, Attributes, Dice, Items, Sheet, Advanced**. Preview, problems and versions are header actions | Desktop-first with a live phone preview, tablet supported. Phones offer review and small edits, not layout authoring |
+| Account | Appearance, dice, tokens for the API, developer tools, sign-out | One column on a phone |
 
-The landing view (`/`) is Systems. The shared header is one compact row:
-primary links are inline from 1024 px and behind a keyboard-accessible menu
-below it, whose trigger sits right after the logo. Phones keep the bottom
-navigation. Creator and campaign tabs are one horizontally scrollable row with
-44 px targets. Navigation and viewport changes keep the active view's state;
-Escape closes the menu and returns focus to its trigger.
-
-The player sheet has a **Play** view and a **Manage** view. The section order
-inside Play is the one authored in the system.
+Rows of views, such as Play and Manage, scroll sideways when they are wider than
+the screen, with 44 px targets. Going to another view and changing the size of
+the window keep what someone typed.
 
 - **Player:** onboarding, profile, locale and sessions; a personal character
   library with search, recent characters and system choice; create, duplicate,
@@ -152,6 +153,8 @@ inside Play is the one authored in the system.
   deletion where practical.
 - Item slots show an item's name once and offer rename on request. Remove is
   visually secondary and asks for confirmation.
+- Rolls, pushes and draws need a connection. Without one the sheet says so, and
+  everything else is kept and sent later.
 - After the server acknowledges a granted nominal action, the sheet confirms it
   with its authored output when that output means something; unresolved roll
   placeholders are never shown as a result.

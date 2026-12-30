@@ -11,4 +11,4 @@ the wireframes (P0.5) and the [glossary](../glossary.md) of user-facing terms
 
 ## Consequences
 
-Wireframe and glossary approval are still open.
+The owner approved both on 2026-12-30 ([W43](W43-approved-screens.md)).

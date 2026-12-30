@@ -1,14 +1,13 @@
 # Glossary
 
-Status: **draft for owner approval (P0.6).** Once approved, this list is the
-single source of user-facing terms (decision
-[W13](decisions/W13-task-first-screens.md)); translations and screens use these
-words. The "Open" column marks terms where the current app differs or a choice
-is needed. Section 3 recommends an answer for each open term.
+Status: approved by the owner on 2026-12-30 (decision
+[W43](decisions/W43-approved-screens.md)). This list is the single source of
+user-facing terms; screens and translations use these words. The last column says
+where the current app uses another word.
 
 ## 1. User-facing terms
 
-| Term | Meaning | Open |
+| Term | Meaning | Note |
 |---|---|---|
 | System | A set of rules and a character sheet design, made in the creator | |
 | Version | A published, unchangeable snapshot of a system | |
@@ -16,11 +15,11 @@ is needed. Section 3 recommends an answer for each open term.
 | Rules and extensions | A character's or campaign's system version plus its extensions | Internal name: composition |
 | Draft | The unpublished working copy of a system | |
 | Publish | Make a draft into a new version | |
-| Template | A ready-made system to start from (Blank is one) | Clashes with item templates; consider "starter system" |
+| Starter system | A ready-made system to start from (Blank is one) | Current app: "template" |
 | Character | A sheet with its values, owned by a person or a campaign | |
-| Sheet | The page that shows a character | |
-| Play | The sheet view used during a session | New |
-| Manage | The sheet view for setup, history, export and rules | New |
+| Sheet | The page that shows a character. The creator lays it out in the area Sheet | Current app: "sections" in the creator |
+| Play | The sheet view used during a session | |
+| Manage | The sheet view for setup, history, export and rules | |
 | Attribute | A value on a sheet, such as Strength | Internal name: field |
 | Resource | A value with a current amount and a maximum, such as health | |
 | Action | A button on the sheet that rolls or changes a resource | |
@@ -28,22 +27,23 @@ is needed. Section 3 recommends an answer for each open term.
 | Outcome | The named result of a roll, such as "weak hit" | |
 | Push | Rerolling some dice of a saved roll, where the rules allow | |
 | Apply | Subtract or add a saved roll's total to a resource | |
-| Item | Something placed in a sheet slot: equipment, spell, ability or effect | The creator shows the `talent` kind as "ability" |
-| Personal item | An item a player or GM added by hand to one character | Current app: "Personal" origin |
+| Item | Something placed in a sheet slot: equipment, spell, ability or effect. The creator makes them in the area Items | Current app: "template" in the creator. The `talent` kind is "ability" |
+| Personal item | An item a player or GM added by hand to one character | |
 | Campaign item | An item a GM made for one campaign | Current app: "campaign template" |
 | Proposal | A player's suggestion for a campaign item, waiting for a GM | |
 | Deck | A set of cards defined by the system; Draw and Shuffle use it | |
-| Campaign | A group's shared space: members, characters, content and session | |
-| Game Master (GM) | A person who runs a campaign | Current app uses both "GM" and "Game Master" |
+| Campaign | A group's shared space: members, characters, notes and session | |
+| GM | A person who runs a campaign. "Game Master (GM)" where someone meets the word first, such as an invitation | |
 | Co-GM | A GM who did not create the campaign | |
 | Player | A member who plays characters in a campaign | |
 | Member | Anyone in a campaign | |
 | Invitation | A link that lets someone join a campaign | |
-| Content | Notes and handouts in a campaign | Consider "notes" |
-| Hide / Recover | Remove content from view and bring it back | Hide is not "GM only" |
-| Audience | Who can see a roll or content | |
-| GM only, All players, Selected players, Only you | Content audiences | Current app shows "Owner only" for rolls and "Only you" for content |
-| Campaign | Roll audience: everyone in the campaign | Same word as the campaign itself |
+| Notes | Notes and handouts in a campaign | Current app: "content" |
+| Reveal, Hide | Show a GM-only note to all players; make it GM only again | Current app: "hide" deletes |
+| Delete, Recover | Remove a note and bring it back | Current app: "hide" |
+| Audience | Who can see a roll or a note. Screens ask "Who sees it" | |
+| GM only, All players, Selected players, Only you | Audiences of notes | |
+| Everyone in the campaign, GM only, Only you | Audiences of rolls | Current app: "campaign", "owner only" |
 | Session | The GM's play screen for a campaign | |
 | Session board | The list of characters and their resources in Session | |
 | Scene | A background image with fog and tokens | |
@@ -77,21 +77,3 @@ is needed. Section 3 recommends an answer for each open term.
 | Controller | A member who may play a campaign character |
 | Designation | A GM's assignment that lets a member claim a character |
 | Generation | A counter that grows each time a membership ends |
-
-## 3. Recommended answers to the open terms
-
-Until the owner decides, new screens use these words.
-
-| Open term | Recommendation | Why |
-|---|---|---|
-| Template (a system to start from) | **Starter system** | "Template" then has one meaning less, and the words say what it is |
-| Template (an item in the creator) | **Item**, in the creator's area **Items** | Creators make items; that they are copied is an internal matter |
-| Creator area "Sections" | **Sheet** | It is where the sheet is laid out |
-| Play, Manage | Keep both | They name what a person is about to do |
-| Personal item, Campaign item | Keep both | They say whom the item belongs to |
-| Game Master (GM) | **GM** everywhere; "Game Master (GM)" where someone meets the word for the first time, such as an invitation | One short word, explained once |
-| Content | **Notes**, holding notes and handouts | "Content" says nothing about what is inside |
-| Reveal, Hide (a note) | **Reveal** shows a GM-only note to all players, **Hide** makes it GM only again | Today "Hide" deletes, which is not what a GM expects in a session |
-| Hide, Recover (a deleted note) | **Delete** and **Recover** | Same words as for other things that can come back |
-| Owner only | **Only you**, for rolls too | One audience, one name |
-| Campaign (roll audience) | **Everyone in the campaign** | Not the same word as the campaign itself |

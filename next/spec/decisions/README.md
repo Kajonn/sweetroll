@@ -21,7 +21,7 @@ be consulted on such questions; the owner can change it.
 | [W10](W10-same-repository.md) | Same repository | Taken 2026-12-15 |
 | [W11](W11-runtime-database-role.md) | Runtime database role without DDL rights | Taken 2026-12-15 |
 | [W12](W12-targets-are-gates.md) | Targets are cutover gates | Taken 2026-12-15 |
-| [W13](W13-task-first-screens.md) | Task-first screens; wireframes and glossary need approval | Taken 2026-12-15 |
+| [W13](W13-task-first-screens.md) | Task-first screens, with wireframes and a glossary that the owner approves | Taken 2026-12-15, approved 2026-12-30 (W43) |
 | [W14](W14-rules-registries.md) | Rules-owned documents and registries | Taken 2026-12-15 |
 | [W15](W15-idempotency-keys-per-user.md) | Idempotency keys unique per user | Taken 2026-12-28 |
 | [W16](W16-receipt-lifetime.md) | Receipts replay 30 days; rejected commands keep none | Taken 2026-12-28 |
@@ -51,6 +51,7 @@ be consulted on such questions; the owner can change it.
 | [W40](W40-web-client-base.md) | React, Vite, TanStack Query and `wouter`; types from the contracts; components checked through their stories; a JavaScript budget | Settled with measurements 2026-12-30 |
 | [W41](W41-one-record-per-character.md) | One stored record per character with its queue; the client estimates only what a person changes | Settled 2026-12-30 |
 | [W42](W42-open-from-the-device.md) | A service worker keeps the app on the device; a script in the page asks for the first screen while the app loads; the server serves the client | Settled with measurements 2026-12-30 |
+| [W43](W43-approved-screens.md) | The approved screens and words | Approved by the owner 2026-12-30 |
 
 ## Earlier owner decisions
 
@@ -98,5 +99,3 @@ carries each one where the last column says.
 | OD-08 | Which open-licence systems ship as templates, after licence review | Release claims about shipped templates |
 | D4 | Who performs the human visual checks of the rules coverage GUI | Human sign-off |
 | P0.4 | Playtest of the current app and a ranked problem list | P6 screens |
-| P0.5 | Wireframes for the player sheet, GM session view and system builder | P6 screens |
-| P0.6 | The [glossary](../glossary.md) | P6 screens |

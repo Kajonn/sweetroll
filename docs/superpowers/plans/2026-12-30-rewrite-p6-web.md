@@ -2,8 +2,8 @@
 
 **Status: in progress.** Written on owner instruction 2026-12-30 ("Continue with
 the whole plan until you reach a point where my input is required"). The base
-(P6.1–P6.6) needs nothing from the owner. The screens (P6.7–P6.12) wait for the
-owner's approval of the wireframes (P0.5) and the terms (P0.6); P6.3 delivers
+(P6.1–P6.6) needed nothing from the owner. The screens (P6.7–P6.12) followed the
+owner's approval of the wireframes (P0.5) and the terms (P0.6); P6.3 delivered
 both for review.
 
 Parent plan: [clean-slate rewrite](2026-12-02-clean-slate-rewrite.md), phase P6.
@@ -52,7 +52,7 @@ when its task is done. The owner can change any of them.
 | P6.4 Shell | Session, sign-in, navigation by role, theme, texts, account, error pages, routes that load on demand. | Someone signs in, changes a preference and signs out, at three widths. |
 | P6.5 Sync | Cached reads, outbox, editing lock, change streams, estimates and review, as in [offline](../../../next/spec/offline.md). | Unit tests cover each state of the spec's table; browser tests cover offline, two tabs, a lost answer, a conflict, revoked access and full storage. |
 | P6.6 Offline shell and speed | Service worker, served by the rewrite, `tools/baseline` with a target for the rewrite. | The app opens without a network; the first numbers against Section 1. |
-| **Owner** | Approves the wireframes and the terms. | — |
+| **Owner** | Approves the wireframes and the terms. | Approved 2026-12-30 (decision [W43](../../../next/spec/decisions/W43-approved-screens.md)). |
 | P6.7 Characters | Library, create, sheet (Play and Manage), activity, rules changes. | Player journeys. |
 | P6.8 Systems | Library, builder, preview, publish, versions, extensions. | Creator journeys. |
 | P6.9 Campaigns | Session, characters, notes, members, invitations, items, proposals, settings. | GM and table journeys. |
@@ -78,8 +78,9 @@ because the player sheet has the strictest targets and is what most people see.
 |---|---|
 | P6.1 Workspace | Done (decision [W40](../../../next/spec/decisions/W40-web-client-base.md)) |
 | P6.2 Design system | Done; the first page loads 67.5 KB of JavaScript, gzip |
-| P6.3 Wireframes and terms | Made as stories (`src/design/wireframes/`) and in the [glossary](../../../next/spec/glossary.md), Section 3; waiting for the owner |
+| P6.3 Wireframes and terms | Made as stories (`src/design/wireframes/`) and in the [glossary](../../../next/spec/glossary.md). The owner approved both as recommended on 2026-12-30 (decision [W43](../../../next/spec/decisions/W43-approved-screens.md)) |
 | P6.4 Shell | Done: 85 KB of JavaScript before the first screen. The server serves the client, so the browser tests run against the real thing |
 | P6.5 Sync | Done, with nine journeys in a browser against the real server. They found that a sheet stayed visible for up to a minute after its access was lost, which is fixed |
 | P6.6 Offline shell and speed | Done (decision [W42](../../../next/spec/decisions/W42-open-from-the-device.md)). First numbers with a test sheet that draws little: 1.12 s, again 0.24 s, offline 0.22 s, 92 KB of JavaScript, 2 reads and 1 stream, no requests of an idle tab. The current app, measured again with the corrected script: 2.82 s, 0.65 s, 0.36 s |
-| P6.7–P6.12 | Wait for the owner's approval of the wireframes and the terms |
+| P6.7 Characters | In progress |
+| P6.8–P6.12 | To do |

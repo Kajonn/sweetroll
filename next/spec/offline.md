@@ -109,9 +109,12 @@ Server messages for rejected values are shown as they come.
   activity and authorized character thumbnails.
 - Online only, never persisted: campaign catalogs and restricted template
   drafts, proposals, GM originals and other full-size images, the restricted
-  display, composition changes, pushes, deck draws and shuffles, applying a
-  roll, image changes and exports. A missing or offline image never blocks
-  play; offline sheets show a placeholder.
+  display, composition changes, image changes and exports. A missing or offline
+  image never blocks play; offline sheets show a placeholder.
+- Started only with a connection: the sheet's actions (rolls among them), pushes,
+  deck draws and shuffles and applying a roll. A result that arrives an hour
+  later helps nobody at the table. A started action waits in the outbox like any
+  other command, so a lost answer or a crash neither loses nor repeats it.
 
 ## 7. Privacy
 

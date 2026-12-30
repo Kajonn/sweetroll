@@ -14,6 +14,7 @@ import { readCoverage } from "./coverage.ts";
 import {
   API_AREAS,
   BROWSER_TESTS,
+  PROVED_IN_REWRITE,
   FINDINGS,
   JOURNEYS,
   OTHER_PROOFS,
@@ -26,6 +27,7 @@ import {
 import {
   operationKey,
   readBrowserTests,
+  readRewriteTests,
   readOperations,
   readScenarios,
   REPOSITORY,
@@ -87,6 +89,12 @@ export function problems(): string[] {
   for (const file of tests) if (!(file in BROWSER_TESTS)) found.push(`No mapping for web/tests/${file}`);
   for (const file of Object.keys(BROWSER_TESTS))
     if (!tests.has(file)) found.push(`Mapped test is gone: ${file}`);
+  const rewrite = readRewriteTests();
+  for (const [file, proofs] of Object.entries(PROVED_IN_REWRITE)) {
+    if (!tests.has(file)) found.push(`Proved test is gone: ${file}`);
+    for (const proof of proofs)
+      if (!rewrite.has(proof)) found.push(`No browser test ${proof} in the rewrite, for ${file}`);
+  }
   const scenarios = new Set(readScenarios().map((scenario) => scenario.name));
   for (const name of scenarios)
     if (!(name in SCENARIO_DESIGN)) found.push(`No design sections for scenario ${name}`);
@@ -161,7 +169,11 @@ export function renderInventory(): string {
           `${scenarios.length} (${scenarios.reduce((n, s) => n + s.titles.length, 0)} scenario definitions)`,
           "each runs against the current app or the rewrite",
         ],
-        ["Browser test files", `${browserTests.length}`, "each runs against the current app"],
+        [
+          "Browser test files",
+          `${browserTests.length}`,
+          `each runs against the current app; ${Object.keys(PROVED_IN_REWRITE).length} proved in the rewrite`,
+        ],
       ],
     ),
     "",
@@ -264,7 +276,7 @@ export function renderInventory(): string {
     "## Browser tests",
     "",
     table(
-      ["File", "First test", "Design", "Planned proof"],
+      ["File", "First test", "Design", "Planned proof", "Proved in the rewrite by"],
       browserTests.map((test) => {
         const mapped = BROWSER_TESTS[test.file];
         const title = test.firstTest.length > 90 ? `${test.firstTest.slice(0, 89)}…` : test.firstTest;
@@ -273,6 +285,7 @@ export function renderInventory(): string {
           title,
           mapped ? sections([mapped.design]) : "—",
           mapped ? code(mapped.proof) : "—",
+          (PROVED_IN_REWRITE[test.file] ?? []).map(code).join(", ") || "—",
         ];
       }),
     ),

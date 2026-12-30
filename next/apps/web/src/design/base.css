@@ -8,8 +8,16 @@
 
 html {
   background: var(--page);
+  /* What gets the focus is not left under the places at the bottom of a phone, nor under what lies above them. */
+  scroll-padding-block: var(--space-2) calc(68px + env(safe-area-inset-bottom) + var(--covered, 0px));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+@media (min-width: 600px) {
+  html {
+    scroll-padding-block: 73px calc(var(--space-4) + var(--covered, 0px));
+  }
 }
 
 body {

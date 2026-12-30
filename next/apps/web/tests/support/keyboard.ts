@@ -1,0 +1,38 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect } from "./app.ts";
+
+/** What is wrong with where the focus is: it cannot be seen, or something lies over it. */
+const focusProblem = (page: Page) =>
+  page.evaluate(() => {
+    const element = document.activeElement;
+    if (element === null || element === document.body) return undefined;
+    const name = element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 40);
+    const { outlineStyle, boxShadow } = getComputedStyle(element);
+    if (outlineStyle === "none" && boxShadow === "none") return `The focus on "${name}" cannot be seen.`;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const there = document.elementFromPoint(left + width / 2, top + height / 2);
+    const label = there?.closest("label");
+    if (element.contains(there) || there?.contains(element) || label?.contains(element)) return undefined;
+    return `"${name}" has the focus, but <${there?.tagName.toLowerCase()} class="${there?.className}"> lies over it.`;
+  });
+
+/**
+ * Moves on with Tab until this has the focus, as someone without a mouse does.
+ * Every stop on the way has to be visible.
+ */
+export async function tabTo(target: Locator, stops = 60): Promise<void> {
+  const page = target.page();
+  await expect(target).toBeVisible();
+  const reached = () => target.evaluate((element) => element === document.activeElement);
+  for (let stop = 0; !(await reached()); stop += 1) {
+    if (stop === stops) throw new Error(`Tab did not reach ${target} in ${stops} steps.`);
+    await page.keyboard.press("Tab");
+    expect(await focusProblem(page)).toBeUndefined();
+  }
+}
+
+/** Uses a button or a link with the keyboard. */
+export async function press(target: Locator, key: "Enter" | "Space" = "Enter"): Promise<void> {
+  await tabTo(target);
+  await target.page().keyboard.press(key);
+}

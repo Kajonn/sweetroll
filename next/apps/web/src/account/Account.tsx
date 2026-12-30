@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { Button } from "../design/Button.tsx";
 import { CheckField } from "../design/Field.tsx";
 import { Columns } from "../design/Frame.tsx";
@@ -12,6 +13,7 @@ import { Screen } from "../shell/Screen.tsx";
 import { useStore } from "../sync/SyncContext.ts";
 import { Appearance } from "./Appearance.tsx";
 import { Dice } from "./Dice.tsx";
+import { Install } from "./Install.tsx";
 import { Tokens } from "./Tokens.tsx";
 
 const t = texts("account", {
@@ -45,6 +47,7 @@ export default function Account() {
         main={
           <>
             <Appearance />
+            <Install />
             {account.simulatedDice && <Dice />}
           </>
         }
@@ -74,6 +77,7 @@ export default function Account() {
 
 function SignOut() {
   const session = useSession();
+  const [, navigate] = useLocation();
   const openStore = useStore();
   const [asking, setAsking] = useState(false);
   const [unsent, setUnsent] = useState(0);
@@ -95,7 +99,14 @@ function SignOut() {
         actions={
           <>
             <Button onClick={() => setAsking(false)}>{t("stay")}</Button>
-            <Button look="primary" onClick={() => void session.signOut()}>
+            <Button
+              look="primary"
+              onClick={() => {
+                void session.signOut();
+                // Whoever signs in next starts at the beginning.
+                navigate("/", { replace: true });
+              }}
+            >
               {t("signOut")}
             </Button>
           </>

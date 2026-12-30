@@ -47,8 +47,10 @@ test("the app opens and works without a network", async ({ context }) => {
   expect(kept.filter((path) => path.startsWith("/api"))).toEqual([]);
 });
 
-test("a new version takes over between two screens", async ({ context }) => {
+test("a new version takes over between two screens, and what waits is sent once", async ({ context }) => {
   const page = await signedIn(context, someone());
+  const id = await character(page);
+  const sheet = sheetOf(page);
   await installed(page);
   await page.evaluate(async () => {
     await caches.open("sweetroll.app.old");
@@ -61,16 +63,29 @@ test("a new version takes over between two screens", async ({ context }) => {
       return register.call(this, `${address}?next`, options);
     };
   });
-  await page.reload();
+  await sheet.open(id);
   const running = () => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL);
   const waiting = () => page.evaluate(async () => (await navigator.serviceWorker.ready).waiting?.scriptURL);
   await expect.poll(waiting, { timeout: 10_000 }).toContain("?next");
   expect(await running()).toMatch(/sw\.js$/);
 
+  // The answer to a change is lost, so it waits while the app is replaced.
+  const health = page.getByRole("button", { name: /^Health: .* Change$/ });
+  const start = Number((await health.textContent())?.split("/")[0]);
+  await page.route("**/adjust", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await sheet.less("Health").click();
+  await expect(sheet.status).toHaveText("Confirming the last change");
   await Promise.all([page.waitForEvent("load"), page.getByRole("link", { name: "Systems" }).click()]);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   expect(await running()).toContain("?next");
   await expect(heading(page, "Systems")).toBeVisible();
   const kept = await page.evaluate(() => caches.keys());
   expect(kept).toContain("of something else");
   expect(kept).not.toContain("sweetroll.app.old");
+  await sheet.open(id);
+  await sheet.saved();
+  await sheet.shows("Health", start - 1);
 });

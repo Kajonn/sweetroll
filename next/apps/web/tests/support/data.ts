@@ -24,7 +24,7 @@ export async function api<Answer = Record<string, never>>(
 const key = () => ({ idempotencyKey: randomUUID() });
 
 /** Publishes a system and makes someone named Rowan on it. */
-async function characterOn(page: Page, versionId: string): Promise<string> {
+export async function characterOn(page: Page, versionId: string): Promise<string> {
   const { entities } = await api<{ entities: { id: string }[] }>(
     page,
     "GET",

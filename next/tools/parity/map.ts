@@ -276,6 +276,32 @@ export const SCENARIO_DESIGN: Readonly<Record<string, readonly string[]>> = {
 type Mapped = { design: string; proof: Proof };
 const at = (design: string, proof: Proof): Mapped => ({ design, proof });
 
+/**
+ * The browser tests of the rewrite (`apps/web/tests/app`) that prove what a
+ * test file of the current app proves. A file is listed when nothing of it is
+ * left to prove.
+ */
+export const PROVED_IN_REWRITE: Readonly<Record<string, readonly string[]>> = {
+  "e2e/character-sheet.spec.ts": ["journey"],
+  "e2e/characterReadOnlyMessages.spec.ts": ["privacy", "sync"],
+  "e2e/clientNavigation.spec.ts": ["shell"],
+  "e2e/playerJourney.spec.ts": ["journey", "library", "manage"],
+  "e2e/playerLibrary.spec.ts": ["library"],
+  "e2e/playerShell.spec.ts": ["shell"],
+  "e2e/pushResourcePlaceholder.spec.ts": ["push"],
+  "e2e/smoke.spec.ts": ["shell"],
+  "offline/applied-unseen.spec.ts": ["sync"],
+  "offline/character.spec.ts": ["journey", "manage", "sync"],
+  "offline/coordination.spec.ts": ["sync"],
+  "offline/namedGroups.spec.ts": ["push"],
+  "offline/offline.spec.ts": ["offline"],
+  "offline/privacy.spec.ts": ["privacy", "shell", "sync"],
+  "offline/pushRecovery.spec.ts": ["push"],
+  "offline/pushWorkerUpdate.spec.ts": ["offline", "push"],
+  "offline/resourceEditing.spec.ts": ["journey", "sync"],
+  "offline/update.spec.ts": ["offline"],
+};
+
 /** Every Playwright spec file under `web/tests`. */
 export const BROWSER_TESTS: Readonly<Record<string, Mapped>> = {
   "e2e/acceptance.spec.ts": at("6.5", "system-authoring"),

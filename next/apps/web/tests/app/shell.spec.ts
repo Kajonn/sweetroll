@@ -143,3 +143,23 @@ test("the first visit without a server says so and goes on when it is back", asy
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("textbox", { name: "Code" })).toBeVisible();
 });
+
+test("the app can be put on the home screen", async ({ context }) => {
+  const page = await signedIn(context, someone());
+  const manifest = await (await page.request.get("/manifest.webmanifest")).json();
+  expect(manifest).toMatchObject({ name: "Sweetroll", display: "standalone", scope: "/" });
+  for (const { src } of manifest.icons) expect((await page.request.get(src)).status()).toBe(200);
+
+  const install = page.getByRole("button", { name: "Install the app" });
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+  await expect(install).toBeHidden();
+  await page.evaluate(() => {
+    const offer = new Event("beforeinstallprompt");
+    window.dispatchEvent(Object.assign(offer, { prompt: async () => (document.title = "asked") }));
+  });
+  await expectDrawnWell(page);
+  await install.click();
+  await expect(page).toHaveTitle("asked");
+  await expect(install).toBeHidden();
+});

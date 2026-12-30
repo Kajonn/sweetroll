@@ -35,7 +35,9 @@ export function Play({ sheetId, result }: { sheetId: string | undefined; result:
     return (
       <>
         <Stack>{main}</Stack>
-        <div className={styles.tray}>{result}</div>
+        <div ref={covers} className={styles.tray}>
+          {result}
+        </div>
       </>
     );
   return (
@@ -49,6 +51,18 @@ export function Play({ sheetId, result }: { sheetId: string | undefined; result:
       }
     />
   );
+}
+
+/** Says how much of the screen it lies over, so that nothing gets the focus behind it. */
+function covers(tray: HTMLElement | null) {
+  if (tray === null) return;
+  const { style } = document.documentElement;
+  const sizes = new ResizeObserver(() => style.setProperty("--covered", `${tray.offsetHeight}px`));
+  sizes.observe(tray);
+  return () => {
+    sizes.disconnect();
+    style.removeProperty("--covered");
+  };
 }
 
 /** What the rules say about values that this screen does not show. */

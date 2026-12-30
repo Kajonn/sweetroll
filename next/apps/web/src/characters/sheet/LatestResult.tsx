@@ -62,11 +62,14 @@ export function Push({
   roll: Roll;
   onPush?: () => void;
 }) {
-  const { characterId, editable, connected, waiting, run } = useSheet();
+  const { characterId, editable, connected, waiting, run, play } = useSheet();
   const call = useCall();
   const { rollId } = roll;
+  // Changes of these decide anew whether the dice may be rolled again.
+  const { systemVersionId, entries } = play.character;
+  const source = entryId === undefined || entries.some((entry) => entry.entryId === entryId);
   const { data } = useQuery({
-    queryKey: ["push-options", characterId, rollId],
+    queryKey: ["push-options", characterId, rollId, systemVersionId, play.playable, source],
     queryFn: ({ signal }) =>
       call(
         "GET /characters/{characterId}/rolls/{rollId}/push-options",

@@ -53,6 +53,7 @@ be consulted on such questions; the owner can change it.
 | [W42](W42-open-from-the-device.md) | A service worker keeps the app on the device; a script in the page asks for the first screen while the app loads; the server serves the client | Settled with measurements 2026-12-30 |
 | [W43](W43-approved-screens.md) | The approved screens and words | Approved by the owner 2026-12-30 |
 | [W44](W44-api-for-the-screens.md) | What the screens needed from the server | Settled 2026-12-30 |
+| [W45](W45-screens-that-differ.md) | Where the screens differ from the current app | Settled 2026-12-30 |
 
 ## Earlier owner decisions
 

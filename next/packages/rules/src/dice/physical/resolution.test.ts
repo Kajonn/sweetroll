@@ -99,7 +99,7 @@ it("accepts a tilted die read by its closest face and rejects any other value", 
 it("leaves more dice than fit in the tray to an ordinary roll", () => {
   const throwing = (count: number) => {
     const draws = new PhysicalDraws();
-    for (let at = 0; at < count; at++) draws.draw(`die:${at}`, 0, 6, "g");
+    for (let at = 0; at < count; at++) draws.draw(`die:${at}`, "", 6, "g");
     return draws;
   };
   expect(throwing(MOST_DICE).complete).toBe(true);

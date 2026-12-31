@@ -13,6 +13,8 @@ export type Subject = {
   readonly label: string;
   readonly value?: FieldElement["value"] | undefined;
   readonly field?: FieldElement;
+  /** All that the command could overwrite, to tell whether someone else changed it. */
+  readonly state?: string;
 };
 
 export const elementsOf = (view: CharacterViewV1): ViewElementV1[] =>
@@ -38,11 +40,14 @@ export function findAction(
   ) as ActionElement | undefined;
 }
 
+const stateOf = ({ label, quantity, values }: Entry): string =>
+  JSON.stringify([label, quantity, Object.entries(values).sort(([one], [other]) => (one < other ? -1 : 1))]);
+
 export function subjectOf(view: CharacterViewV1, command: SheetCommand): Subject | undefined {
   switch (command.kind) {
     case "setField": {
       const field = fieldsOf(view).find(({ fieldId }) => fieldId === command.fieldId);
-      return field && { label: field.label, value: field.value, field };
+      return field && { label: field.label, value: field.value, field, state: JSON.stringify(field.value) };
     }
     case "bumpResource":
     case "adjustResource":
@@ -51,14 +56,17 @@ export function subjectOf(view: CharacterViewV1, command: SheetCommand): Subject
       const resource = elementsOf(view).find(
         (element) => element.kind === "resource" && element.resourceId === command.resourceId,
       ) as ResourceElement | undefined;
-      return resource && { label: resource.label, value: resource.value.current };
+      if (resource === undefined) return undefined;
+      const { label, value } = resource;
+      return { label, value: value.current, state: JSON.stringify([value.current, value.max]) };
     }
     case "addEntry":
-      return { label: command.label };
+      // Something new takes the place of nothing.
+      return { label: command.label, state: "" };
     case "updateEntry":
     case "removeEntry": {
       const entry = findEntry(view, command.entryId);
-      return entry && { label: entry.label };
+      return entry && { label: entry.label, state: stateOf(entry) };
     }
     case "act":
     case "push": {

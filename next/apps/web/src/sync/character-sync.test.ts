@@ -226,6 +226,20 @@ describe("a change that the server refuses", () => {
     expect(new Set(server.keys).size).toBe(3);
   });
 
+  it("is sent again by itself when someone else changed something else", async () => {
+    const sync = await editing();
+    await goOffline(sync);
+    await sync.run(hurt(-3));
+    await sync.run(hurt(-1));
+    server.elsewhere(0);
+    goOnline(sync);
+    await isSaved(sync);
+    expect(server.health()).toBe(6);
+    expect(server.done).toBe(2);
+    // The refused one has a key of its own.
+    expect(new Set(server.keys).size).toBe(3);
+  });
+
   it("goes on with the others when it is discarded", async () => {
     const sync = await editing();
     await goOffline(sync);

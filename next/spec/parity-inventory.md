@@ -19,7 +19,7 @@ Section numbers (§) refer to `design_v2.md`.
 | API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 163 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
-| Browser test files | 83 | each runs against the current app; 68 proved in the rewrite |
+| Browser test files | 83 | each runs against the current app; 69 proved in the rewrite |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
 `/api/v1`. A row's planned proof is its area's parity scenario, which runs over
@@ -491,7 +491,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `offline/campaignTemplates.spec.ts` | campaign choice survives offline reload and reconnect, while racing archive requires revi… | §8 | `offline` | `table-offline` |
 | `offline/character.spec.ts` | journey at 360px (${system.key}): create, complete, roll, offline edits, conflict, export | §8 | `offline` | `journey`, `manage`, `sync` |
 | `offline/coordination.spec.ts` | two pages contend; loser is read-only; takeover drains once | §8 | `offline` | `sync` |
-| `offline/multiUserJourney.spec.ts` | MU-00–MU-12 one GM and three players without GUI bypasses | §5.3 | `multi-user-table` | — |
+| `offline/multiUserJourney.spec.ts` | MU-00–MU-12 one GM and three players without GUI bypasses | §5.3 | `multi-user-table` | `adventure` |
 | `offline/namedGroups.spec.ts` | grouped roll history reopens offline from the production build | §8 | `offline` | `push` |
 | `offline/offline.spec.ts` | worker controls the page and deep links reload fully offline | §8 | `offline` | `offline` |
 | `offline/privacy.spec.ts` | offline sign-out hides data and finishes revocation on reconnect | §14.1 | `offline` | `privacy`, `shell`, `sync` |

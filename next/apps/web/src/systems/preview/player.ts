@@ -21,7 +21,7 @@ export type PlayerState = {
 };
 
 type Asked = Who & { readonly sample?: PlayedSample["sample"]; readonly change?: SampleChange };
-type Ask = (body: Asked) => Promise<PlayedSample>;
+export type Ask = (body: Asked) => Promise<PlayedSample>;
 
 const MOST_ROLLS = 5;
 
@@ -42,6 +42,15 @@ export class SamplePlayer {
 
   constructor(ask: Ask) {
     this.#ask = ask;
+  }
+
+  static readonly #all = new WeakMap<Ask, SamplePlayer>();
+
+  /** The one for an opened draft, which stays as it is when the preview is closed and opened again. */
+  static for(ask: Ask): SamplePlayer {
+    const player = SamplePlayer.#all.get(ask) ?? new SamplePlayer(ask);
+    SamplePlayer.#all.set(ask, player);
+    return player;
   }
 
   readonly get = (): PlayerState => this.#state;

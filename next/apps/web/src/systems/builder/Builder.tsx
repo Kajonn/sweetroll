@@ -1,7 +1,7 @@
 import type { Workspace } from "@sweetroll/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArchiveRestore } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useLocation, useParams } from "wouter";
 import { useChange } from "../../api/change.ts";
 import { useCall } from "../../api/client.ts";
@@ -14,7 +14,7 @@ import { Loading, Screen } from "../../shell/Screen.tsx";
 import { useSystemActions } from "../actions.tsx";
 import { RULES_TO_CHOOSE, SYSTEMS, systemKey, useWorkspace } from "../data.ts";
 import type { SystemDocument } from "../document/types.ts";
-import { SamplePlayer } from "../preview/player.ts";
+import type { Ask } from "../preview/player.ts";
 import type { Builder } from "./BuilderContext.ts";
 import { findingsOf } from "./places.ts";
 import { Shell } from "./Shell.tsx";
@@ -86,8 +86,9 @@ function Opened({
   const publish = useChange("POST /systems/{systemId}/publish", {
     touches: [systemKey(systemId), SYSTEMS, RULES_TO_CHOOSE],
   });
-  const [player] = useState(
-    () => new SamplePlayer((body) => call("POST /systems/{systemId}/sample", { params: { systemId }, body })),
+  const ask = useCallback<Ask>(
+    (body) => call("POST /systems/{systemId}/sample", { params: { systemId }, body }),
+    [call, systemId],
   );
   const saved = workspace.draft?.document;
   const findings = useMemo(
@@ -136,7 +137,7 @@ function Opened({
         </>
       }
       preview={{
-        player,
+        ask,
         id: systemId,
         document: saved ?? document,
         revision: state.revision,

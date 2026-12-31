@@ -76,7 +76,7 @@ export function fakeServer() {
     get revision() {
       return play.character.revision;
     },
-    /** Someone else changes the character. */
+    /** Someone else changes the character: its health, or with 0 something else. */
     elsewhere(delta: number) {
       change({ kind: "adjustResource", resourceId: "health", delta });
     },

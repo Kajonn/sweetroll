@@ -60,6 +60,7 @@ be consulted on such questions; the owner can change it.
 | [W49](W49-reads-for-the-campaign-screens.md) | Overview, session and named activity of a campaign, each in one read | Settled 2026-12-30 |
 | [W50](W50-the-scene-on-the-displays.md) | A campaign has one scene on its displays, and they follow it | Settled 2026-12-31 |
 | [W51](W51-how-dice-fall.md) | A throw is computed first and then shown; dice are as large as their place allows; 50 dice at most | Settled 2026-12-31 |
+| [W52](W52-when-a-change-asks.md) | A change that overwrites nothing of others is sent again by itself; only the rest asks | Settled 2026-12-31 |
 
 ## Earlier owner decisions
 

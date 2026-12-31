@@ -348,6 +348,7 @@ export const PROVED_IN_REWRITE: Readonly<Record<string, readonly string[]>> = {
   "offline/campaignTemplates.spec.ts": ["table-offline"],
   "offline/character.spec.ts": ["journey", "manage", "sync"],
   "offline/coordination.spec.ts": ["sync"],
+  "offline/multiUserJourney.spec.ts": ["adventure"],
   "offline/namedGroups.spec.ts": ["push"],
   "offline/offline.spec.ts": ["offline"],
   "offline/privacy.spec.ts": ["privacy", "shell", "sync"],

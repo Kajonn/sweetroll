@@ -1,8 +1,10 @@
+import type { CharacterPlay } from "@sweetroll/contracts";
 import { describe, expect, it } from "vitest";
 import { healthIn, hurt, playOf } from "../testing/fake-server.ts";
 import {
   type CharacterRecord,
   EMPTY,
+  isUntouched,
   knownRevision,
   next,
   shown,
@@ -13,6 +15,7 @@ import {
   withRefusal,
   withRetry,
 } from "./record.ts";
+import type { SheetCommand } from "./commands.ts";
 import { syncState } from "./status.ts";
 
 const queued = (record: CharacterRecord, id: string, delta = -1) =>
@@ -72,6 +75,49 @@ describe("the record of a character", () => {
     });
     expect(next(record)).toBeUndefined();
     expect(healthIn(shown(record))).toBe(7);
+  });
+});
+
+describe("a command after someone else changed the character", () => {
+  /** A rope on the sheet, and what else its row shows. */
+  const withRope = (revision: number, rope: object | undefined, health = 10) => {
+    const play = structuredClone(playOf(revision, health));
+    const entries = rope ? [{ entryId: "r", label: "Rope", quantity: 1, values: {}, ...rope }] : [];
+    play.view.sheets[0]?.sections[0]?.elements.push({ kind: "slot", id: "gear", entries } as never);
+    return play;
+  };
+  /** Whether the command overwrites nothing on the sheet as it is now. */
+  const untouched = (command: SheetCommand, before: CharacterPlay, now: CharacterPlay) => {
+    const ids = { id: "a", key: "key", queuedAt: 0 };
+    const sent = withAttempt(withCommand(withRead(EMPTY, before, 1), command, ids), "a");
+    const record = withRead(sent, now, 2);
+    return isUntouched(record, record.queue[0] ?? expect.fail("It is still there."));
+  };
+  const values = { length: 10, worn: false };
+  const rope = withRope(1, { values });
+
+  it("goes on when only something else changed", () => {
+    const burn: SheetCommand = { kind: "removeEntry", entryId: "r" };
+    expect(untouched(hurt(-1), rope, withRope(2, { quantity: 4 }))).toBe(true);
+    // The order of the values says nothing, and what the rules work out is nobody's change.
+    const same = { values: { worn: false, length: 10 }, derived: [{ label: "Weight", value: 5 }] };
+    expect(untouched(burn, rope, withRope(2, same, 3))).toBe(true);
+    const add: SheetCommand = { kind: "addEntry", label: "Lamp", slotId: "gear" } as SheetCommand;
+    expect(untouched(add, rope, withRope(2, undefined, 3))).toBe(true);
+  });
+
+  it("asks when it would overwrite what someone else did, or a roll is made on another sheet", () => {
+    const burn: SheetCommand = { kind: "removeEntry", entryId: "r" };
+    const roll: SheetCommand = { kind: "act", actionId: "climb" } as SheetCommand;
+    expect(untouched(hurt(-1), rope, withRope(2, {}, 9))).toBe(false);
+    expect(untouched(burn, rope, withRope(2, { values, quantity: 2 }))).toBe(false);
+    expect(untouched(burn, rope, withRope(2, { values: { ...values, worn: true } }))).toBe(false);
+    expect(untouched(burn, rope, withRope(2, undefined))).toBe(false);
+    expect(untouched(roll, rope, withRope(2, { values }))).toBe(false);
+  });
+
+  it("asks when the server refuses it on a sheet that nobody changed", () => {
+    expect(untouched(hurt(-1), rope, structuredClone(rope))).toBe(false);
   });
 });
 

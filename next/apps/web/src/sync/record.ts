@@ -14,6 +14,8 @@ export type Queued = {
   readonly queuedAt: number;
   /** What the sheet showed of the value when the person changed it. */
   readonly seen?: Subject["value"];
+  /** All that the command could overwrite, as it was then. */
+  readonly state?: string;
   /** Another key makes it another command. */
   readonly key: string;
   /** Set before it is first sent. A repeat has to be the same request. */
@@ -84,9 +86,20 @@ export const withCommand = (
   ids: { id: string; key: string; queuedAt: number },
 ): CharacterRecord => {
   const play = shown(record);
-  const seen = play && subjectOf(play.view, command)?.value;
-  return { ...record, queue: [...record.queue, { ...ids, command, ...(seen !== undefined && { seen }) }] };
+  const { value: seen, state } = (play && subjectOf(play.view, command)) ?? {};
+  const then = { ...(seen !== undefined && { seen }), ...(state !== undefined && { state }) };
+  return { ...record, queue: [...record.queue, { ...ids, command, ...then }] };
 };
+
+/**
+ * Whether someone else changed only other things of the character since, so that
+ * the same command on the sheet as it is now overwrites nothing of theirs.
+ */
+export function isUntouched({ play }: CharacterRecord, queued: Queued): boolean {
+  const { command, state, expectedRevision } = queued;
+  if (play === undefined || state === undefined || expectedRevision === undefined) return false;
+  return play.character.revision > expectedRevision && subjectOf(play.view, command)?.state === state;
+}
 
 export function withAttempt(record: CharacterRecord, id: string): CharacterRecord {
   const expectedRevision = knownRevision(record);

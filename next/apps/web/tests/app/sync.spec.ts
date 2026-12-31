@@ -135,6 +135,27 @@ test("a conflict is shown and nothing is overwritten", async ({ context, device 
   expect(await onServer(phone, id)).toBe(start - 2);
 });
 
+test("nobody is asked when someone else changed something else", async ({ context, device }) => {
+  const person = someone();
+  const { page, id, sheet, start } = await atTheTable(context, person);
+  const phone = await signedIn(await device(), person);
+  await context.setOffline(true);
+  await sheet.less(HEALTH).click();
+  await sheet.less(HEALTH).click();
+  await api(phone, "PATCH", `/characters/${id}`, {
+    command: "rename",
+    name: "Rowan the Wet",
+    expectedRevision: await revisionOf(phone, id),
+    idempotencyKey: crypto.randomUUID(),
+  });
+  await context.setOffline(false);
+  await expect(page.getByRole("heading", { name: "Rowan the Wet" })).toBeVisible();
+  await sheet.saved();
+  await expect(sheet.dialog).toBeHidden();
+  await sheet.shows(HEALTH, start - 2);
+  expect(await onServer(phone, id)).toBe(start - 2);
+});
+
 test("one tab edits, and the next takes over", async ({ context }) => {
   const { page, id, sheet, start } = await atTheTable(context);
   const second = sheetOf(await context.newPage());

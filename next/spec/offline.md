@@ -9,8 +9,8 @@ outbox, and nothing else (decision [W7](decisions/W07-cache-and-outbox.md)).
 - A phone sheet and its last known values render without a connection.
 - Writes made offline are queued and sent on reconnect with their idempotency
   key, so a retry never spends a resource or rolls twice.
-- A conflict surfaces as a review through the revision check; nothing is
-  silently overwritten.
+- When two people change the same thing, the second is asked, through the
+  revision check; nothing is silently overwritten.
 - Only one tab per browser edits a character.
 - When access is revoked, the next read purges the cached copy and hides the
   sheet.
@@ -26,7 +26,10 @@ outbox, and nothing else (decision [W7](decisions/W07-cache-and-outbox.md)).
 2. **Outbox.** The commands of a character wait in the same record as its cached
    sheet and are sent in order. A command gets its expected revision when it is
    first sent and keeps it, with its idempotency key, however often it is sent.
-   A refusal stops the queue: the person sends the command again on the new
+   A refusal because of a newer revision is read up on first: when nobody else
+   touched what the command changes, it is sent again by itself with a new key
+   (decision [W52](decisions/W52-when-a-change-asks.md)).
+   Any other refusal stops the queue: the person sends the command again on the new
    state with a new key, or discards it, and the rest follows. An answered
    command stays in the record until a read contains it.
 3. **View.** The cached server state with the commands of the outbox applied
@@ -100,8 +103,10 @@ Server messages for rejected values are shown as they come.
 - Only commands with an idempotency key retry automatically.
 - An outcome that is not known (a timeout, a lost connection) is confirmed by
   retrying with the same key, never by guessing.
-- A definite `409` needs fresh reads and an explicit retry with a new key; the
-  client never guesses a revision or replays a known success.
+- A definite `409` needs a fresh read and a new key. Sending again by itself is
+  only for a command that would overwrite nothing of someone else; everything else
+  needs an explicit retry. The client never guesses a revision or replays a known
+  success.
 - An expired attempt (its receipt is gone) is shown for review instead of being
   sent again.
 - Offline placement of a campaign template freezes the fetched reference and

@@ -7,6 +7,7 @@ import {
   type CharacterRecord,
   EMPTY,
   inReview,
+  isUntouched,
   knownRevision,
   next,
   type Queued,
@@ -350,7 +351,12 @@ export function createCharacterSync({
         const refusal = { reason: changed ? "changed" : "rejected", message: error.message } as const;
         // The read tells whether the character itself is gone, and shows what it was changed to.
         await refresh();
-        if (!gone) await save((before) => withRefusal(before, id, refusal));
+        if (gone) return false;
+        if (changed && isUntouched(record, attempt)) {
+          await save((before) => withRetry(before, id, crypto.randomUUID()));
+          return true;
+        }
+        await save((before) => withRefusal(before, id, refusal));
       }
       return false;
     }

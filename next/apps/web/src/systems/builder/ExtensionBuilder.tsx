@@ -1,7 +1,7 @@
 import type { ExtensionWorkspace } from "@sweetroll/contracts";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArchiveRestore, ArrowLeft, UserPlus } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useLocation, useParams } from "wouter";
 import { useChange } from "../../api/change.ts";
 import { useCall } from "../../api/client.ts";
@@ -22,7 +22,7 @@ import {
 } from "../data.ts";
 import { baseOf, type ExtensionDraft, withBase, withoutBase } from "../document/extension.ts";
 import type { SystemDocument } from "../document/types.ts";
-import { SamplePlayer } from "../preview/player.ts";
+import type { Ask } from "../preview/player.ts";
 import type { Builder } from "./BuilderContext.ts";
 import { findingsOf } from "./places.ts";
 import { Shell } from "./Shell.tsx";
@@ -147,11 +147,9 @@ function Opened({
   const publish = useChange("POST /extensions/{extensionId}/publish", {
     touches: [extensionKey(extensionId), extensionsKey(systemId), RULES_TO_CHOOSE, ["creation-options"]],
   });
-  const [player] = useState(
-    () =>
-      new SamplePlayer((body) =>
-        call("POST /extensions/{extensionId}/sample", { params: { extensionId }, body }),
-      ),
+  const ask = useCallback<Ask>(
+    (body) => call("POST /extensions/{extensionId}/sample", { params: { extensionId }, body }),
+    [call, extensionId],
   );
   const saved = useMemo(() => {
     const known = draftOf(workspace);
@@ -217,7 +215,7 @@ function Opened({
         </>
       }
       preview={{
-        player,
+        ask,
         id: extensionId,
         document: saved ?? document,
         base,

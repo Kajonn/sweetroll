@@ -15,7 +15,7 @@ import { Loading, Screen } from "../../shell/Screen.tsx";
 import { keepNothing, StoreProvider } from "../../sync/SyncContext.ts";
 import styles from "../builder/builder.module.css";
 import { characterOf, type Rules, sampleCall } from "./character.ts";
-import type { SamplePlayer } from "./player.ts";
+import { type Ask, SamplePlayer } from "./player.ts";
 
 const t = texts("preview", {
   title: "Preview",
@@ -34,7 +34,8 @@ const t = texts("preview", {
 });
 
 type Props = Rules & {
-  player: SamplePlayer;
+  /** Plays the draft on the server. The same function goes on with the same character. */
+  ask: Ask;
   /** The saved draft that is shown. */
   revision: number;
   /** The draft can be played: nothing is wrong with it. */
@@ -44,7 +45,8 @@ type Props = Rules & {
 };
 
 /** The sheet of a sample character on the draft, to be used like a real one. */
-export function Preview({ player, revision, valid, back, id, document, base }: Props) {
+export function Preview({ ask, revision, valid, back, id, document, base }: Props) {
+  const player = SamplePlayer.for(ask);
   const state = useSyncExternalStore(player.subscribe, player.get);
   const { played, result, refusal, busy, who } = state;
   const isEmpty = document.entities.length === 0;

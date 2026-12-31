@@ -99,6 +99,53 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
         working-directory: next/apps/web
       - run: npm run test:browser -w @sweetroll/web
+      # What a picture looks like now, next to the one that is kept.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: next-web-pictures
+          path: next/apps/web/test-results/**/*.png
+          if-no-files-found: ignore
+
+  # What depends most on the browser, in the other two.
+  web-browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: sweetroll
+          POSTGRES_PASSWORD: sweetroll
+          POSTGRES_USER: sweetroll
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sweetroll -d sweetroll"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+    env:
+      SWEETROLL_BROWSER: ${{ matrix.browser }}
+      TEST_DATABASE_URL: postgres://sweetroll:sweetroll@localhost:5432/sweetroll
+    defaults:
+      run:
+        working-directory: next
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          cache: npm
+          cache-dependency-path: next/package-lock.json
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+        working-directory: next/apps/web
+      - run: npm run test:browser -w @sweetroll/web -- --project=stories-${{ matrix.browser }} --project=app-${{ matrix.browser }}
 
   # The scenario suite over HTTP: every scenario against the current app, and
   # the scenarios the rewrite already supports against the rewrite.

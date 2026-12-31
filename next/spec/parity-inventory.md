@@ -19,7 +19,7 @@ Section numbers (§) refer to `design_v2.md`.
 | API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 163 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
-| Browser test files | 83 | each runs against the current app; 69 proved in the rewrite |
+| Browser test files | 83 | each runs against the current app; 70 proved in the rewrite |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
 `/api/v1`. A row's planned proof is its area's parity scenario, which runs over
@@ -471,7 +471,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `e2e/systemVersionUpgrade.spec.ts` | player upgrades and reverts a character; GM upgrades the campaign | §6.7 | `player-sheet` | `campaign-settings`, `manage` |
 | `e2e/tableJourney.spec.ts` | table journey 1/4: publish D&D-like system, Creator round-trip | §5.3 | `multi-user-table` | `creator`, `session`, `table` |
 | `e2e/templateAudiences.spec.ts` | restricted drafts, actual player preview, explicit reveal and independent copies | §7.3 | `gm-setup` | `campaign-items` |
-| `e2e/visual.spec.ts` | at ${width}px | §10.5 | `visual` | — |
+| `e2e/visual.spec.ts` | at ${width}px | §10.5 | `visual` | `builder`, `pictures` |
 | `hosted/characterPortraits.spec.ts` | M1 player portraits, GM disclosure, return and offline sheet play | §7.8 | `hosted` | — |
 | `hosted/deploymentSmoke.spec.ts` | acceptance GUI signs in and signs out | §17.10 | `hosted` | — |
 | `hosted/g9-artifact.spec.ts` | combined deployed artifact: readiness, routing, exact assets and manifests | §17.10 | `hosted` | — |

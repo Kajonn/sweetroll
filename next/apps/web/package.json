@@ -9,9 +9,11 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tools.json && tsc -p tsconfig.worker.json",
     "bundle": "node tools/check-bundle.ts",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "pictures": "playwright test --project=app app/pictures --update-snapshots"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "6.0.2",
     "@playwright/test": "1.64.1",
     "@testing-library/react": "16.3.3",
     "@types/react": "19.3.4",

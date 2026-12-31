@@ -342,6 +342,7 @@ export const PROVED_IN_REWRITE: Readonly<Record<string, readonly string[]>> = {
   "e2e/systemVersionUpgrade.spec.ts": ["campaign-settings", "manage"],
   "e2e/tableJourney.spec.ts": ["creator", "session", "table"],
   "e2e/templateAudiences.spec.ts": ["campaign-items"],
+  "e2e/visual.spec.ts": ["builder", "pictures"],
   "offline/applied-unseen.spec.ts": ["sync"],
   "offline/campaignDerivedTemplates.spec.ts": ["push", "table", "table-offline"],
   "offline/campaignProposals.spec.ts": ["campaign-items", "table"],

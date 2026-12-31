@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tools.json && tsc -p tsconfig.worker.json",
     "bundle": "node tools/check-bundle.ts",
     "test:browser": "playwright test",
+    "test:hosted": "playwright test --project=deployed --project=app --workers=2 tests/deployed app/shell app/journey app/adventure app/portrait app/campaign-items app/display app/scenes app/privacy app/sync app/dice-table app/campaign-activity",
     "pictures": "playwright test --project=app app/pictures --update-snapshots"
   },
   "devDependencies": {

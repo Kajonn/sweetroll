@@ -28,6 +28,7 @@ Settled as recommended. The owner can change any of them.
 | K4 | **Production stays locked** as it is today until real sign-in exists. OD-05 does not hold up the cutover. | The cutover changes the app, not who can use it. |
 | K5 | **Real sign-in comes after the cutover**, as a plan of its own on the rewrite's identity module. It takes the choices of PR #32 (Google first, email links later) that the owner has not decided yet. | It is a feature that the current app does not have. |
 | K6 | **Open pull requests.** #55 is closed: OD-08 decides which open-licence systems ship, and until then such a system lives in a repository of its own, as the fifth-edition one does. #83 is merged before the cutover as a record. #32 is closed in favour of the plan of K5. #128 and the version bumps are for the current app and are closed when it goes; the rewrite has its own versions. | They change code that will be gone. |
+| K7 | **The acceptance workflow knows both apps already in #130.** It runs from `main`, so it has to be there before the second pull request can be tried on the acceptance site. For the current app it does what it did. | Found while preparing P7.7. |
 
 ## 3. Tasks
 
@@ -48,7 +49,7 @@ Settled as recommended. The owner can change any of them.
 | What | Needed for |
 |---|---|
 | Say yes to merging #130 | The second pull request |
-| Reset the acceptance database and its picture volume, and start **Deploy PR to acceptance** | P7.7 |
+| Give the acceptance site a new, empty database, and start **Deploy PR to acceptance** with `new_database` | P7.7 |
 | Find three players and an evening | P7.8 |
 | Say yes to tagging, merging the second pull request, and resetting and deploying production | P7.9 |
 | Choose the sign-in providers (OD-05) and create their accounts | Opening production, after the cutover |
@@ -69,5 +70,6 @@ Settled as recommended. The owner can change any of them.
 | P7.2 Journeys against any address | Done. `SWEETROLL_APP_URL` names the server. Every browser test of the app runs against the image behind HTTPS, with two more for what only a deployment shows (`tests/deployed`): every file with the right content, and the scanner refusing a file. All 13 `hosted/*` rows are proved. The current app also tests text of twice the size; the rewrite now does too, and four places were too narrow for it. |
 | P7.3 Operations | Done. `next/docs/operations.md` takes the place of six documents. `next/ops/` has scripts that back up, restore and prune, and the alerts. The image check makes a backup, restores it and starts a server on it; a test checks that every metric and route that an alert names exists. |
 | P7.4 The fifth-edition system | Done. Its publish script ran unchanged against the image, in 2 seconds. Its sheet opens in the client without a fault. It was very long, because each number and each roll had a line of its own: a number and the one roll after it now share a line. |
-| P7.5–P7.6 | To do |
+| P7.5 Comparison | Done. Every target of the parent plan is met ([record](../../acceptance/rewrite-p7-2026-12-31.md)). |
+| P7.6 The second pull request | In progress. `next/tools/cutover/run.sh` makes it from whatever `next/` is at that time, so it can be tried again after every fix. |
 | P7.7–P7.9 | Wait for the owner |

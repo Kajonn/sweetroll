@@ -1,10 +1,19 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 const commitPattern = /^[0-9a-f]{40}$/;
 const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+const currentApp = { signIn: "/dev/signin", session: "/api/me", signOut: ["POST", "/api/signout"] };
+const rewrite = { signIn: "/api/dev/signin", session: "/api/v1/session", signOut: ["DELETE", "/api/v1/session"] };
+
+/** The current app and the rewrite answer at other addresses. Which one is it that this folder deploys? */
+export function appIn(cwd) {
+  return existsSync(join(cwd, "apps/server")) ? rewrite : currentApp;
+}
 
 export function selectVerifiedCommit(runs, { event, branch, sha, repository }) {
   const run = runs.find((candidate) =>
@@ -30,7 +39,7 @@ export async function waitForDeployment(id, list, pause = delay) {
   throw Error(`Timed out waiting for Railway deployment ${id}`);
 }
 
-export async function verifyHosted(url, tier, fetcher = fetch) {
+export async function verifyHosted(url, tier, fetcher = fetch, app = currentApp) {
   const origin = new URL(url).origin;
   if (!origin.startsWith("https://") || origin !== url.replace(/\/$/, "")) throw Error("Expected an HTTPS deployment origin");
   if (!["acceptance", "production"].includes(tier)) throw Error("Unknown deployment tier");
@@ -44,7 +53,7 @@ export async function verifyHosted(url, tier, fetcher = fetch) {
   if (!index.ok || !index.headers.get("content-type")?.includes("text/html")) throw Error("GUI entry point is unavailable");
   await index.body?.cancel();
 
-  const signin = await request("/dev/signin", {
+  const signin = await request(app.signIn, {
     method: "POST", headers: { origin, "content-type": "application/json" },
     body: JSON.stringify({ code: "code-dev", redirectUri: origin + "/cb" }),
   });
@@ -52,7 +61,7 @@ export async function verifyHosted(url, tier, fetcher = fetch) {
   const signinOk = signin.ok && signin.headers.get("content-type")?.includes("application/json");
   await signin.body?.cancel();
   const sessionState = async () => {
-    const result = await request("/api/me", cookie ? { headers: { cookie } } : {});
+    const result = await request(app.session, cookie ? { headers: { cookie } } : {});
     if (!result.ok) throw Error("Could not read the live session");
     return (await result.json()).state;
   };
@@ -61,7 +70,8 @@ export async function verifyHosted(url, tier, fetcher = fetch) {
     state = await sessionState();
   } finally {
     if (cookie) {
-      const signout = await request("/api/signout", { method: "POST", headers: { origin, cookie } });
+      const [method, path] = app.signOut;
+      const signout = await request(path, { method, headers: { origin, cookie } });
       if (!signout.ok) throw Error("Could not revoke the smoke-test session");
     }
   }
@@ -153,7 +163,7 @@ async function main([action, value, arg, tier]) {
   if (!idPattern.test(id ?? "")) throw Error("Railway did not return a deployment ID");
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n- ${tier}: \`${sha}\` → \`${id}\` ([open app](${url}))\n`);
   await waitForDeployment(id, () => listDeployments(flags));
-  await verifyHosted(url, tier);
+  await verifyHosted(url, tier, fetch, appIn(cwd));
   if (listDeployments(flags)[0]?.id !== id) throw Error("Deployment was superseded during hosted verification");
   appendFileSync(process.env.GITHUB_OUTPUT, `deployment_id=${id}\n`);
 }

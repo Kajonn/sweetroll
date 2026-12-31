@@ -59,11 +59,13 @@ Settled as recommended. The owner can change any of them.
 |---|---|
 | The rewrite fails on the hosted site in a way that the image did not show | It is deployed to acceptance from the pull request first; production follows only after the journeys and the playtest. |
 | Something is deleted that is still needed | The second pull request lists what goes and why; everything stays under `legacy-final`. |
-| Browsers keep the old app's offline shell | The rewrite's service worker takes the address of the old one and removes its caches. This is checked in P7.2. |
+| Browsers keep the old app's offline shell | Tried with both apps at one address: the old worker asks the network first, so people see the rewrite at once. The new worker takes over when the last tab is closed, and removes the caches of the old one. The old app's database stays in that browser until its site data is cleared; it holds test data only. |
 
 ## 6. Progress
 
 | Task | State |
 |---|---|
-| P7.1–P7.6 | To do |
+| P7.1 Image | Done. `next/Dockerfile` (326 MB, runs as `node`), `next/railway.json`, and `tools/image/check.ts`, which starts the image as an acceptance site: production settings, PostgreSQL, a real ClamAV. CI does the same in the job `image`. |
+| P7.2 Journeys against any address | Done. `SWEETROLL_APP_URL` names the server. Every browser test of the app runs against the image behind HTTPS, with two more for what only a deployment shows (`tests/deployed`): every file with the right content, and the scanner refusing a file. All 13 `hosted/*` rows are proved. The current app also tests text of twice the size; the rewrite now does too, and four places were too narrow for it. |
+| P7.3–P7.6 | To do |
 | P7.7–P7.9 | Wait for the owner |

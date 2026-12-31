@@ -5,7 +5,17 @@ const STORIES_PORT = Number(process.env.SWEETROLL_TEST_PORT ?? 4840);
 const APP_PORT = STORIES_PORT + 10;
 // Another build of Chromium than the one that Playwright downloads.
 const executablePath = process.env.SWEETROLL_CHROMIUM;
-const chromium = executablePath === undefined ? {} : { launchOptions: { executablePath } };
+// A server that runs already, such as the container image or a deployment. The
+// tests of the app then use that one, and those that need a deployment run too.
+const address = process.env.SWEETROLL_APP_URL;
+const isHere = address !== undefined && new URL(address).hostname === "localhost";
+const chromium = {
+  launchOptions: {
+    ...(executablePath !== undefined && { executablePath }),
+    // Without this the browser refuses the worker of a server with a certificate of its own.
+    ...(isHere && { args: ["--ignore-certificate-errors"] }),
+  },
+};
 
 // Firefox and WebKit need a download, so they are only here when they are asked
 // for. They run what depends most on the browser: its storage, locks, streams
@@ -18,7 +28,10 @@ const runs = (project: string) =>
   asked.length === 0 || asked.some((argument) => argument.startsWith(`--project=${project}`));
 
 const stories = { testDir: "tests/stories", use: { baseURL: `http://127.0.0.1:${STORIES_PORT}` } };
-const app = { testDir: "tests/app", use: { baseURL: `http://127.0.0.1:${APP_PORT}` } };
+const app = {
+  testDir: "tests/app",
+  use: { baseURL: address ?? `http://127.0.0.1:${APP_PORT}`, ignoreHTTPSErrors: isHere },
+};
 
 export default defineConfig({
   testDir: "tests",
@@ -37,6 +50,9 @@ export default defineConfig({
   projects: [
     { ...stories, name: "stories", use: { ...stories.use, ...chromium } },
     { ...app, name: "app", use: { ...app.use, ...chromium } },
+    ...(address === undefined
+      ? []
+      : [{ ...app, name: "deployed", testDir: "tests/deployed", use: { ...app.use, ...chromium } }]),
     ...others.flatMap((browserName) => [
       { ...stories, name: `stories-${browserName}`, use: { ...stories.use, browserName } },
       {
@@ -53,11 +69,12 @@ export default defineConfig({
       url: `http://127.0.0.1:${STORIES_PORT}/stories.html`,
       reuseExistingServer: false,
     },
-    runs("app") && {
-      command: `npx vite build --outDir dist/tested --logLevel warn && node tests/support/serve.ts ${APP_PORT}`,
-      url: `http://127.0.0.1:${APP_PORT}/health/ready`,
-      reuseExistingServer: false,
-      gracefulShutdown: { signal: "SIGTERM" as const, timeout: 5_000 },
-    },
+    address === undefined &&
+      runs("app") && {
+        command: `npx vite build --outDir dist/tested --logLevel warn && node tests/support/serve.ts ${APP_PORT}`,
+        url: `http://127.0.0.1:${APP_PORT}/health/ready`,
+        reuseExistingServer: false,
+        gracefulShutdown: { signal: "SIGTERM" as const, timeout: 5_000 },
+      },
   ].filter((server) => server !== false),
 });

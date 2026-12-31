@@ -19,7 +19,7 @@ Section numbers (§) refer to `design_v2.md`.
 | API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 163 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
-| Browser test files | 83 | each runs against the current app; 70 proved in the rewrite |
+| Browser test files | 83 | each runs against the current app; 83 proved in the rewrite |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
 `/api/v1`. A row's planned proof is its area's parity scenario, which runs over
@@ -65,7 +65,7 @@ scenario to write.
 | `checks` | — | Axe, keyboard and overflow checks inside every journey, at three widths, light and dark | 2 |
 | `visual` | — | The visual baseline set | 1 |
 | `component` | — | Web component tests | 4 |
-| `hosted` | — | Repeated on the rewrite's deployment before cutover (P7) | 13 |
+| `hosted` | — | The browser tests against the container image, behind HTTPS and with a real scanner | 13 |
 | `server-test` | — | A server test in `next/apps/server` | 0 |
 | `none` | — | Test support only; nothing to prove | 0 |
 
@@ -472,19 +472,19 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `e2e/tableJourney.spec.ts` | table journey 1/4: publish D&D-like system, Creator round-trip | §5.3 | `multi-user-table` | `creator`, `session`, `table` |
 | `e2e/templateAudiences.spec.ts` | restricted drafts, actual player preview, explicit reveal and independent copies | §7.3 | `gm-setup` | `campaign-items` |
 | `e2e/visual.spec.ts` | at ${width}px | §10.5 | `visual` | `builder`, `pictures` |
-| `hosted/characterPortraits.spec.ts` | M1 player portraits, GM disclosure, return and offline sheet play | §7.8 | `hosted` | — |
-| `hosted/deploymentSmoke.spec.ts` | acceptance GUI signs in and signs out | §17.10 | `hosted` | — |
-| `hosted/g9-artifact.spec.ts` | combined deployed artifact: readiness, routing, exact assets and manifests | §17.10 | `hosted` | — |
-| `hosted/g9-display.spec.ts` | hosted scene controls, redacted pixels, display reconnect and revocation | §7.7 | `hosted` | — |
-| `hosted/g9-handoff.spec.ts` | a previously authenticated device drops its session and private offline sheets before pai… | §14.1 | `hosted` | — |
-| `hosted/g9-recovery.spec.ts` | ${system.key}: durable offline conflict review, export and account isolation | §8 | `hosted` | — |
-| `hosted/g9.spec.ts` | routes, keyboard and accessibility ${width}px ${theme} | §10.4 | `hosted` | — |
-| `hosted/imageFoundation.spec.ts` | M0 real scanner and durable authorized storage | §7.8 | `hosted` | — |
-| `hosted/itemImages.spec.ts` | M2 immutable item art, private catalogs, suggestions, retained copies and play | §7.8 | `hosted` | — |
-| `hosted/physicalDice.spec.ts` | hosted shared dice cover all shapes, pools, pushes and audience recovery | §7.5 | `hosted` | — |
-| `hosted/playEvents.spec.ts` | hosted play events reach only the permitted campaign participants | §7.5 | `hosted` | — |
-| `hosted/sceneBackgrounds.spec.ts` | M3 GUI background upload, confirmed safe replacement and restricted display durability | §7.8 | `hosted` | — |
-| `hosted/systemThemes.spec.ts` | T1/T2 creator, publication, pinned sheets, portals and scoped navigation | §10.5 | `hosted` | — |
+| `hosted/characterPortraits.spec.ts` | M1 player portraits, GM disclosure, return and offline sheet play | §7.8 | `hosted` | `manage`, `portrait` |
+| `hosted/deploymentSmoke.spec.ts` | acceptance GUI signs in and signs out | §17.10 | `hosted` | `shell` |
+| `hosted/g9-artifact.spec.ts` | combined deployed artifact: readiness, routing, exact assets and manifests | §17.10 | `hosted` | `deployed` |
+| `hosted/g9-display.spec.ts` | hosted scene controls, redacted pixels, display reconnect and revocation | §7.7 | `hosted` | `display`, `scenes` |
+| `hosted/g9-handoff.spec.ts` | a previously authenticated device drops its session and private offline sheets before pai… | §14.1 | `hosted` | `display` |
+| `hosted/g9-recovery.spec.ts` | ${system.key}: durable offline conflict review, export and account isolation | §8 | `hosted` | `manage`, `privacy`, `sync` |
+| `hosted/g9.spec.ts` | routes, keyboard and accessibility ${width}px ${theme} | §10.4 | `hosted` | `large-text` |
+| `hosted/imageFoundation.spec.ts` | M0 real scanner and durable authorized storage | §7.8 | `hosted` | `deployed` |
+| `hosted/itemImages.spec.ts` | M2 immutable item art, private catalogs, suggestions, retained copies and play | §7.8 | `hosted` | `builder-items`, `campaign-items`, `manage` |
+| `hosted/physicalDice.spec.ts` | hosted shared dice cover all shapes, pools, pushes and audience recovery | §7.5 | `hosted` | `dice`, `dice-replay`, `dice-table` |
+| `hosted/playEvents.spec.ts` | hosted play events reach only the permitted campaign participants | §7.5 | `hosted` | `campaign-activity`, `dice-table`, `session` |
+| `hosted/sceneBackgrounds.spec.ts` | M3 GUI background upload, confirmed safe replacement and restricted display durability | §7.8 | `hosted` | `scene-editor`, `scenes` |
+| `hosted/systemThemes.spec.ts` | T1/T2 creator, publication, pinned sheets, portals and scoped navigation | §10.5 | `hosted` | `builder`, `stories` |
 | `offline/applied-unseen.spec.ts` | withheld bump response retries identically with exactly one effect | §8 | `offline` | `sync` |
 | `offline/campaignDerivedTemplates.spec.ts` | derived placement, values and committed push recover through the production worker | §8 | `offline` | `push`, `table`, `table-offline` |
 | `offline/campaignProposals.spec.ts` | proposal recovery preserves private online-only authority with the production worker | §8 | `offline` | `campaign-items`, `table` |

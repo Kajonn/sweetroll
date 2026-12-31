@@ -56,7 +56,6 @@ test("a new version takes over between two screens, and what waits is sent once"
   await installed(page);
   await page.evaluate(async () => {
     await caches.open("sweetroll.app.old");
-    await caches.open("of something else");
   });
   // A worker at another address is what a new build looks like to the browser.
   await page.addInitScript(() => {
@@ -84,9 +83,7 @@ test("a new version takes over between two screens, and what waits is sent once"
   await page.unrouteAll({ behavior: "ignoreErrors" });
   expect(await running()).toContain("?next");
   await expect(page.getByRole("heading", { name: "Systems", exact: true })).toBeVisible();
-  const kept = await page.evaluate(() => caches.keys());
-  expect(kept).toContain("of something else");
-  expect(kept).not.toContain("sweetroll.app.old");
+  expect(await page.evaluate(() => caches.keys())).toEqual([expect.stringMatching(/^sweetroll\.app\.\w+$/)]);
   await sheet.open(id);
   await sheet.saved();
   await sheet.shows("Health", start - 1);

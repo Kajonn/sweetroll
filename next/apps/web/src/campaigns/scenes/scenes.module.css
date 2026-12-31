@@ -78,3 +78,8 @@
 .end > * {
   flex: 1 1 126px;
 }
+
+/* The name of a server can be longer than the screen is wide. */
+.address {
+  overflow-wrap: anywhere;
+}

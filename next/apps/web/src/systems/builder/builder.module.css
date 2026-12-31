@@ -52,7 +52,7 @@
   }
 
   .builder {
-    grid-template-columns: 170px minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(170px, max-content) minmax(0, 1fr) 340px;
     align-items: start;
   }
 

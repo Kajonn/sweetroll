@@ -29,14 +29,17 @@ export async function tabTo(target: Locator, stops = 60): Promise<void> {
   const page = target.page();
   await expect(target).toBeVisible();
   const reached = () => target.evaluate((element) => element === document.activeElement);
-  const isEarlier = await target.evaluate((element) => {
-    const now = document.activeElement;
-    if (now === null || now === document.body) return false;
-    return (now.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
-  });
+  // Asked at each step, because the app moves the focus as well: to the page that
+  // opens, and back from what closes. Firefox does not go round at the end of the page.
+  const isEarlier = () =>
+    target.evaluate((element) => {
+      const now = document.activeElement;
+      if (now === null || now === document.body) return false;
+      return (now.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+    });
   for (let stop = 0; !(await reached()); stop += 1) {
     if (stop === stops) throw new Error(`Tab did not reach ${target} in ${stops} steps.`);
-    await page.keyboard.press(isEarlier ? "Shift+Tab" : "Tab");
+    await page.keyboard.press((await isEarlier()) ? "Shift+Tab" : "Tab");
     expect(await focusProblem(page)).toBeUndefined();
   }
 }

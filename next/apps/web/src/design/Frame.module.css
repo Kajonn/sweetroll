@@ -56,10 +56,14 @@
   text-decoration: none;
 }
 
+/* Large text needs a second row. */
 .bar ul {
-  display: grid;
-  grid-auto-columns: auto;
-  grid-auto-flow: column;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.bar li {
+  flex: 1 1 auto;
 }
 
 .bar li a {

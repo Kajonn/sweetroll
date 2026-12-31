@@ -15,8 +15,7 @@ declare const FILES: Readonly<Record<string, string>>;
 type Rule = { condition: { urlPattern: string }; source: "network" | { cacheName: string } };
 type InstallEvent = ExtendableEvent & { addRoutes(rules: readonly Rule[]): Promise<void> };
 
-const PREFIX = "sweetroll.app.";
-const CACHE = PREFIX + BUILD;
+const CACHE = `sweetroll.app.${BUILD}`;
 const PAGE = "/index.html";
 /** Its name changes with its content. */
 const isHashed = (path: string) => path.startsWith("/assets/");
@@ -50,7 +49,7 @@ async function keepFiles(): Promise<void> {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const old = (await caches.keys()).filter((name) => name.startsWith(PREFIX) && name !== CACHE);
+      const old = (await caches.keys()).filter((name) => name !== CACHE);
       await Promise.all(old.map((name) => caches.delete(name)));
       // The page that installed the first worker can lose its network too.
       await self.clients.claim();

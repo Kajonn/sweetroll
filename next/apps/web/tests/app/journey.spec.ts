@@ -61,6 +61,7 @@ for (const width of WIDTHS)
       const close = result(action).getByRole("button", { name: "Close" });
       await press(close);
       await expect(result(action)).toBeHidden();
+      await expect(button(action)).toBeFocused();
       await press(button(`Options for ${action}`));
       await expect(dialog).toBeVisible();
       await tabTo(dialog.getByRole("textbox"));

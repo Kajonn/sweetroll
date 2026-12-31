@@ -158,7 +158,7 @@ function Connect({ displays }: { displays: readonly Display[] }) {
   const isTaken = made !== undefined && displays.some(({ displayId }) => !made.before.has(displayId));
   return (
     <Section title={t("connect")}>
-      <p>{t("open", { address: `${location.host}/display` })}</p>
+      <p className={styles.address}>{t("open", { address: `${location.host}/display` })}</p>
       {make.error && (isConflict(make.error) ? <TooMany /> : <Problem error={make.error} />)}
       {made && !isTaken && !ranOut && (
         <div role="status">

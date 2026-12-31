@@ -62,6 +62,18 @@ npm run test:browser -- --trace off    # every component at three widths, light 
 npx playwright test --project=stories  # only the components; --project=app needs TEST_DATABASE_URL
 ```
 
+The container image holds the server, the web client and the database
+initializer. Start it as an acceptance site does, with production settings and a
+ClamAV daemon, and run the browser tests against it or any other address:
+
+```sh
+docker build -t sweetroll-next .
+export DATABASE_URL=postgres://… SWEETROLL_CLAMD_HOST=127.0.0.1   # an empty database
+node tools/image/check.ts sweetroll-next --keep                   # listens on 3000
+node tools/image/https.ts 3443 http://127.0.0.1:3000 &            # HTTPS, as production needs it
+SWEETROLL_APP_URL=https://localhost:3443 npm run test:browser -w @sweetroll/web -- --project=app --project=deployed
+```
+
 The scenario suite in `tests/integration/scenarios` runs against it over HTTP
 with `SWEETROLL_SCENARIO_TARGET=next`; see that folder's README.
 

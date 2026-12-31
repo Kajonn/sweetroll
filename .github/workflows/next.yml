@@ -147,6 +147,66 @@ jobs:
         working-directory: next/apps/web
       - run: npm run test:browser -w @sweetroll/web -- --project=stories-${{ matrix.browser }} --project=app-${{ matrix.browser }}
 
+  # The container image, started as a deployment does: with production settings,
+  # a real virus scanner and HTTPS in front. The browser tests of the app run
+  # against it, each machine a part of them.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: sweetroll
+          POSTGRES_PASSWORD: sweetroll
+          POSTGRES_USER: sweetroll
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sweetroll -d sweetroll"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+      clamav:
+        image: clamav/clamav:1.4
+        ports:
+          - 3310:3310
+    defaults:
+      run:
+        working-directory: next
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          cache: npm
+          cache-dependency-path: next/package-lock.json
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: docker build -t sweetroll-next .
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: next/apps/web
+      - name: Wait for the scanner to read its signatures
+        run: >-
+          timeout 180 bash -c
+          'until docker ps --filter ancestor=clamav/clamav:1.4 --filter health=healthy -q | grep -q .; do sleep 3; done'
+      - name: Start the image as a deployment does
+        env:
+          DATABASE_URL: postgres://sweetroll:sweetroll@localhost:5432/sweetroll
+          SWEETROLL_CLAMD_HOST: 127.0.0.1
+        run: node tools/image/check.ts sweetroll-next --keep
+      - name: The app in a browser against the image, behind HTTPS
+        env:
+          SWEETROLL_APP_URL: https://localhost:3443
+        run: |
+          node tools/image/https.ts 3443 http://127.0.0.1:3000 &
+          npm run test:browser -w @sweetroll/web -- --project=deployed --project=app --shard=${{ matrix.part }}/2
+      - run: docker logs --tail 100 sweetroll-image-check
+        if: failure()
+
   # The scenario suite over HTTP: every scenario against the current app, and
   # the scenarios the rewrite already supports against the rewrite.
   parity:

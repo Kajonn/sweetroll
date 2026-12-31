@@ -1,0 +1,143 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--line);
+}
+
+.row {
+  padding-block: var(--space-1);
+}
+
+/* What stands after the text goes below it when a word would not fit any more. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.main {
+  display: flex;
+  flex: 1 1 min-content;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 52px;
+  min-inline-size: 0;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+.open {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: pointer;
+}
+
+.open:hover {
+  background: var(--hover);
+  box-shadow: 0 0 0 var(--space-2) var(--hover);
+}
+
+/* The mark goes below the text when both do not fit next to each other. */
+.body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-inline-size: 0;
+}
+
+.text {
+  display: grid;
+  flex: 1 1 min-content;
+  min-inline-size: 0;
+}
+
+.title {
+  overflow-wrap: break-word;
+  font-weight: 600;
+}
+
+.detail {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.chevron {
+  flex: none;
+  color: var(--muted);
+}
+
+.open[aria-expanded="true"] .chevron {
+  rotate: 90deg;
+}
+
+.after,
+.handle {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.after {
+  margin-inline-start: auto;
+}
+
+/* It stands at the edge, so that the text starts close to where it does in other lists. */
+.handle {
+  margin-inline: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.stats li {
+  display: grid;
+  flex: 1 1 66px;
+  min-inline-size: min-content;
+  max-inline-size: 180px;
+}
+
+.stat {
+  display: grid;
+  align-content: center;
+  min-block-size: 56px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  text-align: start;
+}
+
+.editable {
+  cursor: pointer;
+}
+
+.editable:hover {
+  background: var(--hover);
+}
+
+.value {
+  overflow-wrap: break-word;
+  font-size: var(--text-l);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+}

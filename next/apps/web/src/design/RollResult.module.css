@@ -1,0 +1,121 @@
+.result {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.total {
+  font-size: var(--text-roll);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+
+.name {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.outcome {
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+
+.dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.die {
+  display: grid;
+  place-items: center;
+  min-inline-size: 30px;
+  min-block-size: 30px;
+  padding-inline: 6px;
+  border: 1.5px solid var(--accent);
+  border-radius: 7px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dropped {
+  border-color: var(--line);
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.summary {
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.details summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target);
+  color: var(--accent);
+  font-size: var(--text-s);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details[open] summary svg {
+  rotate: 180deg;
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cards li {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-inline-size: 72px;
+  max-inline-size: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 9px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.cards small {
+  color: var(--muted);
+  font-size: var(--text-s);
+}

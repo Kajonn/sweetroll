@@ -1,0 +1,33 @@
+.status {
+  display: inline-flex;
+  max-inline-size: 100%;
+}
+
+.line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-s);
+  line-height: 1.25;
+  text-align: start;
+}
+
+.line svg {
+  flex: none;
+}
+
+.asks {
+  color: var(--warn-text);
+  font-weight: 600;
+}
+
+button.asks {
+  min-block-size: var(--target);
+  padding-inline: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--warn-soft);
+  cursor: pointer;
+}

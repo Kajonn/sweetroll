@@ -127,4 +127,4 @@ scenario("Extensions through v1: author, build, upgrade and add to a campaign", 
   expect(after.revertTo.extensions).toEqual([]);
   // A player token cannot change a campaign's rules.
   await bob.status(`GET ${campaign}/composition-options`, 403);
-});
+}, { targets: ["old", "next"] });

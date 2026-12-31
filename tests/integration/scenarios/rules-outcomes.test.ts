@@ -87,7 +87,7 @@ scenario("outcomes: banded moves, graded percentile tests and a graded push", as
   expect(pushed.roll.rollId).not.toBe(first.roll.rollId);
   expect(pushed.roll.outcome?.label).toBe(grade(pushed.roll));
   expect(pushed.roll.output.endsWith(` — ${grade(pushed.roll)}`)).toBe(true);
-});
+}, { targets: ["old", "next"] });
 
 for (const source of ["sheet", "item"] as const) {
   scenario(`push preserves output-only values from the original ${source} action`, async ({ actor }) => {

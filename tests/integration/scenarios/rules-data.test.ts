@@ -61,4 +61,4 @@ scenario("Roadwardens: equip armor, carry supplies and advance a level", async (
   ({ revision } = await author.command<Revision>(`PUT ${path}/resources/health`, { current: 17, expectedRevision: revision }));
   ({ revision } = await author.command<Revision>(`POST ${path}/fields/level/set`, { expectedRevision: revision, value: 1 }));
   expect((await sheet()).values.health).toEqual({ current: 10, max: 10 });
-});
+}, { targets: ["old", "next"] });

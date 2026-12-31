@@ -1,5 +1,19 @@
 # AGENTS.md
 
+**Rewrite in progress (owner instruction 2026-12-15).** A parallel rewrite is
+being built in `next/` following the [clean-slate rewrite plan](docs/superpowers/plans/2026-12-02-clean-slate-rewrite.md)
+and its implementation plans for [P0–P1](docs/superpowers/plans/2026-12-15-rewrite-p0-p1-implementation.md),
+[P2](docs/superpowers/plans/2026-12-29-rewrite-p2-systems.md), [P3](docs/superpowers/plans/2026-12-30-rewrite-p3-characters.md),
+[P4](docs/superpowers/plans/2026-12-30-rewrite-p4-campaigns.md)
+[P5](docs/superpowers/plans/2026-12-30-rewrite-p5-scenes.md),
+[P6](docs/superpowers/plans/2026-12-30-rewrite-p6-web.md)
+and [P7](docs/superpowers/plans/2026-12-31-rewrite-p7-cutover.md). P0–P6 are
+complete ([numbers](docs/acceptance/rewrite-p6-2026-12-31.md)); P7, the cutover, is
+in progress and its Section 4 lists what waits for the owner.
+The old app (everything outside `next/`) is frozen to bug fixes; each fix also
+adds a parity test. Work in `next/` follows the implementation plans' working
+rules, not the history below.
+
 The application design is described in **design_v2.md**
 
 Follow design and DO NOT increase scope without asking.

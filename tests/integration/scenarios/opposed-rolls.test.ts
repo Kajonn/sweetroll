@@ -134,7 +134,8 @@ scenario("Bridge Contest: target a defender and contest a recorded roll", async 
     targets: [{ characterId: a.characterId, name: "Striker" }], rolls: [],
   });
   await gm.command(`DELETE ${campaign}/members/${striker.actorId}`, { expectedCampaignRevision: await revision() });
-  await striker.status(path(a, "attack"), 400, command(a, { targetCharacterId: b.characterId, audience: "owner_only" }));
+  const atHome = await striker.json<Sheet>(`GET /characters/${a.characterId}`);
+  await striker.status(path(a, "attack"), 400, command(atHome, { targetCharacterId: b.characterId, audience: "owner_only" }));
   await striker.status(path(b, "counter"), 404, command(b, { respondsTo: opposedId }));
   await striker.status(optionsPath(b, "counter"), 404);
-});
+}, { targets: ["old", "next"] });

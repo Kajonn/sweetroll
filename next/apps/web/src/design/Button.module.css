@@ -1,0 +1,71 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--target);
+  min-inline-size: var(--target);
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: none;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button > svg {
+  flex: none;
+}
+
+.button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.button[aria-busy="true"] {
+  opacity: 0.75;
+}
+
+.wide {
+  inline-size: 100%;
+}
+
+.icon {
+  padding: 0;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.primary:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--on-accent));
+}
+
+.plain {
+  border-color: var(--line-control);
+  background: var(--surface);
+}
+
+.quiet {
+  color: var(--accent);
+}
+
+.plain:hover:not([aria-disabled="true"]),
+.quiet:hover:not([aria-disabled="true"]) {
+  background-color: color-mix(in srgb, var(--text) 7%, var(--surface));
+}
+
+.danger {
+  border-color: var(--danger);
+  background: var(--surface);
+  color: var(--danger-text);
+}
+
+.danger:hover:not([aria-disabled="true"]) {
+  background: var(--danger-soft);
+}

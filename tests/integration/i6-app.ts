@@ -6,6 +6,7 @@ import type { Pool } from "pg";
 
 import { createCampaignsModule, type Campaigns } from "../../src/campaigns/index.js";
 import type { DisplayObserver } from "../../src/campaigns/display.js";
+import { createPhysicalDiceStreams } from "../../src/campaigns/physical-dice-stream.js";
 import type { SceneEventHub } from "../../src/campaigns/scene-events.js";
 import {
   createCampaignPlacement,
@@ -18,6 +19,7 @@ import type { Characters } from "../../src/characters/index.js";
 import { DEFAULT_CAMPAIGN_LIMITS, type CampaignLimits } from "../../src/platform/config.js";
 import type { RequestContext } from "../../src/systems/authoring.js";
 import type { SystemRuntime } from "../../src/systems/runtime.js";
+import { seedReferenceTemplates } from "../../src/systems/implementation/persistence/index.js";
 import {
   d20Document,
   d6SuccessPoolDocument,
@@ -132,6 +134,13 @@ export async function buildI6Harness(input?: {
   displayStream?: { heartbeatMs?: number; stallTimeoutMs?: number };
   /** Registers public API v1 and cookie token issuance at /me/personal-tokens. */
   publicApi?: boolean;
+  /**
+   * Adds `POST /__test/reset-rate-limits`, which empties the API rate-limit
+   * table, so the scenario runner can reset budgets over HTTP.
+   */
+  scenarioResetRoute?: boolean;
+  /** Seeds the starter templates, as `db:init` does for a real database. */
+  starterTemplates?: boolean;
   /** Session default isolation for every pooled connection (default: the server's). */
   defaultTransactionIsolation?: "read committed" | "repeatable read" | "serializable";
 }): Promise<I6Harness> {
@@ -142,6 +151,7 @@ export async function buildI6Harness(input?: {
   const schema = `i6_${randomUUID().replaceAll("-", "")}`;
   await createI3Schema(databaseUrl, schema);
   const pool = createI3Pool(databaseUrl, schema, 16, input?.defaultTransactionIsolation);
+  if (input?.starterTemplates) await seedReferenceTemplates(pool);
 
   // I6 Task 9 (fix): campaign HTTP registers pre-boot through extraRoutes
   // (Fastify forbids register() after boot). The factory closes over pool
@@ -179,13 +189,21 @@ export async function buildI6Harness(input?: {
     listExtensionUpgradeTargets: extensions.listUpgradeTargets,
     describeCompositionChoices: extensions.describeCompositionChoices,
       });
-      const browser = buildCampaignsRoutes({ campaigns, characters, runtime, identity });
+      const throws = input?.physicalDiceEnabled && input.sceneEvents
+        ? { physicalDiceStreams: createPhysicalDiceStreams({ pool, hub: input.sceneEvents }) } : {};
+      const browser = buildCampaignsRoutes({ campaigns, characters, runtime, identity, ...throws });
       if (!input?.publicApi) return browser;
       return [
         browser,
         buildPersonalTokenRoutes({ identity }),
         (app, _opts, done) => {
           void app.register(buildPublicApi({ identity, authoring, characters, runtime, campaigns, pool, extensions }), { prefix: publicApiPrefix });
+          if (input?.scenarioResetRoute) {
+            app.post("/__test/reset-rate-limits", async (_request, reply) => {
+              await pool.query("DELETE FROM public_api_rate_limits");
+              return reply.code(204).send();
+            });
+          }
           done();
         },
       ];

@@ -1,0 +1,5 @@
+.text {
+  max-inline-size: 68ch;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

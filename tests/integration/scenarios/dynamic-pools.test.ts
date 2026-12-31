@@ -72,5 +72,5 @@ for (const fixture of dynamicPoolFixtures) {
         expect(roll.breakdown.groups[0]).toMatchObject({ count: 3, keepCount: 2, modifiers: ["explode"] });
         break;
     }
-  });
+  }, { targets: ["old", "next"] });
 }

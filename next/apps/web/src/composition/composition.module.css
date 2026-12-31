@@ -1,0 +1,15 @@
+.notes {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.points {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-4);
+  list-style: disc;
+}
+
+.quiet {
+  color: var(--muted);
+}

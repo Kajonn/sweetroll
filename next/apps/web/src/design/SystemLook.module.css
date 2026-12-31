@@ -1,0 +1,8 @@
+/* A system chooses the colors in here, and not those of the app around it. */
+.look {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  color: var(--text);
+}

@@ -1,0 +1,30 @@
+.more > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target);
+  border-radius: var(--radius-control);
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more > summary:hover {
+  background: var(--hover);
+}
+
+.more[open] > summary svg {
+  rotate: 90deg;
+}
+
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-1) var(--space-2);
+}

@@ -1,0 +1,161 @@
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.section > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.section > header h2 {
+  margin-inline-end: auto;
+  font-size: var(--text-l);
+}
+
+.notice {
+  --tone: var(--accent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--surface));
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+}
+
+.notice > svg {
+  flex: none;
+  color: var(--tone);
+}
+
+.notice > svg + div {
+  flex: 1 1 12rem;
+}
+
+.action {
+  margin-inline-start: auto;
+}
+
+.ok {
+  --tone: var(--ok-text);
+}
+
+.warn {
+  --tone: var(--warn-text);
+}
+
+.danger {
+  --tone: var(--danger-text);
+}
+
+.badge {
+  --tone: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface));
+  color: var(--tone);
+  font-size: var(--text-s);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge.ok {
+  --tone: var(--ok-text);
+}
+
+.badge.warn {
+  --tone: var(--warn-text);
+}
+
+.badge.danger {
+  --tone: var(--danger-text);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  color: var(--muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.empty strong {
+  color: var(--text);
+}
+
+.placeholder {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.placeholder span {
+  block-size: 1rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--line) 25%, var(--soft) 50%, var(--line) 75%) 0 0 / 300% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+.placeholder span:last-child {
+  inline-size: 60%;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.portrait {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 28%;
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.portrait img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.portrait-s {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  font-size: 0.8rem;
+}
+
+.portrait-m {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  font-size: 1rem;
+}
+
+.portrait-l {
+  inline-size: 96px;
+  block-size: 96px;
+  font-size: 2rem;
+}

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { test } from "vitest";
-import { selectVerifiedCommit, waitForDeployment, verifyHosted } from "./railway-deploy.mjs";
+import { appIn, selectVerifiedCommit, waitForDeployment, verifyHosted } from "./railway-deploy.mjs";
 
 const sha = "a".repeat(40);
 const other = "b".repeat(40);
@@ -70,4 +71,32 @@ test("production rejects a fixture session and revokes it if the app created one
   const production = fixture({ signedIn: true });
   await assert.rejects(verifyHosted("https://production.example.com", "production", production.fetch), /fixture session/);
   assert.ok(production.seen.includes("/api/signout"));
+});
+
+test("asks the app that the folder holds", async () => {
+  const folder = (path) => appIn(fileURLToPath(new URL(path, import.meta.url)));
+  assert.equal(folder("..").session, "/api/me");
+  const app = folder("../next");
+  const asked = [];
+  let session = false;
+  const answer = async (url, { method = "GET", headers = {} }) => {
+    const path = new URL(url).pathname;
+    asked.push(`${method} ${path}`);
+    if (path === "/health/ready") return Response.json({ status: "ok" });
+    if (path === "/") return new Response("<!DOCTYPE html>", { headers: { "content-type": "text/html" } });
+    if (path === "/api/dev/signin") {
+      session = true;
+      return Response.json({}, { headers: { "set-cookie": "session=fixture; HttpOnly" } });
+    }
+    assert.equal(path, "/api/v1/session");
+    if (method === "DELETE") {
+      session = false;
+      return new Response(null, { status: 204 });
+    }
+    return Response.json({ state: session && headers.cookie ? "authenticated" : "anonymous" });
+  };
+  await verifyHosted("https://acceptance.example.com", "acceptance", answer, app);
+  assert.deepEqual(asked.slice(2), [
+    "POST /api/dev/signin", "GET /api/v1/session", "DELETE /api/v1/session", "GET /api/v1/session",
+  ]);
 });

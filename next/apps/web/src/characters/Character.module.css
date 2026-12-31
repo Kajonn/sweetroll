@@ -1,0 +1,6 @@
+.debug {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-family: var(--font-code);
+  font-size: var(--text-s);
+}

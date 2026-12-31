@@ -1,0 +1,112 @@
+.heading {
+  font-size: var(--text-m);
+}
+
+.text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.nothing {
+  color: var(--muted);
+}
+
+.error,
+.warning {
+  display: flex;
+  gap: var(--space-1);
+  padding-block-start: var(--space-1);
+  font-size: var(--text-s);
+}
+
+.error {
+  color: var(--danger-text);
+}
+
+.warning {
+  color: var(--warn-text);
+}
+
+.error svg,
+.warning svg {
+  flex: none;
+  margin-block-start: 2px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.field > :nth-child(n + 2):not(button) {
+  grid-column: 1 / -1;
+}
+
+.field h3,
+.slotHead h3,
+.origin {
+  font-size: var(--text-m);
+}
+
+.origin {
+  padding-block-start: var(--space-2);
+  color: var(--muted);
+}
+
+.rolls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+/* On one line as long as the longest word of each fits. */
+.rolledValue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rolledValue > * {
+  display: grid;
+  flex: 1 1 88px;
+  min-inline-size: min-content;
+  max-inline-size: 180px;
+}
+
+.rolledValue > :last-child {
+  flex: 2 1 160px;
+  max-inline-size: none;
+}
+
+.slotHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* The last result stays in sight: above the places at the bottom of a phone, and below those of a computer. */
+.tray,
+.beside {
+  position: sticky;
+  z-index: 1;
+}
+
+.beside {
+  inset-block-start: 73px;
+}
+
+.beside:empty {
+  display: none;
+}
+
+.tray {
+  inset-block-end: calc(68px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 600px) {
+  .tray {
+    inset-block-end: 16px;
+  }
+}

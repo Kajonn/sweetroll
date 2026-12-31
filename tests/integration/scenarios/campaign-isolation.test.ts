@@ -24,4 +24,4 @@ scenario("parallel campaigns keep separate state and access", async ({ actor, ph
   expect(await gm.json(`GET /campaigns/${coast.campaignId}`)).toMatchObject({ title: "Salt Coast" });
   await outsider.status(`GET /campaigns/${river.campaignId}`, 404);
   await outsider.status(`GET /campaigns/${coast.campaignId}`, 404);
-});
+}, { targets: ["old", "next"] });

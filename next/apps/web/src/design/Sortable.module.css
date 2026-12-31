@@ -1,0 +1,13 @@
+.handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.dragged {
+  position: relative;
+  z-index: 1;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  cursor: grabbing;
+}

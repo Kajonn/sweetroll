@@ -49,4 +49,4 @@ scenario("resources: apply damage in one command and raise the maximum", async (
   const kinds = activity.events.map((event) => event.kind);
   expect(kinds.filter((kind) => kind === "character_resource_adjusted")).toHaveLength(3);
   expect(kinds.filter((kind) => kind === "character_resource_set")).toHaveLength(3);
-});
+}, { targets: ["old", "next"] });

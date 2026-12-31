@@ -1,0 +1,111 @@
+{
+  "measuredAt": "2026-12-28T09:16:56.809Z",
+  "label": "current app at c21d599 (web and server unchanged), local production build, Chromium 1243",
+  "target": "legacy",
+  "baseUrl": "http://localhost:4274",
+  "browser": "158.0.8127.36",
+  "profile": {
+    "viewport": {
+      "width": 360,
+      "height": 640
+    },
+    "latencyMs": 150,
+    "downloadKbitPerSecond": 1600,
+    "uploadKbitPerSecond": 750,
+    "cpuSlowdown": 4
+  },
+  "runs": 3,
+  "sheetOpen": {
+    "coldMs": 3269,
+    "coldTransferKB": 318.1,
+    "warmMs": 1199,
+    "offlineMs": 584
+  },
+  "firstScreenJavaScript": {
+    "gzipKB": 291.4,
+    "transferKB": 292,
+    "scripts": [
+      {
+        "url": "/assets/index-CwVUYk4y.js",
+        "transferBytes": 291128,
+        "gzipBytes": 289934
+      },
+      {
+        "url": "/sw.js",
+        "transferBytes": 287,
+        "gzipBytes": 1253
+      },
+      {
+        "url": "/assets/launch-DEEvs0nf.js",
+        "transferBytes": 562,
+        "gzipBytes": 262
+      }
+    ]
+  },
+  "apiCallsPerSheetOpen": {
+    "calls": 8,
+    "settle": {
+      "quietMs": 2000,
+      "maxMs": 10000
+    },
+    "byPath": {
+      "GET /api/me": 3,
+      "GET /api/me/preferences": 2,
+      "GET /api/characters/:id": 1,
+      "GET /api/characters/:id/portrait": 1,
+      "GET /dev/signin/codes": 1
+    }
+  },
+  "idleGmCampaignTab": {
+    "windowSeconds": 60,
+    "requests": 20,
+    "requestsPerMinute": 20,
+    "byPath": {
+      "GET /api/campaigns/:id/activity": 20
+    }
+  },
+  "samples": [
+    {
+      "coldMs": 3269,
+      "coldTransferBytes": 318259,
+      "apiCalls": {
+        "GET /api/me": 3,
+        "GET /api/me/preferences": 2,
+        "GET /api/characters/:id": 1,
+        "GET /api/characters/:id/portrait": 1,
+        "GET /dev/signin/codes": 1
+      },
+      "warmMs": 1199,
+      "offlineMs": 686,
+      "scriptGzipBytes": 291449
+    },
+    {
+      "coldMs": 3217,
+      "coldTransferBytes": 318116,
+      "apiCalls": {
+        "GET /api/me": 3,
+        "GET /api/me/preferences": 2,
+        "GET /api/characters/:id": 1,
+        "GET /api/characters/:id/portrait": 1,
+        "GET /dev/signin/codes": 1
+      },
+      "warmMs": 1201,
+      "offlineMs": 485,
+      "scriptGzipBytes": 291449
+    },
+    {
+      "coldMs": 3309,
+      "coldTransferBytes": 318116,
+      "apiCalls": {
+        "GET /api/me": 3,
+        "GET /api/me/preferences": 2,
+        "GET /api/characters/:id": 1,
+        "GET /api/characters/:id/portrait": 1,
+        "GET /dev/signin/codes": 1
+      },
+      "warmMs": 1171,
+      "offlineMs": 584,
+      "scriptGzipBytes": 291449
+    }
+  ]
+}

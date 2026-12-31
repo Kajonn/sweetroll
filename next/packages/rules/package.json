@@ -1,0 +1,26 @@
+{
+  "name": "@sweetroll/rules",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./documents": "./src/documents/index.ts",
+    "./estimate": "./src/documents/estimate.ts",
+    "./formula": "./src/language/formula.ts",
+    "./language": "./src/language/index.ts",
+    "./package": "./src/package/index.ts",
+    "./schema": "./src/package/schema/index.ts",
+    "./authoring": "./src/authoring.ts",
+    "./fixtures": "./src/package/fixtures/index.ts",
+    "./dice": "./src/dice/physical/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "0.34.52",
+    "ajv": "8.20.0",
+    "json-canonicalize": "3.0.0"
+  }
+}

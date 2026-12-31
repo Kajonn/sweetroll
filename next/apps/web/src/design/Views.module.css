@@ -1,0 +1,36 @@
+.views ul {
+  position: relative;
+  display: flex;
+  max-inline-size: 30rem;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 3px;
+  border-radius: calc(var(--radius-control) + 3px);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  scrollbar-width: none;
+}
+
+.views li {
+  flex: 1 0 auto;
+}
+
+.views a {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--target);
+  padding-inline: 14px;
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.views a:hover {
+  background: var(--hover);
+}
+
+.views a[aria-current] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}

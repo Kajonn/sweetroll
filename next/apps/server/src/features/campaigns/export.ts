@@ -124,7 +124,9 @@ export function exportCampaign(
           } = noteJson(note, reader);
           return note.audience === "selected_players" ? { ...content, grantedUserIds } : content;
         }),
-        activity: activity.items.reverse(),
+        activity: activity.items
+          .reverse()
+          .map(({ roll: _roll, action: _action, character: _character, ...event }) => event),
         rolls: await readRolls(tx, campaignId, shown),
         templates: (await allTemplates(tx, campaignId)).map((template) => templateJson(template)),
         proposals: (await allProposals(tx, campaignId)).map(proposalJson),

@@ -83,6 +83,12 @@ export const INTENDED: readonly { operations: RegExp; path: RegExp; decision: st
     why: "The contract says what a binding of a roll is",
   },
   {
+    operations: /^listCampaignCharacters$/,
+    path: /\/(properties|required)\/(broughtBy|offeredTo|portraitFileId)$/,
+    decision: "W49",
+    why: "The characters of a campaign come with who gets them",
+  },
+  {
     operations: /^listCampaignActivity$/,
     path: /\/sourceRollId\//,
     decision: "W26",
@@ -99,6 +105,24 @@ export const INTENDED: readonly { operations: RegExp; path: RegExp; decision: st
     path: /^\/response\/(properties|required)\/fog$/,
     decision: "W33",
     why: "A command on a scene answers without the fog",
+  },
+  {
+    operations: /^listCampaigns$/,
+    path: /\/(properties|required)\/(role|ownerName|systemName|characters)$/,
+    decision: "W49",
+    why: "The list of campaigns says what the reader is in each",
+  },
+  {
+    operations: /^listCampaignActivity$/,
+    path: /\/(properties|required)\/(actorName|noteTitle|roll|character|action)$/,
+    decision: "W49",
+    why: "The activity of a campaign names what it is about",
+  },
+  {
+    operations: /^reviewInvitation$/,
+    path: /^\/response\/(properties|required)\/systemName$/,
+    decision: "W49",
+    why: "An invitation names the system",
   },
 ];
 

@@ -3,7 +3,7 @@ import { useRef } from "react";
 import type { CallInput, CallOutput, RouteKey } from "./call.ts";
 import { useCall } from "./client.ts";
 
-type Keyed<Key extends RouteKey> =
+export type Keyed<Key extends RouteKey> =
   CallInput<Key> extends { readonly body: { idempotencyKey: string } } ? Key : never;
 /** Of each of several bodies on its own. */
 type Unkeyed<Body> = Body extends unknown ? Omit<Body, "idempotencyKey"> : never;
@@ -41,6 +41,23 @@ export function useUpdate<Key extends RouteKey>(
   });
 }
 
+/** Asks for a change with a key of its own. The same change once more has the same key, until it was answered. */
+export function useKeyed(route: RouteKey, timeoutMs?: number) {
+  const call = useCall();
+  const asked = useRef<{ text: string; key: string }>(undefined);
+  return async (change: {
+    readonly params?: object;
+    readonly body?: object | undefined;
+  }): Promise<unknown> => {
+    const text = JSON.stringify(change);
+    if (asked.current?.text !== text) asked.current = { text, key: crypto.randomUUID() };
+    const input = { ...change, body: { ...change.body, idempotencyKey: asked.current.key } };
+    const answer = await call(route, input as never, { ...(timeoutMs && { timeoutMs }) });
+    asked.current = undefined;
+    return answer;
+  };
+}
+
 /**
  * A change that is made with a connection, and not kept for later. When an
  * answer is lost, asking for the same once more does it once: the server knows
@@ -62,20 +79,11 @@ export function useChange<Key extends RouteKey>(
     timeoutMs?: number | undefined;
   } = {},
 ) {
-  const call = useCall();
   const client = useQueryClient();
-  const asked = useRef<{ text: string; key: string }>(undefined);
+  const ask = useKeyed(route, timeoutMs);
   return useMutation({
-    mutationFn: async (change: Change<Key>): Promise<CallOutput<Key>> => {
-      const text = JSON.stringify(change);
-      if (asked.current?.text !== text) asked.current = { text, key: crypto.randomUUID() };
-      // The types hold for whoever calls this; inside, the route is not known.
-      const given = change as { readonly body?: object };
-      const input = { ...given, body: { ...given.body, idempotencyKey: asked.current.key } };
-      const answer = await call(route as RouteKey, input as never, { ...(timeoutMs && { timeoutMs }) });
-      asked.current = undefined;
-      return answer as CallOutput<Key>;
-    },
+    // The types hold for whoever calls this; inside, the route is not known.
+    mutationFn: (change: Change<Key>) => ask(change as object) as Promise<CallOutput<Key>>,
     onSuccess: (answer, change) => onDone?.(answer, change),
     onSettled: () =>
       Promise.all([after?.(), ...touches.map((queryKey) => client.invalidateQueries({ queryKey }))]),

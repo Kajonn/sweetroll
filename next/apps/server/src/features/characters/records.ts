@@ -3,6 +3,7 @@ import type { CharacterStateV1 } from "@sweetroll/rules/documents";
 import { type AssetHolder, replaceHolderRefs } from "../../kernel/assets.ts";
 import type { Queryable } from "../../platform/database.ts";
 import { type After, pageOf } from "../../platform/pages.ts";
+import { isGm } from "../../policy/campaigns.ts";
 import type { CharacterSeat } from "../../policy/characters.ts";
 import { writeVersionUses } from "../systems/version-uses.ts";
 
@@ -156,6 +157,44 @@ export async function campaignCharacters(
     [campaignId, broughtBy ?? null],
   );
   return rows.map(toCharacter);
+}
+
+/**
+ * The characters of a campaign that are not archived, the oldest first, as
+ * one member finds them: every one for a GM, for a player those they control.
+ */
+export async function seatedCharacters(
+  tx: Queryable,
+  {
+    campaignId,
+    campaign,
+    role,
+    userId,
+  }: Pick<CharacterSeat, "campaign"> & {
+    readonly campaignId: string;
+    readonly role: MemberRole;
+    readonly userId: string;
+  },
+  { limit, after }: After,
+) {
+  const { rows } = await tx.query<CharacterRow & { controllers: string[] }>(
+    `SELECT * FROM (
+       SELECT ch.*, ${CONTROLLERS} AS controllers FROM characters ch
+       WHERE ch.campaign_id = $1 AND ch.lifecycle = 'active') AS seated
+     WHERE ($2 OR $3::uuid = ANY(controllers))
+       AND ($4::timestamptz IS NULL OR (created_at, id) > ($4, $5::uuid))
+     ORDER BY created_at, id LIMIT $6`,
+    [campaignId, isGm(role), userId, after?.[0] ?? null, after?.[1] ?? null, limit + 1],
+  );
+  return pageOf(
+    rows,
+    limit,
+    (row): FoundCharacter => ({
+      ...toCharacter(row),
+      seat: { campaign, role, controls: row.controllers.includes(userId) },
+    }),
+    (row) => [row.created_at.toISOString(), row.id],
+  );
 }
 
 /** One character by its ID alone, held until the transaction ends. Its campaign is not. */

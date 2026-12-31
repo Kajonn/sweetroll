@@ -2,11 +2,11 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "wouter";
 import { Empty, Portrait } from "../design/Surface.tsx";
 import { SyncStatus } from "../design/SyncStatus.tsx";
+import { SystemLook } from "../design/SystemLook.tsx";
 import { Unseen } from "../design/Unseen.tsx";
 import { Views } from "../design/Views.tsx";
-import { formatNumber, texts } from "../i18n/texts.ts";
+import { texts } from "../i18n/texts.ts";
 import { useThumbnail } from "../pictures/pictures.ts";
-import { outcomeText } from "../rolls/describe.ts";
 import { DebugOnly } from "../session/debug.tsx";
 import { linkTo } from "../shell/links.tsx";
 import { Part, page, Show } from "../shell/pages.ts";
@@ -16,10 +16,10 @@ import type { CharacterState, CharacterSync } from "../sync/character-sync.ts";
 import { useOnline } from "../sync/online.ts";
 import { useCharacter } from "../sync/SyncContext.ts";
 import styles from "./Character.module.css";
-import { actionTitle } from "./names.ts";
 import { SheetNotices } from "./SheetNotices.tsx";
-import { LatestResult, type Result } from "./sheet/LatestResult.tsx";
+import { LastResult } from "./sheet/LastResult.tsx";
 import { Play } from "./sheet/Play.tsx";
+import { type Result, resultOf, spoken } from "./sheet/result.ts";
 import { type Sheet, SheetProvider } from "./sheet/SheetContext.ts";
 
 const t = texts("character", {
@@ -30,7 +30,6 @@ const t = texts("character", {
   views: "Views",
   play: "Play",
   manage: "Manage",
-  result: "{title}: {total}",
   debug: "Character {id}, revision {revision}, rules {rules}",
 });
 
@@ -87,7 +86,6 @@ function Shown({
   const [result, setResult] = useResult(sync);
   const [asked, setAsked] = useReview(state);
   const { character, view, portrait, campaignName, rules } = play;
-  const { colorPreset, componentStyle } = view.presentation ?? { colorPreset: "default" };
   const src = useThumbnail(characterId, { fileId: portrait.portrait?.fileId });
   const connected = online && state.problem?.code !== "unreachable" && state.sync !== "signIn";
   const sheet: Sheet = {
@@ -106,7 +104,7 @@ function Shown({
   const at = sheets.find(({ id }) => id === search.get("sheet"))?.id ?? sheets[0]?.id;
   return (
     <SheetProvider value={sheet}>
-      <div className={styles.character} data-color={colorPreset} data-look={componentStyle}>
+      <SystemLook of={view.presentation}>
         <Screen
           title={character.name}
           before={<Portrait name={character.name} src={src} description={portrait.portrait?.description} />}
@@ -134,10 +132,7 @@ function Shown({
               <Show page={MANAGING} />
             </Suspense>
           ) : (
-            <Play
-              sheetId={at}
-              result={result && <LatestResult result={result} onClose={() => setResult(undefined)} />}
-            />
+            <Play sheetId={at} result={<LastResult result={result} onClose={() => setResult(undefined)} />} />
           )}
           <DebugOnly>
             <p className={styles.debug}>
@@ -163,7 +158,7 @@ function Shown({
             onClose={() => setAsked(false)}
           />
         )}
-      </div>
+      </SystemLook>
     </SheetProvider>
   );
 }
@@ -173,27 +168,14 @@ function useResult(sync: CharacterSync) {
   const [result, setResult] = useState<Result>();
   useEffect(
     () =>
-      sync.onAnswer((command, { roll, nominal }) => {
-        if (command.kind !== "act" && command.kind !== "push") return;
-        const { actionId, entryId } = command;
-        const view = sync.get().play?.view;
-        const title = (view && actionTitle(view, actionId, entryId)) ?? roll?.output ?? "";
-        if (roll) setResult({ title, actionId, entryId, roll });
-        else if (nominal) setResult({ title, actionId, entryId, said: nominal.output });
+      sync.onAnswer((command, answer) => {
+        const result = resultOf(sync.get().play?.view, command, answer);
+        if (result) setResult(result);
       }),
     [sync],
   );
   return [result, setResult] as const;
 }
-
-const spoken = ({ title, roll, said }: Result): string => {
-  if (roll === undefined) return t("result", { title, total: said });
-  const { cards } = roll.breakdown;
-  const total = cards
-    ? cards.drawn.map(({ label }) => label).join(", ")
-    : [formatNumber(roll.total), outcomeText(roll)].filter(Boolean).join(", ");
-  return t("result", { title, total });
-};
 
 /** A refused change asks by itself, once. */
 function useReview({ review }: CharacterState) {

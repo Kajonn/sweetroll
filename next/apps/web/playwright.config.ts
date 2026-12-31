@@ -1,8 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 // Next to a server that someone has running already.
-const STORIES_PORT = 4840;
-const APP_PORT = 4850;
+const STORIES_PORT = Number(process.env.SWEETROLL_TEST_PORT ?? 4840);
+const APP_PORT = STORIES_PORT + 10;
 // Another build of Chromium than the one that Playwright downloads.
 const executablePath = process.env.SWEETROLL_CHROMIUM;
 

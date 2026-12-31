@@ -15,7 +15,8 @@ const t = texts("sheetResource", {
   add: "Add the roll",
 });
 
-export function ResourceBlock({ resource }: { resource: ResourceElement }) {
+/** `dense` is for a list of characters, where several stand side by side. */
+export function ResourceBlock({ resource, dense = false }: { resource: ResourceElement; dense?: boolean }) {
   const { editable, run, waiting, delayed } = useSheet();
   const { resourceId, label, value, min, step, computedMaximum, validations } = resource;
   const estimated =
@@ -23,6 +24,7 @@ export function ResourceBlock({ resource }: { resource: ResourceElement }) {
   return (
     <div>
       <Resource
+        dense={dense}
         name={label}
         current={value.current}
         min={min}

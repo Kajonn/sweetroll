@@ -2,6 +2,7 @@ export * from "./campaign-characters.ts";
 export * from "./campaign-content.ts";
 export * from "./campaign-images.ts";
 export * from "./campaign-records.ts";
+export * from "./campaign-screens.ts";
 export * from "./campaign-templates.ts";
 export * from "./campaigns.ts";
 export * from "./character-edits.ts";

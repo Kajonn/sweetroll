@@ -33,6 +33,13 @@ export const CampaignCharacterPage = object({
       lifecycle: Lifecycle,
       placementGeneration: Type.Integer({ minimum: 0 }),
       controllers: Type.Array(Uuid),
+      broughtBy: Type.Union([Uuid, Type.Null()], {
+        description: "Who brought it in, keeps control of it and gets it back when they leave.",
+      }),
+      offeredTo: Type.Array(Uuid, {
+        description: "Members to whom it is offered and who have not taken it over. For GMs; else empty.",
+      }),
+      portraitFileId: Type.Union([Uuid, Type.Null()], { description: "The picture; null when it has none." }),
       updatedAt: DateTime,
     }),
   ),

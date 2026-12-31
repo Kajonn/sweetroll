@@ -8,6 +8,7 @@ import { RollCard } from "../../rolls/RollCard.tsx";
 import { findAction } from "../../sync/subject.ts";
 import { namesOf } from "../names.ts";
 import { useTemplates } from "../templates.ts";
+import type { Result } from "./result.ts";
 import { useSheet } from "./SheetContext.ts";
 import styles from "./sheet.module.css";
 
@@ -24,18 +25,7 @@ const t = texts("push", {
   invalid_snapshot: "This roll cannot be pushed.",
 });
 
-/** What an action of this character led to. */
-export type Result = {
-  readonly title: string;
-  readonly actionId: string;
-  readonly entryId?: string | undefined;
-} & (
-  | { readonly roll: Roll; readonly said?: undefined }
-  /** What an action says that rolls nothing. */
-  | { readonly said: string; readonly roll?: undefined }
-);
-
-export function LatestResult({ result, onClose }: { result: Result; onClose: () => void }) {
+export default function LatestResult({ result, onClose }: { result: Result; onClose: () => void }) {
   const { title, roll, said, actionId, entryId } = result;
   const { play } = useSheet();
   const action = findAction(play.view, actionId, entryId);

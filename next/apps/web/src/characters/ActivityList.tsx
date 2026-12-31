@@ -5,7 +5,7 @@ import { List, Row } from "../design/List.tsx";
 import { texts } from "../i18n/texts.ts";
 import type { ActivityEvent } from "./activity.ts";
 import { sentence } from "./activity-words.ts";
-import type { View } from "./names.ts";
+import type { View } from "./titles.ts";
 
 const t = texts("activityList", { earlier: "Show earlier" });
 

@@ -76,6 +76,9 @@ const ACCESS: Record<string, readonly [answers: string, body: (asked: Asked) => 
   updateCampaign: ["++3344", (asked) => ({ title: "Reed Keep", ...onCampaign(asked) })],
   archiveCampaign: ["++3344", onCampaign],
   recoverCampaign: ["++3344", onCampaign],
+  readCampaignOverview: ["++++44", nothing],
+  readCampaignSession: ["++++44", nothing],
+  readCampaignCreationOptions: ["++++44", nothing],
   listCampaignMembers: ["++++44", nothing],
   changeMemberRole: ["+33344", (asked) => ({ role: "co_gm", ...onCampaign(asked) })],
   // It is the other player that the path names, who may leave.

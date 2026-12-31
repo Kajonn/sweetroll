@@ -128,6 +128,21 @@ export async function listTemplates(
   return pageOf(rows, limit, toTemplate, (row) => [row.id]);
 }
 
+/** How many templates that are not archived show to the person. */
+export async function countShownTemplates(
+  tx: Queryable,
+  campaignId: string,
+  { reach, userId }: Reader,
+): Promise<number> {
+  const seen = templatesSeen(reach, userId, 2);
+  const { rows } = await tx.query<{ count: number }>(
+    `SELECT count(*)::integer AS count FROM campaign_templates t
+     WHERE t.campaign_id = $1 AND t.status = 'active' AND ${seen.sql}`,
+    [campaignId, ...seen.params],
+  );
+  return rows[0]?.count ?? 0;
+}
+
 /** Every template of a campaign, held until the transaction ends when `lock` is set. */
 export async function allTemplates(
   tx: Queryable,

@@ -3,7 +3,8 @@ import { CircleCheck, TriangleAlert } from "lucide-react";
 import { Notice } from "../../design/Surface.tsx";
 import { texts } from "../../i18n/texts.ts";
 import { findEntry } from "../../sync/subject.ts";
-import { namesOf, type View } from "../names.ts";
+import { namesOf } from "../names.ts";
+import type { View } from "../titles.ts";
 import styles from "./manage.module.css";
 import { readable } from "./readable.ts";
 

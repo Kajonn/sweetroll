@@ -5,6 +5,7 @@ import { campaignContentRoutes } from "./campaign-content.ts";
 import { campaignProposalRoutes, campaignTemplateRoutes } from "./campaign-templates.ts";
 import { campaignImageRoutes } from "./campaign-images.ts";
 import { campaignCompositionRoutes, campaignRecordRoutes } from "./campaign-records.ts";
+import { campaignScreenRoutes } from "./campaign-screens.ts";
 import { campaignRoutes } from "./campaigns.ts";
 import { characterEditRoutes } from "./character-edits.ts";
 import { characterImageRoutes } from "./character-images.ts";
@@ -47,6 +48,7 @@ const groups = [
   characterImageRoutes,
   characterCompositionRoutes,
   campaignRoutes,
+  campaignScreenRoutes,
   campaignCharacterRoutes,
   campaignContentRoutes,
   campaignTemplateRoutes,

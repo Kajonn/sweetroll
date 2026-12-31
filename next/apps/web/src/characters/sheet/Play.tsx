@@ -6,16 +6,19 @@ import { Notice, Section } from "../../design/Surface.tsx";
 import { useWide } from "../../design/use-wide.ts";
 import { isEmpty } from "../../fields/values.ts";
 import { texts } from "../../i18n/texts.ts";
+import { Part, page } from "../../shell/pages.ts";
 import { elementsOf } from "../../sync/subject.ts";
 import { FieldBlock, Tiles } from "./Fields.tsx";
-import { LatestRolls } from "./LatestRolls.tsx";
 import { blocksOf } from "./layout.ts";
 import { SheetSection } from "./SheetSection.tsx";
 import { useSheet } from "./SheetContext.ts";
-import styles from "./sheet.module.css";
+import { Beside, Tray } from "./Tray.tsx";
 import { Validations } from "./Validations.tsx";
 
 const t = texts("play", { complete: "To complete", rules: "The rules say" });
+
+/** Only for wide screens. A phone has them behind the activity. */
+const ROLLS = page(() => import("./LatestRolls.tsx"));
 
 /** What someone needs while they play: the sheet, and the last result where it is always in sight. */
 export function Play({ sheetId, result }: { sheetId: string | undefined; result: ReactNode }) {
@@ -35,9 +38,7 @@ export function Play({ sheetId, result }: { sheetId: string | undefined; result:
     return (
       <>
         <Stack>{main}</Stack>
-        <div ref={covers} className={styles.tray}>
-          {result}
-        </div>
+        <Tray>{result}</Tray>
       </>
     );
   return (
@@ -45,24 +46,12 @@ export function Play({ sheetId, result }: { sheetId: string | undefined; result:
       main={main}
       side={
         <>
-          <div className={styles.beside}>{result}</div>
-          <LatestRolls />
+          <Beside>{result}</Beside>
+          <Part page={ROLLS} />
         </>
       }
     />
   );
-}
-
-/** Says how much of the screen it lies over, so that nothing gets the focus behind it. */
-function covers(tray: HTMLElement | null) {
-  if (tray === null) return;
-  const { style } = document.documentElement;
-  const sizes = new ResizeObserver(() => style.setProperty("--covered", `${tray.offsetHeight}px`));
-  sizes.observe(tray);
-  return () => {
-    sizes.disconnect();
-    style.removeProperty("--covered");
-  };
 }
 
 /** What the rules say about values that this screen does not show. */

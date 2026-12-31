@@ -49,6 +49,9 @@ type ListedRow = {
   lifecycle: CharacterRecord["lifecycle"];
   placement_generation: number;
   controllers: string[];
+  offered_to: string[];
+  return_owner_id: string | null;
+  portrait_file_id: string | null;
   created_at: Date;
   updated_at: Date;
 };
@@ -64,7 +67,13 @@ export async function listCampaignCharacters(
   const { rows } = await tx.query<ListedRow>(
     `SELECT * FROM (
        SELECT ch.id, ch.name, ch.entity_id, ch.system_version_id, ch.revision, ch.lifecycle,
-              ch.placement_generation, ch.created_at, ch.updated_at,
+              ch.placement_generation, ch.created_at, ch.updated_at, ch.return_owner_id,
+              ch.art->'portrait'->'image'->>'fileId' AS portrait_file_id,
+              ARRAY(SELECT d.user_id FROM character_designations d
+                    WHERE $2 AND d.character_id = ch.id AND NOT EXISTS
+                      (SELECT 1 FROM character_controllers k
+                       WHERE k.character_id = ch.id AND k.user_id = d.user_id)
+                    ORDER BY d.user_id) AS offered_to,
               ARRAY(SELECT k.user_id FROM character_controllers k
                     WHERE k.character_id = ch.id ORDER BY k.user_id) AS controllers
        FROM characters ch WHERE ch.campaign_id = $1) AS listed
@@ -86,6 +95,9 @@ export async function listCampaignCharacters(
       lifecycle: row.lifecycle,
       placementGeneration: row.placement_generation,
       controllers: row.controllers,
+      broughtBy: row.return_owner_id,
+      offeredTo: row.offered_to,
+      portraitFileId: row.portrait_file_id,
       updatedAt: row.updated_at.toISOString(),
     }),
     (row) => [row.created_at.toISOString(), row.id],

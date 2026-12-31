@@ -4,7 +4,8 @@ import { RollResult, type ShownCard } from "../design/Roll.tsx";
 import { valueText } from "../fields/values.ts";
 import { texts } from "../i18n/texts.ts";
 import { audienceName } from "./audience.ts";
-import { groupWords, type Names, outcomeText, shownDice, usedValues } from "./describe.ts";
+import { groupWords, type Names, shownDice, usedValues } from "./describe.ts";
+import { outcomeText } from "./outcome.ts";
 import styles from "./RollCard.module.css";
 
 const t = texts("rollCard", {

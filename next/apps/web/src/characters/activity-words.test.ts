@@ -48,7 +48,11 @@ describe("the history in words", () => {
       "Test Might: 7 · Success",
     );
     expect(say("character_roll_pushed", {}, more)).toBe("Test Might, pushed: 7 · Success");
-    // In the list of all characters there is no sheet, so the roll's own words stand.
+    // In the list of all characters there is no sheet, so the names of then stand.
+    const named = { action: "Strike", item: "Ash spear" };
+    expect(sentence(event("character_action_executed", named, more))).toBe("Ash spear: Strike: 7 · Success");
+    expect(sentence(event("character_action_executed", { action: "Make camp" }))).toBe("Used Make camp");
+    // An event from before actions had names in it.
     expect(sentence(event("character_action_executed", {}, more))).toBe("Might: 7");
   });
 });

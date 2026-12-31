@@ -1,8 +1,6 @@
 import { type Page, page } from "./pages.ts";
 import { lastPath, startPath } from "./places.ts";
 
-const Later = page(() => import("./Later.tsx"));
-
 /** The screens by their address. Each loads when it is first opened. */
 export const SCREENS: readonly { path: string; page: Page }[] = [
   { path: "/account", page: page(() => import("../account/Account.tsx")) },
@@ -10,8 +8,10 @@ export const SCREENS: readonly { path: string; page: Page }[] = [
   { path: "/characters/new", page: page(() => import("../characters/Create.tsx")) },
   { path: "/characters/activity", page: page(() => import("../characters/Activity.tsx")) },
   { path: "/characters/:characterId/:view?", page: page(() => import("../characters/Character.tsx")) },
-  { path: "/campaigns", page: Later },
-  { path: "/campaigns/:campaignId", page: Later },
+  { path: "/campaigns", page: page(() => import("../campaigns/Library.tsx")) },
+  { path: "/campaigns/new", page: page(() => import("../campaigns/New.tsx")) },
+  { path: "/campaigns/join", page: page(() => import("../campaigns/Join.tsx")) },
+  { path: "/campaigns/:campaignId/:view?/:item?", page: page(() => import("../campaigns/Campaign.tsx")) },
   { path: "/systems", page: page(() => import("../systems/Library.tsx")) },
   { path: "/systems/new", page: page(() => import("../systems/New.tsx")) },
   { path: "/systems/:systemId/versions", page: page(() => import("../systems/Versions.tsx")) },

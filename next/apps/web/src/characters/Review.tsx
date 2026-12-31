@@ -35,6 +35,7 @@ const t = texts("review", {
   act: "You chose “{name}”. Nothing was rolled yet.",
   actAnyway: "Do it now",
   something: "something",
+  ofCharacter: "{character}: {title}",
 });
 
 type Words = {
@@ -86,6 +87,7 @@ export default function Review({
   queued,
   play,
   open,
+  amongOthers = false,
   onRetry,
   onDiscard,
   onClose,
@@ -93,6 +95,8 @@ export default function Review({
   queued: Queued | undefined;
   play: CharacterPlay;
   open: boolean;
+  /** The screen shows several characters, so it says which one this is about. */
+  amongOthers?: boolean;
   onRetry: (id: string) => void;
   onDiscard: (id: string) => void;
   onClose: () => void;
@@ -105,13 +109,13 @@ export default function Review({
   const now = subject?.value === undefined ? undefined : shown(subject.value);
   const changed = refused.reason === "changed";
   const name = subject?.label;
+  const title =
+    name === undefined
+      ? t(changed ? "elsewhereCharacter" : "refusedCharacter")
+      : t(changed ? "elsewhere" : acted ? "refusedAct" : "refused", { name });
   return (
     <Dialog
-      title={
-        name === undefined
-          ? t(changed ? "elsewhereCharacter" : "refusedCharacter")
-          : t(changed ? "elsewhere" : acted ? "refusedAct" : "refused", { name })
-      }
+      title={amongOthers ? t("ofCharacter", { character: play.character.name, title }) : title}
       open={open}
       onClose={onClose}
       actions={

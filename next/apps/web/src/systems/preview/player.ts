@@ -1,7 +1,7 @@
 import type { PlayedSample, SampleChange } from "@sweetroll/contracts";
 import { ApiError } from "../../api/call.ts";
-import { actionTitle } from "../../characters/names.ts";
-import type { Result } from "../../characters/sheet/LatestResult.tsx";
+import { actionTitle } from "../../characters/titles.ts";
+import type { Result } from "../../characters/sheet/result.ts";
 import type { SheetCommand } from "../../sync/commands.ts";
 
 // A character on the draft that nobody else sees. The server works out its

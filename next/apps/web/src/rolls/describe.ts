@@ -22,7 +22,6 @@ const t = texts("rollWords", {
   group: "{count}d{sides}",
   special: "{count} × {label}",
   used: "{label} {value}",
-  detail: "{label} {value}",
 });
 
 type Die = Roll["dice"][number];
@@ -39,12 +38,6 @@ export function faceOf({ value, faceLabel, symbols = {} }: Die): string {
 
 export const shownDice = ({ dice }: Pick<Roll, "dice">): ShownDie[] =>
   dice.map((die) => (die.kept ? { face: faceOf(die) } : { face: faceOf(die), dropped: true }));
-
-/** The named result with the numbers the system shows next to it. */
-export function outcomeText({ outcome, details = [] }: Pick<Roll, "outcome" | "details">): string {
-  const numbers = details.map(({ label, value }) => t("detail", { label, value }));
-  return [outcome?.label, ...numbers].filter(Boolean).join(" · ");
-}
 
 const KEY: Readonly<Record<Binding["scope"], string>> = {
   fields: "",

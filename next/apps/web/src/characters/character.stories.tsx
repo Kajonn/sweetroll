@@ -10,7 +10,7 @@ import { SheetNotices } from "./SheetNotices.tsx";
 import { ActionOptions } from "./sheet/ActionOptions.tsx";
 import { Picker } from "./sheet/Picker.tsx";
 import { EntryDialog } from "./sheet/EntryDialog.tsx";
-import { LatestResult } from "./sheet/LatestResult.tsx";
+import LatestResult from "./sheet/LatestResult.tsx";
 import { Play } from "./sheet/Play.tsx";
 
 const nothing = () => {};

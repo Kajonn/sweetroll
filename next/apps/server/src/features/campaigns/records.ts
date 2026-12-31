@@ -1,4 +1,11 @@
-import type { Campaign, Composition, Lifecycle, Member, MemberRole } from "@sweetroll/contracts";
+import type {
+  Campaign,
+  CampaignPage,
+  Composition,
+  Lifecycle,
+  Member,
+  MemberRole,
+} from "@sweetroll/contracts";
 import type { Principal } from "../../kernel/principal.ts";
 import type { Queryable } from "../../platform/database.ts";
 import { type After, pageOf } from "../../platform/pages.ts";
@@ -163,10 +170,17 @@ export async function listCampaigns(tx: Queryable, userId: string, { limit, afte
   type Row = Pick<
     CampaignRow,
     "id" | "title" | "status" | "revision" | "access_revision" | "created_at" | "updated_at"
-  >;
+  > & { role: MemberRole; owner_name: string | null; system_name: string; characters: string[] };
   const { rows } = await tx.query<Row>(
-    `SELECT c.id, c.title, c.status, c.revision, c.access_revision, c.created_at, c.updated_at
+    `SELECT c.id, c.title, c.status, c.revision, c.access_revision, c.created_at, c.updated_at, m.role,
+            s.name AS system_name,
+            (SELECT u.display_name FROM campaign_members o JOIN users u ON u.id = o.user_id
+             WHERE o.campaign_id = c.id AND o.role = 'owner') AS owner_name,
+            ARRAY(SELECT ch.name FROM character_controllers k JOIN characters ch ON ch.id = k.character_id
+                  WHERE k.user_id = $1 AND ch.campaign_id = c.id AND ch.lifecycle = 'active'
+                  ORDER BY ch.created_at, ch.id) AS characters
      FROM campaign_members m JOIN campaigns c ON c.id = m.campaign_id
+       JOIN system_versions v ON v.id = c.system_version_id JOIN systems s ON s.id = v.system_id
      WHERE m.user_id = $1 AND m.status = 'active'
        AND ($2::timestamptz IS NULL OR (c.created_at, c.id) < ($2, $3::uuid))
      ORDER BY c.created_at DESC, c.id DESC LIMIT $4`,
@@ -175,13 +189,17 @@ export async function listCampaigns(tx: Queryable, userId: string, { limit, afte
   return pageOf(
     rows,
     limit,
-    (row) => ({
+    (row): CampaignPage["campaigns"][number] => ({
       campaignId: row.id,
       title: row.title,
       status: row.status,
       revision: row.revision,
       accessRevision: row.access_revision,
       updatedAt: row.updated_at.toISOString(),
+      role: row.role,
+      ownerName: row.owner_name,
+      systemName: row.system_name,
+      characters: row.characters,
     }),
     (row) => [row.created_at.toISOString(), row.id],
   );

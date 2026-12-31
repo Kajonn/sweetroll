@@ -147,6 +147,20 @@ export async function listProposals(
   return pageOf(rows, limit, toProposal, (row) => [row.created_at.toISOString(), row.id]);
 }
 
+/** How many suggestions that a person sees wait for a decision. */
+export async function countWaitingProposals(
+  tx: Queryable,
+  open: OpenCampaign,
+  userId: string,
+): Promise<number> {
+  const { rows } = await tx.query<{ count: number }>(
+    `SELECT count(*)::integer AS count FROM campaign_proposals p
+     WHERE ${SEEN} AND p.campaign_id = $3 AND p.status = 'pending'`,
+    [...seenBy(open, userId), open.campaign.campaignId],
+  );
+  return rows[0]?.count ?? 0;
+}
+
 export async function allProposals(tx: Queryable, campaignId: string): Promise<ProposalRecord[]> {
   const { rows } = await tx.query<ProposalRow>(
     `SELECT ${COLUMNS} FROM campaign_proposals p WHERE p.campaign_id = $1 ORDER BY p.id`,

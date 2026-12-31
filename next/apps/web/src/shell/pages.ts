@@ -57,7 +57,8 @@ export function Part<Props extends object>({
   const online = useOnline();
   const [Loaded, setLoaded] = useState(() => page.loaded());
   useEffect(() => {
-    if (Loaded || !online) return;
+    // Some browsers do not ask again for a file that they failed to get once.
+    if (Loaded || !(online || hasFiles())) return;
     let wanted = true;
     page
       .load()
@@ -70,6 +71,9 @@ export function Part<Props extends object>({
   }, [page, Loaded, online]);
   return Loaded ? createElement(Loaded, props as unknown as Props) : meanwhile;
 }
+
+/** The app was here before, so its files are on this device. */
+const hasFiles = () => Boolean(navigator.serviceWorker?.controller);
 
 /**
  * After a new version was put on the server its files have other names, so a

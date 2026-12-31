@@ -1,4 +1,4 @@
-import { campaignCharacterRoutes, campaignRoutes } from "@sweetroll/contracts";
+import { campaignCharacterRoutes, campaignRoutes, campaignScreenRoutes } from "@sweetroll/contracts";
 import {
   createCampaignCharacter,
   listCampaignCharacters,
@@ -22,6 +22,7 @@ import {
 import { changeRole, removeMember } from "../features/campaigns/members.ts";
 import { adoptCharacter, assignCharacter, claimCharacter } from "../features/campaigns/placement.ts";
 import { listCampaigns, listMembers } from "../features/campaigns/records.ts";
+import { readCreationOptions, readOverview, readSession } from "../features/campaigns/screens.ts";
 import type { CharacterServices } from "../features/characters/services.ts";
 import { type CommandMeta, runCommand } from "../kernel/command.ts";
 import type { Principal } from "../kernel/principal.ts";
@@ -56,6 +57,20 @@ function registerLifecycleRoutes(mount: Mount, services: CharacterServices): voi
   mount(campaignRoutes.readCampaign, async ({ principal, params, reply }) =>
     commandResult(reply, await readCampaign(services, principal, params.campaignId)),
   );
+
+  mount(campaignScreenRoutes.readCampaignOverview, async ({ principal, params, reply }) =>
+    commandResult(reply, await readOverview(services, principal, params.campaignId)),
+  );
+
+  mount(campaignScreenRoutes.readCampaignCreationOptions, async ({ principal, params, reply }) =>
+    commandResult(reply, await readCreationOptions(services, principal, params.campaignId)),
+  );
+
+  mount(campaignScreenRoutes.readCampaignSession, async ({ principal, params, query, reply }) => {
+    const read = await readSession(services, principal, params.campaignId, timePage(query));
+    const { session, last } = commandResult(reply, read);
+    return { ...session, nextCursor: encodeCursor(last) };
+  });
 
   const change = async ({ principal, reply }: Call, command: ChangeCampaign, meta: CommandMeta) =>
     commandResult(reply, await runCommand(kernel, changeCampaign, principal, command, meta));

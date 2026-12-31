@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { roll } from "../testing/sheet.tsx";
-import { groupWords, nameKey, outcomeText, shownDice, usedValues } from "./describe.ts";
+import { groupWords, nameKey, shownDice, usedValues } from "./describe.ts";
+import { outcomeText } from "./outcome.ts";
 
 const die = (id: string, value: number, more: object = {}) => ({
   id,

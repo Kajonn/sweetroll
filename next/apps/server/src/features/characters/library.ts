@@ -22,7 +22,7 @@ export async function characterRules(
 /** What the system, its extensions and the campaign of a character are called. */
 export async function readNames(
   tx: Queryable,
-  { composition, placement }: CharacterRecord,
+  { composition, placement }: Pick<CharacterRecord, "composition" | "placement">,
 ): Promise<{ rules: RulesNames; campaignName: string | null }> {
   const { systemVersionId, extensions } = composition;
   const { rows } = await tx.query<{ id: string; name: string; version: string | null }>(

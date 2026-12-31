@@ -1,7 +1,7 @@
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CallProvider } from "../../api/client.ts";
-import { LatestResult } from "../../characters/sheet/LatestResult.tsx";
+import { LastResult } from "../../characters/sheet/LastResult.tsx";
 import { type Sheet, SheetProvider } from "../../characters/sheet/SheetContext.ts";
 import { SheetSection } from "../../characters/sheet/SheetSection.tsx";
 import { Button } from "../../design/Button.tsx";
@@ -12,7 +12,7 @@ import { texts } from "../../i18n/texts.ts";
 import { IconLink } from "../../shell/links.tsx";
 import { Problem } from "../../shell/Problem.tsx";
 import { Loading, Screen } from "../../shell/Screen.tsx";
-import { StoreProvider } from "../../sync/SyncContext.ts";
+import { keepNothing, StoreProvider } from "../../sync/SyncContext.ts";
 import styles from "../builder/builder.module.css";
 import { characterOf, type Rules, sampleCall } from "./character.ts";
 import type { SamplePlayer } from "./player.ts";
@@ -84,7 +84,7 @@ export function Preview({ player, revision, valid, back, id, document, base }: P
     };
     return (
       <CallProvider value={call}>
-        <StoreProvider value={noStore}>
+        <StoreProvider value={keepNothing}>
           <SheetProvider value={context}>
             {!valid && (
               <Notice tone="warn" title={t("before")}>
@@ -101,7 +101,7 @@ export function Preview({ player, revision, valid, back, id, document, base }: P
                 <SheetSection key={section.id} section={section} />
               ))}
               <div className={styles.result}>
-                {result && <LatestResult result={result} onClose={() => player.closeResult()} />}
+                <LastResult result={result} onClose={() => player.closeResult()} />
               </div>
             </div>
             {document.entities.length > 1 && (
@@ -173,5 +173,3 @@ export function Preview({ player, revision, valid, back, id, document, base }: P
     </section>
   );
 }
-
-const noStore = () => Promise.reject(new Error("The sample character is kept nowhere."));

@@ -24,6 +24,7 @@ import type { Announcement } from "../../kernel/changes.ts";
 import type { Principal } from "../../kernel/principal.ts";
 import type { Queryable } from "../../platform/database.ts";
 import { type After, pageOf } from "../../platform/pages.ts";
+import { readNames } from "../characters/library.ts";
 import type { CharacterServices } from "../characters/services.ts";
 import { campaignChanged, changedForGms } from "./changes.ts";
 import {
@@ -292,15 +293,20 @@ export async function reviewInvitation(
   const offer = await findOffer(pool, token);
   if (offer === undefined) return UNAVAILABLE;
   const { invitation, campaign } = offer;
-  const { rows } = await pool.query<{ display_name: string | null }>(
-    "SELECT display_name FROM users WHERE id = $1 AND status = 'active'",
-    [invitation.issuedBy],
-  );
+  const { composition } = campaign;
+  const [{ rows }, { rules }] = await Promise.all([
+    pool.query<{ display_name: string | null }>(
+      "SELECT display_name FROM users WHERE id = $1 AND status = 'active'",
+      [invitation.issuedBy],
+    ),
+    readNames(pool, { composition, placement: null }),
+  ]);
   const result: InvitationReview = {
     invitationId: invitation.invitationId,
     campaignId: campaign.campaignId,
     campaignTitle: campaign.title,
-    systemVersionId: campaign.composition.systemVersionId,
+    systemVersionId: composition.systemVersionId,
+    systemName: rules.systemName,
     inviterDisplayName: rows[0]?.display_name ?? "Unknown member",
     intendedRole: invitation.intendedRole,
     expiresAt: invitation.expiresAt,

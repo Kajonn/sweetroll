@@ -107,22 +107,16 @@ export function entryImage({ art, state }: CharacterRecord, entryId: string): Im
   return entry && (art.entries[entryId] ?? { revision: 0, image: entry.image ?? null });
 }
 
-/** Everything a client needs to draw the sheet, in one read. */
-export async function readPlay(
+type PlayOfOne = Omit<CharacterPlay, "rules" | "campaignName" | "decks" | "applicableRolls">;
+
+/** What the sheet shows of the character itself. The rest is the same for everyone at its table. */
+export async function playJson(
   services: CharacterServices,
   principal: Principal,
-  characterId: string,
-): Promise<CommandResult<CharacterPlay>> {
-  const character = await openCharacter(services.pool, principal, characterId);
-  if (character === undefined) return notFound;
-  const [observed, rules, rolls, names] = await Promise.all([
-    observe(services, character),
-    characterRules(services, character),
-    applicableRolls(services.pool, character, principal.userId),
-    readNames(services.pool, character),
-  ]);
+  character: FoundCharacter,
+): Promise<CommandResult<PlayOfOne>> {
+  const observed = await observe(services, character);
   if (!observed.ok) return observed;
-  if (!rules.ok) return rules;
   const { portrait } = character.art;
   const { manage, own } = characterRights(principal, character);
   return {
@@ -133,7 +127,6 @@ export async function readPlay(
       view: observed.result.projection,
       playable: playable(character),
       rights: { manage, own },
-      ...names,
       portrait: { revision: portrait.revision, portrait: portrait.image },
       entryImages: Object.keys(character.state.entries).flatMap((entryId) => {
         const shown = entryImage(character, entryId);
@@ -141,8 +134,27 @@ export async function readPlay(
           ? []
           : [{ entryId, ...shown }];
       }),
-      decks: await readDecks(services.pool, rules.result, character),
-      applicableRolls: rolls,
     },
   };
+}
+
+/** Everything a client needs to draw the sheet, in one read. */
+export async function readPlay(
+  services: CharacterServices,
+  principal: Principal,
+  characterId: string,
+): Promise<CommandResult<CharacterPlay>> {
+  const { pool } = services;
+  const character = await openCharacter(pool, principal, characterId);
+  if (character === undefined) return notFound;
+  const [play, rules, rolls, names] = await Promise.all([
+    playJson(services, principal, character),
+    characterRules(services, character),
+    applicableRolls(pool, character, principal.userId),
+    readNames(pool, character),
+  ]);
+  if (!play.ok) return play;
+  if (!rules.ok) return rules;
+  const decks = await readDecks(pool, rules.result, character);
+  return { ...play, result: { ...play.result, ...names, decks, applicableRolls: rolls } };
 }

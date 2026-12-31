@@ -3,6 +3,7 @@ import { DefinitionIdSchema } from "@sweetroll/rules/schema";
 import { type Static, Type } from "@sinclair/typebox";
 
 import { campaignCommand, campaignParams } from "./campaigns.ts";
+import { Roll } from "./character-rolls.ts";
 import {
   ChangeDirection,
   Composition,
@@ -31,8 +32,18 @@ export const CampaignActivity = object({
       eventId: Uuid,
       kind: Text,
       actorId: Uuid,
+      actorName: nullable(Text),
       sourceContentId: nullable(Uuid),
+      noteTitle: nullable(Text),
       sourceRollId: nullable(Uuid),
+      roll: Type.Optional(Roll),
+      character: Type.Union([object({ characterId: Uuid, name: Text }), Type.Null()], {
+        description: "Whose roll it is.",
+      }),
+      action: Type.Union(
+        [object({ name: Text, item: nullable(object({ entryId: Uuid, name: Text })) }), Type.Null()],
+        { description: "What was rolled, by its names on the sheet at that time." },
+      ),
       requestId: Text,
       occurredAt: DateTime,
     }),

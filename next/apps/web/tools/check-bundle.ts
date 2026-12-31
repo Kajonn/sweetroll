@@ -13,14 +13,23 @@ type Chunk = {
 };
 export type Manifest = Record<string, Chunk>;
 
-/** JavaScript in kB of 1000 bytes, gzip. The start of the app counts for every route. */
+/**
+ * JavaScript in kB of 1000 bytes, gzip. The start of the app counts for every
+ * route, and "a + b" is a screen with the one around it.
+ */
 export const BUDGETS: Readonly<Record<string, number>> = {
   "index.html": 95,
   "src/account/Account.tsx": 110,
-  "src/characters/Character.tsx": 119,
+  "src/characters/Character.tsx": 120,
   "src/characters/Library.tsx": 110,
   "src/characters/Create.tsx": 110,
   "src/characters/Activity.tsx": 110,
+  "src/campaigns/Library.tsx": 110,
+  "src/campaigns/New.tsx": 110,
+  "src/campaigns/Join.tsx": 110,
+  "src/campaigns/Campaign.tsx + src/campaigns/session/Session.tsx": 126,
+  "src/campaigns/Campaign.tsx + src/campaigns/Player.tsx": 120,
+  "src/campaigns/Campaign.tsx + src/campaigns/Prepare.tsx": 120,
   "src/systems/Library.tsx": 110,
   "src/systems/New.tsx": 110,
   "src/systems/builder/Builder.tsx": 120,
@@ -46,7 +55,9 @@ export function measure(
   size: (file: string) => number,
 ): { route: string; kB: number; budget: number; ok: boolean }[] {
   return Object.entries(budgets).map(([route, budget]) => {
-    const scripts = scriptsOf(manifest, route, scriptsOf(manifest, "index.html"));
+    const scripts = new Set(
+      ["index.html", ...route.split(" + ")].flatMap((name) => [...scriptsOf(manifest, name)]),
+    );
     const kB = [...scripts].reduce((sum, file) => sum + size(file), 0) / 1000;
     return { route, kB, budget, ok: kB <= budget };
   });

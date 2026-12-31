@@ -1,4 +1,4 @@
-import { CloudOff, Lock } from "lucide-react";
+import { CloudOff, Lock, Mail } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Redirect, Route, Switch, useLocation, useSearch } from "wouter";
 import { Button } from "../design/Button.tsx";
@@ -20,6 +20,8 @@ import { SCREENS } from "./screens.ts";
 const t = texts("shell", {
   brand: "Sweetroll",
   welcome: "Welcome to Sweetroll",
+  invited: "Someone invites you to a campaign",
+  invitedText: "Sign in to see who, and to answer.",
   about: "Character sheets, dice and campaigns for the games you play around a table.",
   ending: "Your data is gone from this device",
   endingText: "The server hears of your sign-out as soon as there is a connection.",
@@ -48,8 +50,12 @@ export function App() {
   );
 }
 
+/** Where the link of an invitation leads. */
+const INVITATION = "/campaigns/join";
+
 function Outside({ state }: { state: Exclude<SessionState, { status: "signed-in" }> }) {
   const session = useSession();
+  const [path] = useLocation();
   if (state.status === "starting") return <Loading />;
   if (state.status === "unreachable")
     return (
@@ -67,6 +73,11 @@ function Outside({ state }: { state: Exclude<SessionState, { status: "signed-in"
   return (
     <Screen title={t("welcome")}>
       <p>{t("about")}</p>
+      {path === INVITATION && (
+        <Notice icon={Mail} title={t("invited")}>
+          {t("invitedText")}
+        </Notice>
+      )}
       {state.ending && (
         <Notice tone="warn" icon={CloudOff} title={t("ending")}>
           {t("endingText")}

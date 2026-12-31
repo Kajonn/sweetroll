@@ -9,6 +9,9 @@ import type { AccountStore } from "./store.ts";
 const StoreContext = createContext<(() => Promise<AccountStore>) | undefined>(undefined);
 export const StoreProvider = StoreContext.Provider;
 
+/** For a part of the app that keeps nothing on this device. */
+export const keepNothing = (): Promise<AccountStore> => Promise.reject(new Error("Nothing is kept here."));
+
 /** What this device keeps for the account that is signed in. */
 export function useStore(): () => Promise<AccountStore> {
   const openStore = useContext(StoreContext);

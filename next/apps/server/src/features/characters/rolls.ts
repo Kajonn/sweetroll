@@ -1,5 +1,10 @@
 import type { CharacterCommandResult, PushOptions } from "@sweetroll/contracts";
-import type { DeckContext, PushContext } from "@sweetroll/rules";
+import {
+  type DeckContext,
+  findProjectedAction,
+  type PreparedResolution,
+  type PushContext,
+} from "@sweetroll/rules";
 import type { RollAudienceV1 } from "@sweetroll/rules/documents";
 import { type CommandResult, reject } from "../../kernel/command.ts";
 import type { Principal } from "../../kernel/principal.ts";
@@ -44,6 +49,23 @@ function refuseAtHome({ audience, targetCharacterId, respondsTo }: CharacterActi
   return undefined;
 }
 
+/** What the activity says of an action, by its names on the sheet as it is now. The audit gets no names. */
+function acted(
+  { actionId, entryId }: Pick<CharacterAction, "actionId" | "entryId">,
+  { after, resolution: { projection, changedDefinitionIds } }: Resolved,
+  rules: PreparedResolution,
+) {
+  const details = { actionId, ...(entryId !== undefined && { entryId }), changedDefinitionIds };
+  const action = findProjectedAction(projection, actionId, entryId)?.label;
+  const entry = entryId === undefined ? undefined : after.state.entries[entryId];
+  const payload = {
+    ...details,
+    ...(action !== undefined && { action }),
+    ...(entry !== undefined && { item: rules.entryName(entry) }),
+  };
+  return { payload, details };
+}
+
 type Ground = AgainstOthers & { readonly atHome: boolean; readonly deck?: DeckContext };
 
 export const runAction = (
@@ -85,13 +107,9 @@ export const runAction = (
       ...(Object.keys(campaignRoll).length > 0 && { campaignRoll }),
       ...(deck && { deck }),
     },
-  activity: (_extra, { resolution: { changedDefinitionIds } }) => ({
+  activity: (_extra, resolved, rules) => ({
     kind: "character_action_executed",
-    payload: {
-      actionId: action.actionId,
-      ...(action.entryId !== undefined && { entryId: action.entryId }),
-      changedDefinitionIds,
-    },
+    ...acted(action, resolved, rules),
   }),
   result: commandResult,
 });
@@ -134,9 +152,9 @@ export const pushRoll = (
           pushReason: "parent_consumed",
         })
       : { kind: "push", parent: parent.result, context: parent.pushContext, executionId },
-  activity: ({ pushContext }) => ({
+  activity: ({ result: { actionId }, pushContext }, resolved, rules) => ({
     kind: "character_roll_pushed",
-    payload: { ...(pushContext?.entry && { entryId: pushContext.entry.entryId }) },
+    ...acted({ actionId, entryId: pushContext.entry?.entryId }, resolved, rules),
   }),
   result: commandResult,
 });

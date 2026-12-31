@@ -1,7 +1,8 @@
-import { outcomeText } from "../rolls/describe.ts";
+import { cameTo } from "../rolls/outcome.ts";
 import { formatNumber, texts } from "../i18n/texts.ts";
 import type { ActivityEvent } from "./activity.ts";
-import { actionTitle, namesOf, rollTitle, type View } from "./names.ts";
+import { namesOf } from "./names.ts";
+import { actionTitle, rollTitle, saidTitle, type View } from "./titles.ts";
 
 // The history of a character in sentences. The events carry IDs and numbers;
 // the names come from the sheet, where it is known.
@@ -83,13 +84,10 @@ export function sentence(event: ActivityEvent, view?: View): string {
   const { kind, roll } = event;
   const payload = event.payload as Payload;
   if (roll !== undefined) {
-    const title = view === undefined ? roll.output : rollTitle(view, event);
-    const { cards } = roll.breakdown;
-    const total = cards
-      ? cards.drawn.map(({ label }) => label).join(", ")
-      : [formatNumber(roll.total), outcomeText(roll)].filter(Boolean).join(" · ");
-    // Without a name of its own a roll says itself what it came to.
-    if (view === undefined && !cards) return title === "" ? total : title;
+    const title = rollTitle(view, event);
+    const total = cameTo(roll).join(roll.breakdown.cards ? ", " : " · ");
+    // The words of the roll itself, for one of an action without a name, end with the total.
+    if (title === undefined) return roll.output === "" || roll.breakdown.cards ? total : roll.output;
     return t(kind === "character_roll_pushed" ? "pushed" : "rolled", { title, total });
   }
   const name = nameOf(payload, view);
@@ -109,7 +107,8 @@ export function sentence(event: ActivityEvent, view?: View): string {
     case "character_roll_applied":
       return t("applied", { name, amount: signed(payload.delta ?? 0) });
     case "character_action_executed": {
-      const title = view && actionTitle(view, payload.actionId ?? "", payload.entryId);
+      const title =
+        (view && actionTitle(view, payload.actionId ?? "", payload.entryId)) ?? saidTitle(event.payload);
       return title === undefined ? t("actedUnknown") : t("acted", { title });
     }
     case "entry_added":

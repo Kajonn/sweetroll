@@ -426,15 +426,18 @@ characters cuts the list, the board says so.
   an optional image and visibility. Coordinates are normalized to the scene.
   Edits are revision-checked commands. There are no grids, movement rules,
   initiative, automatic vision or combat automation.
-- The GM view offers fit, pan and zoom, explicit pan and placement modes, drag
-  or tap to place and move tokens with cancellable local previews, and Reveal
-  and Conceal brushing on the image with bounded local drafts, stroke undo and
-  an explicit commit. Numeric and keyboard controls stay as precise
-  alternatives. A completed drag or a committed brush (at most 512 dabs,
-  enforced by the server) is one command, one transaction and one revision.
-  The GM view uses the command's response and reads again only after a
-  conflict or an uncertain outcome.
+- The GM view offers fit, pan and zoom. Dragging the map pans it; a token is
+  dragged, or tapped and then put where the GM taps, and Escape puts it back. For
+  the fog a GM paints an area on the map, takes strokes back, and then reveals or
+  conceals what is painted; until then nobody else sees any of it. Everything
+  also works with the keyboard alone, in small steps. A completed drag or a
+  painted area (at most 512 dabs, enforced by the server) is one command, one
+  transaction and one revision. The GM view uses the command's response and reads
+  again only after a conflict or an uncertain outcome.
 - Replacing the background resets the fog safely.
+- **On the displays.** A GM chooses the scene that the displays of a campaign
+  show, or none (decision [W50](decisions/W50-the-scene-on-the-displays.md)). A
+  new scene is shown only when a GM says so.
 - **Display.** A GM pairs a tablet or remote screen with a code of eight letters
   and digits that works once, for five minutes; five codes can be open at a time
   (bounds in decision [W38](decisions/W38-bounds-for-displays.md)). The display

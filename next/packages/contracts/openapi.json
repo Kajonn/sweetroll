@@ -17801,6 +17801,8 @@
               "notes",
               "sharedNotes",
               "scenes",
+              "shownSceneId",
+              "latestSceneId",
               "displays",
               "invitations",
               "invitationsUntil"
@@ -17827,6 +17829,30 @@
               "scenes": {
                "minimum": 0,
                "type": "integer"
+              },
+              "shownSceneId": {
+               "anyOf": [
+                {
+                 "format": "uuid",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ],
+               "description": "The scene that the displays show."
+              },
+              "latestSceneId": {
+               "anyOf": [
+                {
+                 "format": "uuid",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ],
+               "description": "The newest scene."
               },
               "displays": {
                "minimum": 0,
@@ -31565,6 +31591,7 @@
             "required": [
              "sceneId",
              "backgroundFileId",
+             "name",
              "revision"
             ],
             "properties": {
@@ -31575,6 +31602,10 @@
              "backgroundFileId": {
               "format": "uuid",
               "type": "string"
+             },
+             "name": {
+              "type": "string",
+              "description": "The name of its picture."
              },
              "revision": {
               "minimum": 1,
@@ -32406,6 +32437,126 @@
     }
    }
   },
+  "/campaigns/{campaignId}/shown-scene": {
+   "put": {
+    "operationId": "showScene",
+    "description": "Choose the scene that the campaign's displays show, or none. For GMs.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "sessionCookie": []
+     }
+    ],
+    "x-required-scopes": [
+     "campaigns:write"
+    ],
+    "parameters": [
+     {
+      "name": "campaignId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "x-max-body-bytes": 131072,
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+         "sceneId",
+         "idempotencyKey"
+        ],
+        "properties": {
+         "sceneId": {
+          "anyOf": [
+           {
+            "format": "uuid",
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "idempotencyKey": {
+          "format": "uuid",
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "type": "object",
+         "required": [
+          "sceneId"
+         ],
+         "properties": {
+          "sceneId": {
+           "anyOf": [
+            {
+             "format": "uuid",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
   "/campaigns/{campaignId}/display-codes": {
    "post": {
     "operationId": "createDisplayCode",
@@ -32775,10 +32926,91 @@
     }
    }
   },
+  "/displays/{displayId}/events": {
+   "get": {
+    "operationId": "streamDisplay",
+    "description": "Get the scene that the campaign shows as players may see it, now and after every change, also when the GM shows another one.",
+    "security": [
+     {
+      "displaySecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "displayId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Server-sent events. x-events has the data of each kind of event.",
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        },
+        "x-events": {
+         "scene": {
+          "$ref": "#/components/schemas/ShownScene"
+         },
+         "nothing": {
+          "additionalProperties": false,
+          "description": "The campaign shows no scene now.",
+          "type": "object",
+          "properties": {}
+         },
+         "revoked": {
+          "additionalProperties": false,
+          "description": "The display may no longer show this. The last event of the stream.",
+          "type": "object",
+          "properties": {}
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/400"
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "413": {
+      "$ref": "#/components/responses/413"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "500": {
+      "$ref": "#/components/responses/500"
+     },
+     "503": {
+      "$ref": "#/components/responses/503"
+     }
+    }
+   }
+  },
   "/displays/{displayId}/scenes/{sceneId}/events": {
    "get": {
     "operationId": "streamShownScene",
-    "description": "Get the scene as players may see it, now and after every change.",
+    "description": "Get one scene of the campaign as players may see it, now and after every change.",
     "security": [
      {
       "displaySecret": []
@@ -32818,7 +33050,7 @@
          },
          "revoked": {
           "additionalProperties": false,
-          "description": "The display may no longer show the scene. The last event of the stream.",
+          "description": "The display may no longer show this. The last event of the stream.",
           "type": "object",
           "properties": {}
          }
@@ -48664,7 +48896,8 @@
      },
      "id": {
       "format": "uuid",
-      "type": "string"
+      "type": "string",
+      "description": "What changed. For the scene that a campaign's displays show, it is the campaign."
      },
      "revision": {
       "description": "null when what changed has no revision, or something that belongs to it changed.",
@@ -48694,6 +48927,7 @@
      "campaignId",
      "revision",
      "backgroundFileId",
+     "name",
      "tokens",
      "fog"
     ],
@@ -48714,6 +48948,10 @@
      "backgroundFileId": {
       "format": "uuid",
       "type": "string"
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of its picture."
      },
      "tokens": {
       "type": "array",
@@ -48829,6 +49067,7 @@
      "campaignId",
      "revision",
      "backgroundFileId",
+     "name",
      "tokens"
     ],
     "properties": {
@@ -48848,6 +49087,10 @@
      "backgroundFileId": {
       "format": "uuid",
       "type": "string"
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of its picture."
      },
      "tokens": {
       "type": "array",

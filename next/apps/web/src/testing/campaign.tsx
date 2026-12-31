@@ -59,6 +59,8 @@ export const OVERVIEW: CampaignOverview = {
     notes: 23,
     sharedNotes: 9,
     scenes: 4,
+    shownSceneId: "mill",
+    latestSceneId: "mill",
     displays: 1,
     invitations: 1,
     invitationsUntil: "2026-06-05T12:00:00.000Z",

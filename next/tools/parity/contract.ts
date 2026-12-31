@@ -77,6 +77,12 @@ export const INTENDED: readonly { operations: RegExp; path: RegExp; decision: st
     why: "The contract has the limits on tags that both apps keep",
   },
   {
+    operations: /Scene/,
+    path: /^\/response\/((properties\/scenes\/items\/)?(properties|required))\/name$/,
+    decision: "W50",
+    why: "A scene has the name of its picture",
+  },
+  {
     operations: /^exportCampaign$/,
     path: /\/bindings\//,
     decision: "W27",

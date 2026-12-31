@@ -143,11 +143,14 @@ Every mutation runs the same steps in one short transaction:
   transaction, carrying internal IDs and revisions only, so a rolled-back write
   sends nothing. Each process holds one dedicated `LISTEN` connection, separate
   from its request pool, and subscribes before loading a stream's first state.
-- **Display stream.** A paired display opens
-  `GET /api/v1/displays/{id}/scenes/{sceneId}/events` with its display secret in
-  the `X-Display-Secret` header and no cookies. Each `scene` event is the whole
-  scene as this display may see it: scene revision, image revision, map URL and
-  the visible tokens that stand in the open. `revoked` ends the stream.
+- **Display stream.** A paired display opens `GET /api/v1/displays/{id}/events`
+  with its display secret in the `X-Display-Secret` header and no cookies. It
+  follows the scene that a GM shows (decision
+  [W50](decisions/W50-the-scene-on-the-displays.md)). Each `scene` event is the
+  whole scene as this display may see it: scene revision, image revision, map URL
+  and the visible tokens that stand in the open. `nothing` says that no scene is
+  shown, and `revoked` ends the stream. With `/scenes/{sceneId}/events` instead it
+  gets one scene of the campaign, whether it is shown or not.
   Heartbeats never query PostgreSQL.
   - What changes while the scene is read is read once afterwards. A slow display
     gets only the latest state, and one that stays behind for 30 seconds is

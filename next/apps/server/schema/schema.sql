@@ -439,6 +439,12 @@ CREATE TABLE scene_fog (
   CHECK (cardinality(xs) > 0 AND cardinality(xs) = cardinality(ys) AND cardinality(xs) = cardinality(rs))
 );
 
+-- The scene that the displays of a campaign show. Without a row they show none.
+CREATE TABLE shown_scenes (
+  campaign_id uuid PRIMARY KEY REFERENCES campaigns(id) ON DELETE CASCADE,
+  scene_id    uuid NOT NULL REFERENCES scenes(id) ON DELETE CASCADE
+);
+
 -- Displays: screens that show the scenes of one campaign as its players may see
 -- them. A code pairs one, once, and is gone then. Codes and secrets are told
 -- once; only their hashes are kept.

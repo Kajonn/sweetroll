@@ -58,6 +58,7 @@ be consulted on such questions; the owner can change it.
 | [W47](W47-every-wrong-formula.md) | A draft shows all its wrong formulas, not only the first | Settled 2026-12-30 |
 | [W48](W48-reading-a-version.md) | A version of one's own system can be read as a document | Settled 2026-12-30 |
 | [W49](W49-reads-for-the-campaign-screens.md) | Overview, session and named activity of a campaign, each in one read | Settled 2026-12-30 |
+| [W50](W50-the-scene-on-the-displays.md) | A campaign has one scene on its displays, and they follow it | Settled 2026-12-31 |
 
 ## Earlier owner decisions
 

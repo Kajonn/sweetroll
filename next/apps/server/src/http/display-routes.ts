@@ -10,11 +10,12 @@ import {
   revokeDisplay,
 } from "../features/displays/pairing.ts";
 import { createPictures, drawMap, drawToken } from "../features/displays/pictures.ts";
-import { type AskedByDisplay, findShown, type Shown } from "../features/displays/shown.ts";
+import { findOnDisplay, findShown, type Shown } from "../features/displays/shown.ts";
 import { readWholeScene } from "../features/scenes/records.ts";
+import { showScene } from "../features/scenes/show.ts";
 import type { AssetStore } from "../kernel/asset-store.ts";
 import type { Kernel } from "../kernel/command.ts";
-import { commandResult } from "./commands.ts";
+import { commandResult, splitCommand } from "./commands.ts";
 import { openDisplayStream } from "./display-stream.ts";
 import { HttpError } from "./errors.ts";
 import { MinuteCounter, overBudget, type RateLimits } from "./rate-limits.ts";
@@ -32,15 +33,15 @@ export type DisplayDependencies = {
   readonly anonymous: MinuteCounter;
 };
 
-type Call = {
-  readonly params: { readonly displayId: string; readonly sceneId: string };
+type Call<Params = { readonly displayId: string; readonly sceneId: string }> = {
+  readonly params: Params;
   readonly request: FastifyRequest;
   readonly reply: FastifyReply;
 };
 
 const notFound = () => new HttpError("not_found", "Not found.");
 
-function askedBy({ params, request }: Call): AskedByDisplay {
+function askedBy<Params>({ params, request }: Call<Params>) {
   const secret = request.headers["x-display-secret"];
   return { ...params, secret: typeof secret === "string" ? secret : undefined };
 }
@@ -52,6 +53,10 @@ export function registerDisplayRoutes(mount: Mount, deps: DisplayDependencies): 
   const wrongCodes = new MinuteCounter(rateLimits.wrongCodesPerMinute);
   const pictures = createPictures();
 
+  mount(displayRoutes.showScene, async ({ principal, params, body, request, reply }) => {
+    const { meta, input } = splitCommand(body, request.id);
+    return commandResult(reply, await showScene(kernel, principal, { ...params, ...input }, meta));
+  });
   mount(displayRoutes.createDisplayCode, async ({ principal, params, request, reply }) =>
     commandResult(reply, await createDisplayCode(kernel, principal, params, { requestId: request.id })),
   );
@@ -69,17 +74,20 @@ export function registerDisplayRoutes(mount: Mount, deps: DisplayDependencies): 
     return commandResult(reply, paired);
   });
 
-  /** What the display may see. Every reason why it may not looks the same to it. */
-  async function enter(call: Call): Promise<Shown> {
-    const shown = await findShown(pool, askedBy(call));
+  /** What was found for the display. Every reason why it may not see it looks the same to it. */
+  function admit<Found extends { displayId: string }>(
+    { request, reply }: Pick<Call, "request" | "reply">,
+    found: Found | undefined,
+  ): Found {
     const now = Date.now();
-    if (shown === undefined) {
-      anonymous.take(call.request.ip, now);
+    if (found === undefined) {
+      anonymous.take(request.ip, now);
       throw notFound();
     }
-    if (!reads.take(shown.displayId, now)) throw overBudget(call.reply, now);
-    return shown;
+    if (!reads.take(found.displayId, now)) throw overBudget(reply, now);
+    return found;
   }
+  const enter = async (call: Call): Promise<Shown> => admit(call, await findShown(pool, askedBy(call)));
 
   /** Whether the display may see the picture is asked again when drawing it took a while. */
   async function picture(
@@ -102,6 +110,16 @@ export function registerDisplayRoutes(mount: Mount, deps: DisplayDependencies): 
     return asset && assets.read(asset, "image");
   }
 
+  mount(displayRoutes.streamDisplay, async (call) => {
+    const find = () => findOnDisplay(pool, askedBy(call));
+    const { displayId, campaignId } = admit(call, await find());
+    return openDisplayStream(
+      deps.streams,
+      { displayId, campaignId },
+      async () => (await find())?.shown,
+      deps.reportError,
+    );
+  });
   mount(displayRoutes.streamShownScene, async (call) =>
     openDisplayStream(
       deps.streams,

@@ -27,11 +27,14 @@ const token = {
   imageFileId: nullable(Uuid),
 };
 
+const name = { ...Text, description: "The name of its picture." };
+
 const scene = {
   sceneId: Uuid,
   campaignId: Uuid,
   revision: Revision,
   backgroundFileId: Uuid,
+  name,
   tokens: Type.Array(
     object({
       tokenId: Uuid,
@@ -51,7 +54,7 @@ export const Scene = object({ ...scene, fog: Type.Array(FogStroke) });
 export type Scene = Static<typeof Scene>;
 
 export const ScenePage = object({
-  scenes: Type.Array(object({ sceneId: Uuid, backgroundFileId: Uuid, revision: Revision })),
+  scenes: Type.Array(object({ sceneId: Uuid, backgroundFileId: Uuid, name, revision: Revision })),
   nextCursor: nullable(Uuid),
 });
 export type ScenePage = Static<typeof ScenePage>;

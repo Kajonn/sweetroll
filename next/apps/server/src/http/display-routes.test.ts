@@ -21,6 +21,7 @@ describe.skipIf(!hasTestDatabase)("displays", () => {
   let assets: TestAssets;
   let base: string;
   let gm: TestClient;
+  let versionId: string;
   let table: TestTable;
   let yard: string;
   let display: TestDisplay;
@@ -84,7 +85,8 @@ describe.skipIf(!hasTestDatabase)("displays", () => {
     ({ app } = await buildTestApi(db.pool, { rateLimits: GENEROUS_LIMITS, assets: assets.store, hub }));
     base = await serve(app);
     gm = await clientFor(app, "gm");
-    table = await openTestTable(gm, (await publishRules(db.pool, gm)).versionId);
+    ({ versionId } = await publishRules(db.pool, gm));
+    table = await openTestTable(gm, versionId);
     yard = (
       await made(
         gm.call<Media>("POST", `${table.path}/images`, {
@@ -132,6 +134,46 @@ describe.skipIf(!hasTestDatabase)("displays", () => {
         .at(-1)
         ?.tokens.map(({ label }) => label),
     ).toEqual(["Silt", "Eel"]);
+  });
+
+  it("follows the campaign from one scene to the next", async () => {
+    const show = (sceneId: string | null) =>
+      gm.call("PUT", `${table.path}/shown-scene`, { sceneId, ...key() });
+    const [first, second] = [await newScene(), await newScene()];
+    await made(show(null));
+    const { headers, displayId } = display;
+    const stream = await watch(`/displays/${displayId}`, headers);
+    /** Every scene with its revision, and where the display went dark. */
+    const said = () =>
+      stream.events.map(({ event, data }) =>
+        event === "scene" ? [(data as ShownScene).sceneId, (data as ShownScene).sceneRevision] : event,
+      );
+    await vi.waitFor(() => expect(said()).toEqual(["nothing"]));
+    await first.draw("conceal");
+    await made(show(first.sceneId));
+    const one = [first.sceneId, first.revision()];
+    await vi.waitFor(() => expect(said()).toEqual(["nothing", one]));
+    // Of another scene it hears nothing until that one is shown.
+    await second.draw("conceal");
+    await made(show(second.sceneId));
+    const two = [second.sceneId, second.revision()];
+    await vi.waitFor(() => expect(said()).toEqual(["nothing", one, two]));
+    await second.draw("reveal");
+    const later = [second.sceneId, second.revision()];
+    await vi.waitFor(() => expect(said()).toEqual(["nothing", one, two, later]));
+    // The same scene as before is told again.
+    await made(show(first.sceneId));
+    await vi.waitFor(() => expect(said().at(-1)).toEqual(one));
+    await made(show(null));
+    await vi.waitFor(() => expect(said().at(-1)).toBe("nothing"));
+
+    const other = await openTestTable(gm, versionId);
+    const elsewhere = { sceneId: first.sceneId, ...key() };
+    expect((await gm.call("PUT", `${other.path}/shown-scene`, elsewhere)).status).toBe(404);
+    const wrong = await fetch(`${base}/displays/${displayId}/events`, {
+      headers: { "x-display-secret": "x".repeat(43) },
+    });
+    expect(wrong.status).toBe(404);
   });
 
   it("ends the stream of a display that is revoked, and of no other", async () => {

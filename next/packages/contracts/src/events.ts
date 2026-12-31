@@ -26,7 +26,10 @@ export type ChangeType = (typeof CHANGE_TYPES)[number];
 
 export const Change = object({
   type: literals(...CHANGE_TYPES),
-  id: Uuid,
+  id: {
+    ...Uuid,
+    description: "What changed. For the scene that a campaign's displays show, it is the campaign.",
+  },
   revision: Type.Union([Revision, Type.Null()], {
     description: "null when what changed has no revision, or something that belongs to it changed.",
   }),

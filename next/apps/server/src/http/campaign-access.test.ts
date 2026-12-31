@@ -155,6 +155,7 @@ const ACCESS: Record<string, readonly [answers: string, body: (asked: Asked) => 
   downloadCampaignImage: ["++3344", nothing],
   downloadCampaignImageThumbnail: ["++3344", nothing],
 
+  showScene: ["++3344", () => ({ sceneId: null })],
   createDisplayCode: ["++3344", nothing],
   listDisplays: ["++3344", nothing],
 

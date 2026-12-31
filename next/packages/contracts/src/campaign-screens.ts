@@ -33,6 +33,8 @@ export const CampaignOverview = object({
         notes: Count,
         sharedNotes: { ...Count, description: "The notes that at least some players read." },
         scenes: Count,
+        shownSceneId: { ...nullable(Uuid), description: "The scene that the displays show." },
+        latestSceneId: { ...nullable(Uuid), description: "The newest scene." },
         displays: Count,
         invitations: { ...Count, description: "The invitations that can still be accepted." },
         invitationsUntil: nullable(DateTime),

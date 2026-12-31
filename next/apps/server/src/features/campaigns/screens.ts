@@ -83,12 +83,16 @@ async function countPrepared(
     notes: number;
     shared_notes: number;
     scenes: number;
+    shown: string | null;
+    latest: string | null;
     displays: number;
     invitations: number;
     until: Date | null;
   }>(
     `SELECT ch.characters, ch.played, n.notes, n.shared_notes, i.invitations, i.until,
        (SELECT count(*)::integer FROM scenes s WHERE s.campaign_id = $1) AS scenes,
+       (SELECT n.scene_id FROM shown_scenes n WHERE n.campaign_id = $1) AS shown,
+       (SELECT s.id FROM scenes s WHERE s.campaign_id = $1 ORDER BY s.created_at DESC, s.id DESC LIMIT 1) AS latest,
        (SELECT count(*)::integer FROM displays d WHERE d.campaign_id = $1 AND d.revoked_at IS NULL) AS displays
      FROM
        (SELECT count(*)::integer AS characters, count(*) FILTER (WHERE EXISTS
@@ -103,8 +107,14 @@ async function countPrepared(
   );
   const [row] = rows;
   if (row === undefined) throw new Error("Counting gives one row.");
-  const { shared_notes: sharedNotes, until, ...counts } = row;
-  return { ...counts, sharedNotes, invitationsUntil: until?.toISOString() ?? null };
+  const { shared_notes: sharedNotes, shown, latest, until, ...counts } = row;
+  return {
+    ...counts,
+    sharedNotes,
+    shownSceneId: shown,
+    latestSceneId: latest,
+    invitationsUntil: until?.toISOString() ?? null,
+  };
 }
 
 /** The characters at the table as their sheets show them: all of them for a GM, for a player those they control. */

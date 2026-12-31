@@ -39,10 +39,14 @@ export const ShownScene = object({
 });
 export type ShownScene = Static<typeof ShownScene>;
 
-/** What a display's stream sends. */
+const revoked = object({}, "The display may no longer show this. The last event of the stream.");
+/** What the stream of one scene sends to a display. */
+export const shownSceneEvents = { scene: ShownScene, revoked } as const;
+/** What the stream of a display sends, whichever scene the campaign shows. */
 export const displayEvents = {
   scene: ShownScene,
-  revoked: object({}, "The display may no longer show the scene. The last event of the stream."),
+  nothing: object({}, "The campaign shows no scene now."),
+  revoked,
 } as const;
 
 const shownParams = object({ displayId: Uuid, sceneId: Uuid });
@@ -50,6 +54,16 @@ const image = { status: 200, binary: true } as const;
 const write = { access: "campaigns:write" } as const;
 
 export const displayRoutes = {
+  showScene: route({
+    id: "showScene",
+    method: "PUT",
+    path: "/campaigns/{campaignId}/shown-scene",
+    description: "Choose the scene that the campaign's displays show, or none. For GMs.",
+    ...write,
+    params: campaignParams,
+    body: object({ sceneId: nullable(Uuid), idempotencyKey: Uuid }),
+    success: { status: 200, schema: object({ sceneId: nullable(Uuid) }) },
+  }),
   createDisplayCode: route({
     id: "createDisplayCode",
     method: "POST",
@@ -95,14 +109,24 @@ export const displayRoutes = {
       }),
     },
   }),
+  streamDisplay: route({
+    id: "streamDisplay",
+    method: "GET",
+    path: "/displays/{displayId}/events",
+    description:
+      "Get the scene that the campaign shows as players may see it, now and after every change, also when the GM shows another one.",
+    access: "display",
+    params: object({ displayId: Uuid }),
+    success: { status: 200, events: displayEvents },
+  }),
   streamShownScene: route({
     id: "streamShownScene",
     method: "GET",
     path: "/displays/{displayId}/scenes/{sceneId}/events",
-    description: "Get the scene as players may see it, now and after every change.",
+    description: "Get one scene of the campaign as players may see it, now and after every change.",
     access: "display",
     params: shownParams,
-    success: { status: 200, events: displayEvents },
+    success: { status: 200, events: shownSceneEvents },
   }),
   downloadShownMap: route({
     id: "downloadShownMap",

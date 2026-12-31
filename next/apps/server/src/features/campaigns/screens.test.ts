@@ -85,6 +85,8 @@ describe.skipIf(!hasTestDatabase)("what the screens of a campaign read", () => {
         notes: 2,
         sharedNotes: 1,
         scenes: 0,
+        shownSceneId: null,
+        latestSceneId: null,
         displays: 0,
         invitations: 1,
       },

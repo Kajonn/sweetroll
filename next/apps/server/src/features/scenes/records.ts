@@ -18,6 +18,8 @@ export type SceneRecord = {
   readonly sceneId: string;
   readonly campaignId: string;
   readonly backgroundFileId: string;
+  /** The name of that picture. */
+  readonly name: string;
   readonly revision: number;
   /** Changes with what a display shows of the map. */
   readonly imageRevision: number;
@@ -30,6 +32,7 @@ type SceneRow = {
   id: string;
   campaign_id: string;
   background_id: string;
+  name: string;
   revision: number;
   image_revision: number;
   dabs: number;
@@ -40,11 +43,13 @@ const TOKENS = `(SELECT coalesce(json_agg(json_build_object(
     'tokenId', t.id, 'label', t.label, 'x', t.x, 'y', t.y, 'size', t.size, 'visible', t.visible,
     'imageFileId', t.image_id, 'placed', t.placed, 'revealed', t.revealed) ORDER BY t.placed), '[]')
   FROM scene_tokens t WHERE t.scene_id = s.id) AS tokens`;
+const NAME = "(SELECT i.name FROM campaign_images i WHERE i.id = s.background_id) AS name";
 
 const toScene = (row: SceneRow): SceneRecord => ({
   sceneId: row.id,
   campaignId: row.campaign_id,
   backgroundFileId: row.background_id,
+  name: row.name,
   revision: row.revision,
   imageRevision: row.image_revision,
   dabs: row.dabs,
@@ -57,6 +62,7 @@ export const sceneJson = (scene: SceneRecord): SceneState => ({
   campaignId: scene.campaignId,
   revision: scene.revision,
   backgroundFileId: scene.backgroundFileId,
+  name: scene.name,
   tokens: scene.tokens.map(({ placed: _placed, revealed: _revealed, ...token }) => token),
 });
 
@@ -86,7 +92,9 @@ export async function holdScene(
   // In its own statement, so that the next one reads the tokens as they are
   // after whatever this waited for.
   await tx.query("SELECT 1 FROM scenes WHERE id = $1 FOR UPDATE", [sceneId]);
-  const { rows } = await tx.query<SceneRow>(`SELECT s.*, ${TOKENS} FROM scenes s WHERE s.id = $1`, [sceneId]);
+  const { rows } = await tx.query<SceneRow>(`SELECT s.*, ${NAME}, ${TOKENS} FROM scenes s WHERE s.id = $1`, [
+    sceneId,
+  ]);
   return rows[0] && { ...open, scene: toScene(rows[0]) };
 }
 
@@ -103,7 +111,7 @@ export async function readWholeScene(
   sceneId: string,
 ): Promise<{ scene: SceneRecord; fog: FogStroke[] } | undefined> {
   const { rows } = await tx.query<SceneRow & { fog: StrokeRow[] }>(
-    `SELECT s.*, ${TOKENS},
+    `SELECT s.*, ${NAME}, ${TOKENS},
        (SELECT coalesce(json_agg(json_build_object('mode', f.mode, 'xs', f.xs, 'ys', f.ys, 'rs', f.rs)
                                  ORDER BY f.revision), '[]')
         FROM scene_fog f WHERE f.scene_id = s.id) AS fog
@@ -120,8 +128,8 @@ export const wholeSceneJson = ({ scene, fog }: { scene: SceneRecord; fog: FogStr
 
 /** The scenes of a campaign, the newest first. The cursor is the ID of the last one. */
 export async function listScenes(tx: Queryable, campaignId: string, { limit, after }: After) {
-  const { rows } = await tx.query<Pick<SceneRow, "id" | "background_id" | "revision">>(
-    `SELECT s.id, s.background_id, s.revision FROM scenes s
+  const { rows } = await tx.query<Pick<SceneRow, "id" | "background_id" | "name" | "revision">>(
+    `SELECT s.id, s.background_id, s.revision, ${NAME} FROM scenes s
      WHERE s.campaign_id = $1
        AND ($2::uuid IS NULL OR (s.created_at, s.id) <
             (SELECT l.created_at, l.id FROM scenes l WHERE l.id = $2 AND l.campaign_id = $1))
@@ -131,7 +139,12 @@ export async function listScenes(tx: Queryable, campaignId: string, { limit, aft
   return pageOf(
     rows,
     limit,
-    (row) => ({ sceneId: row.id, backgroundFileId: row.background_id, revision: row.revision }),
+    (row) => ({
+      sceneId: row.id,
+      backgroundFileId: row.background_id,
+      name: row.name,
+      revision: row.revision,
+    }),
     (row) => [row.id],
   );
 }
@@ -147,12 +160,34 @@ export async function isRevealed(tx: Queryable, sceneId: string, { x, y }: Point
   return rows.find((dab) => covers(dab, { x, y }))?.mode === "reveal";
 }
 
-export async function hasCampaignImage(tx: Queryable, campaignId: string, fileId: string): Promise<boolean> {
-  const { rows } = await tx.query("SELECT 1 FROM campaign_images WHERE id = $1 AND campaign_id = $2", [
-    fileId,
-    campaignId,
-  ]);
-  return rows.length > 0;
+/** The name of a picture of the campaign, when there is such a picture. */
+export async function imageName(
+  tx: Queryable,
+  campaignId: string,
+  fileId: string,
+): Promise<string | undefined> {
+  const { rows } = await tx.query<{ name: string }>(
+    "SELECT name FROM campaign_images WHERE id = $1 AND campaign_id = $2",
+    [fileId, campaignId],
+  );
+  return rows[0]?.name;
+}
+
+/** Sets the scene that the displays of a campaign show. */
+export async function saveShownScene(
+  tx: Queryable,
+  campaignId: string,
+  sceneId: string | null,
+): Promise<void> {
+  if (sceneId === null) {
+    await tx.query("DELETE FROM shown_scenes WHERE campaign_id = $1", [campaignId]);
+    return;
+  }
+  await tx.query(
+    `INSERT INTO shown_scenes (campaign_id, scene_id) VALUES ($1, $2)
+     ON CONFLICT (campaign_id) DO UPDATE SET scene_id = EXCLUDED.scene_id`,
+    [campaignId, sceneId],
+  );
 }
 
 /** Whether a scene shows this image, as its map or as a token. */

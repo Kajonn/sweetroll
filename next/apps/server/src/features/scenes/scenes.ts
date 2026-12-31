@@ -27,8 +27,8 @@ import { notFound } from "../systems/services.ts";
 import { coverAll, revealedAfter } from "./fog.ts";
 import {
   type FogChange,
-  hasCampaignImage,
   holdScene,
+  imageName,
   isRevealed,
   listScenes,
   type OpenScene,
@@ -53,7 +53,7 @@ const sceneChanged = (scene: SceneRecord) => changedForGms(scene, "scene", scene
 
 type CreateScene = OnCampaign & { readonly backgroundFileId: string };
 type NewScene = { readonly request: CreateScene; readonly sceneId: string };
-type Creating = OpenCampaign & { readonly hasImage: boolean };
+type Creating = OpenCampaign & { readonly name: string | undefined };
 
 const createFeature: Feature<NewScene, Creating, SceneRecord, SceneState> = {
   ...inCampaign,
@@ -62,18 +62,18 @@ const createFeature: Feature<NewScene, Creating, SceneRecord, SceneState> = {
   async load(tx, { request }, principal) {
     const open = await openCampaign(tx, principal, request.campaignId, "shared");
     if (open === undefined) return undefined;
-    const { campaignId } = open.campaign;
-    return { ...open, hasImage: await hasCampaignImage(tx, campaignId, request.backgroundFileId) };
+    return { ...open, name: await imageName(tx, open.campaign.campaignId, request.backgroundFileId) };
   },
   decide(open, { request, sceneId }) {
     const refused = refuseNotGm(open) ?? refuseClosed(open);
     if (refused !== undefined) return refused;
-    if (!open.hasImage) return missing;
+    if (open.name === undefined) return missing;
     const { campaignId } = open.campaign;
     const scene: SceneRecord = {
       sceneId,
       campaignId,
       backgroundFileId: request.backgroundFileId.toLowerCase(),
+      name: open.name,
       revision: 1,
       imageRevision: 1,
       dabs: 0,
@@ -112,8 +112,8 @@ export type ChangeScene = OnScene &
   );
 type Changing = { readonly request: ChangeScene; readonly newId: string };
 type WithScene = OpenScene & {
-  /** Whether the campaign has the image that the command names, if it names one. */
-  readonly hasImage: boolean;
+  /** The name of the image that the command names; undefined when the campaign has no such image. */
+  readonly image: string | null | undefined;
   /** Whether the place that the command names stands in the open. */
   readonly revealed: boolean;
 };
@@ -121,7 +121,7 @@ type Changed = { readonly scene: SceneRecord; readonly fog?: FogChange };
 
 /** The scene after a command, or why it cannot be done. */
 function changeOf(
-  { scene, hasImage, revealed }: WithScene,
+  { scene, image, revealed }: WithScene,
   { request, newId }: Changing,
 ): Rejection | { ok: true; change: Changed } {
   const revision = scene.revision + 1;
@@ -132,12 +132,12 @@ function changeOf(
   });
   switch (request.command) {
     case "background": {
-      if (!hasImage) return missing;
+      if (typeof image !== "string") return missing;
       const backgroundFileId = request.backgroundFileId.toLowerCase();
       if (backgroundFileId === scene.backgroundFileId) return done({});
       // What was drawn for one map does not fit another, and could reveal what it should not.
       const imageRevision = scene.imageRevision + 1;
-      return done({ backgroundFileId, imageRevision, dabs: 0, tokens: [] }, { clear: true });
+      return done({ backgroundFileId, name: image, imageRevision, dabs: 0, tokens: [] }, { clear: true });
     }
     case "fog": {
       const whole = coverAll(request.op);
@@ -157,7 +157,7 @@ function changeOf(
       return done({ imageRevision, dabs, tokens: seen }, { clear: whole !== undefined, stroke });
     }
     case "place": {
-      if (!hasImage) return missing;
+      if (image === undefined) return missing;
       if (tokens.length >= MAX_TOKENS) {
         return reject("too_large", `A scene has room for ${MAX_TOKENS} tokens.`);
       }
@@ -193,12 +193,12 @@ const changeFeature: Feature<Changing, WithScene, Changed, SceneState> = {
     if (open === undefined) return undefined;
     const { scene } = open;
     const { command } = request;
-    const image =
+    const fileId =
       command === "background" ? request.backgroundFileId : command === "place" ? request.imageFileId : null;
     const point = command === "place" || command === "move" ? request : undefined;
     return {
       ...open,
-      hasImage: image === null || (await hasCampaignImage(tx, scene.campaignId, image)),
+      image: fileId && (await imageName(tx, scene.campaignId, fileId)),
       revealed: point !== undefined && (await isRevealed(tx, scene.sceneId, point)),
     };
   },

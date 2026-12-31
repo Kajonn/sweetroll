@@ -1,11 +1,11 @@
 import type { CharacterCompositionCheck } from "@sweetroll/contracts";
 import { CircleCheck, TriangleAlert } from "lucide-react";
-import { Notice } from "../../design/Surface.tsx";
-import { texts } from "../../i18n/texts.ts";
-import { findEntry } from "../../sync/subject.ts";
-import { namesOf } from "../names.ts";
-import type { View } from "../titles.ts";
-import styles from "./manage.module.css";
+import { Notice } from "../design/Surface.tsx";
+import { texts } from "../i18n/texts.ts";
+import { findEntry } from "../sync/subject.ts";
+import { namesOf } from "../characters/names.ts";
+import type { View } from "../characters/titles.ts";
+import styles from "./composition.module.css";
 import { readable } from "./readable.ts";
 
 const t = texts("rulesReport", {
@@ -26,18 +26,18 @@ const t = texts("rulesReport", {
   },
 });
 
-type ChangeReport = CharacterCompositionCheck["report"];
+export type ChangeReport = CharacterCompositionCheck["report"];
 
-/** What a change of rules does to the character, in words. */
-export function linesOf(report: ChangeReport, view: View): string[] {
-  const labels = namesOf(view);
+/** What a change of rules does to a character, in words. Without its sheet they are the words of the rules. */
+export function linesOf(report: ChangeReport, view?: View): string[] {
+  const labels = view ? namesOf(view) : new Map<string, string>();
   const names = (ids: readonly string[]) => ids.map((id) => labels.get(id) ?? readable(id)).join(", ");
   const { addedFields, droppedFields, changedEntries, validations } = report;
   return [
     ...(droppedFields.length > 0 ? [t("dropped", { names: names(droppedFields) })] : []),
     ...(addedFields.length > 0 ? [t("added", { names: names(addedFields) })] : []),
     ...changedEntries.flatMap((entry) => {
-      const item = findEntry(view, entry.entryId)?.label ?? readable(entry.templateId);
+      const item = (view && findEntry(view, entry.entryId)?.label) ?? readable(entry.templateId);
       const own = (ids: readonly string[]) => ids.map(readable).join(", ");
       return [
         entry.droppedFields.length > 0 && t("itemDropped", { item, names: own(entry.droppedFields) }),
@@ -63,15 +63,21 @@ export function Report({ report, view }: { report: ChangeReport; view: View }) {
       >
         {report.ok ? lines.length === 0 && t("same") : t("blockedText")}
       </Notice>
-      {lines.length > 0 && (
-        <ul className={styles.points}>
-          {lines.map((line, place) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: two lines can be the same, and the list never changes.
-            <li key={place}>{line}</li>
-          ))}
-        </ul>
-      )}
+      <Lines of={lines} />
       {others > 0 && <p className={styles.quiet}>{t("others", { count: others })}</p>}
     </>
+  );
+}
+
+/** Points about one thing, or nothing when there are none. */
+export function Lines({ of }: { of: readonly string[] }) {
+  if (of.length === 0) return null;
+  return (
+    <ul className={styles.points}>
+      {of.map((line, place) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: two lines can be the same, and the list never changes.
+        <li key={place}>{line}</li>
+      ))}
+    </ul>
   );
 }

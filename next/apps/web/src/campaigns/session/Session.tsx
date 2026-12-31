@@ -17,12 +17,12 @@ import { SharedProvider, useBoard, useRowSheet } from "./BoardContext.ts";
 import { BoardRows } from "./BoardRows.tsx";
 import { GmScreen } from "./GmHead.tsx";
 import { LatestRolls } from "./LatestRolls.tsx";
-import { LiveMessages } from "./LiveMessages.tsx";
 import { applicable, type TableEvent, useLatest } from "./rolls.ts";
 
 const t = texts("session", { ofCharacter: "{name}: {title}" });
 
 /** Rarely needed, and only after an answer of the server. */
+const LIVE_MESSAGES = page(() => import("./LiveMessages.tsx"));
 const REVIEW = page(() => import("../../characters/Review.tsx"));
 
 const NOTHING: readonly TableEvent[] = [];
@@ -89,7 +89,7 @@ export default function Session() {
       <div role="status">
         <Unseen>{last && spoken(last.result)}</Unseen>
       </div>
-      <LiveMessages events={events} />
+      <Part page={LIVE_MESSAGES} events={events} />
       {inReview && review?.refused && (
         <Part
           page={REVIEW}

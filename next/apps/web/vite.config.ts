@@ -21,6 +21,17 @@ export default defineConfig(({ mode }) => ({
     sourcemap: "hidden",
     // Browsers without module preload still load the same files, a little later.
     modulePreload: { polyfill: false },
-    rolldownOptions: { input: mode === "stories" ? page("stories.html") : page("index.html") },
+    rolldownOptions: {
+      input: mode === "stories" ? page("stories.html") : page("index.html"),
+      // Many small files are larger together than one. What most screens share is one file.
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "start", tags: ["$initial"], priority: 2 },
+            { name: "shared", minShareCount: 10, priority: 1 },
+          ],
+        },
+      },
+    },
   },
 }));

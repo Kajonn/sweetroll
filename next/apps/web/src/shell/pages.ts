@@ -1,4 +1,4 @@
-import { type ComponentType, createElement, lazy, type ReactNode, useEffect, useState } from "react";
+import { type ComponentType, createElement, lazy, type ReactNode, useEffect, useMemo, useState } from "react";
 import { deviceSetting } from "../session/device.ts";
 import { useOnline } from "../sync/online.ts";
 
@@ -41,7 +41,8 @@ export function page<Props extends object = object>(
  * what is there already is drawn directly.
  */
 export function Show({ page }: { page: Page }) {
-  const [Screen] = useState(() => page.loaded() ?? page.Lazy);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what is loaded later does not change this screen.
+  const Screen = useMemo(() => page.loaded() ?? page.Lazy, [page]);
   return createElement(Screen);
 }
 

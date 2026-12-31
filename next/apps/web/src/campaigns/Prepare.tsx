@@ -4,7 +4,6 @@ import {
   Images,
   LibraryBig,
   Lightbulb,
-  type LucideIcon,
   Mail,
   NotebookText,
   ScrollText,
@@ -13,13 +12,13 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Columns } from "../design/Frame.tsx";
-import { List, Row } from "../design/List.tsx";
+import { List } from "../design/List.tsx";
 import { Badge, Section } from "../design/Surface.tsx";
 import { formatTime, texts } from "../i18n/texts.ts";
-import { linkTo } from "../shell/links.tsx";
 import { useCampaign } from "./CampaignContext.ts";
 import { isGm } from "./people.ts";
 import { GmScreen } from "./session/GmHead.tsx";
+import { Way } from "./Way.tsx";
 
 const t = texts("prepare", {
   story: "The story",
@@ -145,21 +144,4 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <Section title={title}>
     <List label={title}>{children}</List>
   </Section>
-);
-
-/** Leads to one part of the campaign, and says how much is there. */
-export const Way = ({
-  icon: Icon,
-  to,
-  title,
-  detail,
-  mark,
-}: {
-  icon: LucideIcon;
-  to: string;
-  title: string;
-  detail: string;
-  mark?: ReactNode;
-}) => (
-  <Row title={title} detail={detail} before={<Icon size={22} aria-hidden />} open={linkTo(to)} mark={mark} />
 );

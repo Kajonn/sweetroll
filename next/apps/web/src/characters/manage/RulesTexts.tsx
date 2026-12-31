@@ -6,7 +6,7 @@ import { texts } from "../../i18n/texts.ts";
 import { Problem } from "../../shell/Problem.tsx";
 import { Loading } from "../../shell/Screen.tsx";
 import styles from "./manage.module.css";
-import { readable } from "./readable.ts";
+import { readable } from "../../composition/readable.ts";
 import { type Table, useTable, useTables } from "./tables.ts";
 
 const t = texts("rulesTexts", {

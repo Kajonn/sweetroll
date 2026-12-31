@@ -8,7 +8,7 @@ import { ActivityList } from "../ActivityList.tsx";
 import type { ActivityEvent } from "../activity.ts";
 import { History } from "./History.tsx";
 import { Manage } from "./Manage.tsx";
-import { Report } from "./Report.tsx";
+import { Report } from "../../composition/Report.tsx";
 import { Rules } from "./Rules.tsx";
 import { RulesTexts } from "./RulesTexts.tsx";
 

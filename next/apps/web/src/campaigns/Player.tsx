@@ -8,6 +8,7 @@ import { Empty, Notice, Portrait, Section } from "../design/Surface.tsx";
 import { texts } from "../i18n/texts.ts";
 import { useThumbnail } from "../pictures/pictures.ts";
 import { LinkButton, linkTo } from "../shell/links.tsx";
+import { Part, page } from "../shell/pages.ts";
 import { Problem } from "../shell/Problem.tsx";
 import { Loading, Screen } from "../shell/Screen.tsx";
 import { useCampaignChange } from "./change.ts";
@@ -15,11 +16,10 @@ import { useCampaign, useCampaignRead } from "./CampaignContext.ts";
 import { CampaignNotices } from "./CampaignNotices.tsx";
 import { nameIn } from "./people.ts";
 import { RecentNotes } from "./notes/RecentNotes.tsx";
-import { Way } from "./Prepare.tsx";
 import { LatestRolls } from "./session/LatestRolls.tsx";
-import { LiveMessages } from "./session/LiveMessages.tsx";
 import { type TableEvent, useLatest } from "./session/rolls.ts";
 import { factsOf, resourceText } from "./session/summary.ts";
+import { Way } from "./Way.tsx";
 
 const t = texts("playerCampaign", {
   runBy: "Run by {name}",
@@ -43,6 +43,7 @@ const t = texts("playerCampaign", {
   activityText: "Every roll and change that you may see",
 });
 
+const LIVE_MESSAGES = page(() => import("./session/LiveMessages.tsx"));
 const NOTHING: readonly TableEvent[] = [];
 
 /** A campaign for someone who plays in it. */
@@ -143,7 +144,7 @@ export default function Player() {
           </>
         }
       />
-      <LiveMessages events={events} />
+      <Part page={LIVE_MESSAGES} events={events} />
     </Screen>
   );
 }

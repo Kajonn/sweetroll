@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fitted } from "../../pictures/prepare.ts";
 import { PLAY } from "../../testing/sheet.tsx";
-import { readable } from "./readable.ts";
-import { linesOf } from "./Report.tsx";
+import { readable } from "../../composition/readable.ts";
+import { linesOf } from "../../composition/Report.tsx";
 import { search } from "./RulesTexts.tsx";
 import { fileName } from "../../api/save-file.ts";
 

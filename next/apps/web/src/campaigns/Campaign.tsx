@@ -32,10 +32,10 @@ const VIEWS: Readonly<Record<string, { page: Page; gms?: boolean }>> = {
   items: { page: LATER },
   proposals: { page: LATER },
   activity: { page: LATER },
-  members: { page: LATER },
-  invitations: { page: LATER, gms: true },
-  rules: { page: LATER, gms: true },
-  settings: { page: LATER, gms: true },
+  members: { page: page(() => import("./people/Members.tsx")) },
+  invitations: { page: page(() => import("./people/Invitations.tsx")), gms: true },
+  rules: { page: page(() => import("./settings/Rules.tsx")), gms: true },
+  settings: { page: page(() => import("./settings/Settings.tsx")), gms: true },
 };
 
 export default function Campaign() {

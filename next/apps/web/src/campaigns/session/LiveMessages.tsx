@@ -20,7 +20,7 @@ const LASTS_MS = 6_240;
 type Message = { readonly id: string; readonly text: string };
 
 /** Tells for a moment what others at the table just did. The activity keeps it. */
-export function LiveMessages({ events }: { events: readonly TableEvent[] }) {
+export default function LiveMessages({ events }: { events: readonly TableEvent[] }) {
   const { listen, overview } = useCampaign();
   const { userId } = overview.you;
   const [news] = useState(createNews);

@@ -64,6 +64,8 @@ export type CharacterSync = {
   /** Something may have changed on the server. */
   refresh(): Promise<void>;
   changed(change: Change): void;
+  /** Told of each change, also of what others do at the same table. */
+  onChange(listener: (change: Change) => void): () => void;
   /** The network is back, or someone signed in. */
   wake(): void;
   stop(): void;
@@ -101,6 +103,7 @@ export function createCharacterSync({
 
   const listeners = new Set<() => void>();
   const answerListeners = new Set<(command: SheetCommand, answer: Answer) => void>();
+  const changeListeners = new Set<(change: Change) => void>();
   let state = summary();
 
   function readOnly(): ReadOnlyReason | undefined {
@@ -394,12 +397,20 @@ export function createCharacterSync({
       void refresh();
     },
     refresh,
-    changed({ type, revision }) {
+    changed(change) {
+      const { type, revision, characterId: roller = characterId } = change;
+      for (const listener of changeListeners) listener(change);
+      // What others do at the table leaves this sheet as it is.
+      if (type === "content" || roller !== characterId) return;
       const have = record.play?.character.revision ?? -1;
       if (type === "character" && revision !== null && revision <= have) return;
       // Most likely it tells of the command that is being sent, and a read follows that one.
       if (working) missed = true;
       else void refresh();
+    },
+    onChange(listener) {
+      changeListeners.add(listener);
+      return () => changeListeners.delete(listener);
     },
     wake,
     stop() {
@@ -409,6 +420,7 @@ export function createCharacterSync({
       letGo();
       listeners.clear();
       answerListeners.clear();
+      changeListeners.clear();
     },
   };
 }

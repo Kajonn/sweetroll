@@ -349,4 +349,21 @@ describe("a change event", () => {
     await sync.refresh();
     expect(reads()).toBeLessThanOrEqual(before + 3);
   });
+
+  it("of what others do at the table leads to none, and is passed on", async () => {
+    const sync = await editing();
+    const heard: string[] = [];
+    const end = sync.onChange(({ type }) => heard.push(type));
+    const reads = () => server.asked.filter((route) => route.startsWith("GET")).length;
+    const before = reads();
+    sync.changed({ type: "roll", id: "r1", revision: null, characterId: "someone else" });
+    sync.changed({ type: "content", id: "n1", revision: 1 });
+    expect([reads(), heard]).toEqual([before, ["roll", "content"]]);
+    sync.changed({ type: "roll", id: "r2", revision: null, characterId: "c1" });
+    expect(reads()).toBe(before + 1);
+    end();
+    sync.changed({ type: "content", id: "n2", revision: 1 });
+    expect(heard).toHaveLength(3);
+    await sync.refresh();
+  });
 });

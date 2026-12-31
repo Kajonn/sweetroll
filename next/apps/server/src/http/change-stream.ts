@@ -48,8 +48,8 @@ export async function openChangeStream(
     };
     function pass(change: Announcement): void {
       if (missed || hearing === undefined || !isIn(change.to, hearing) || !hearing.wants(change)) return;
-      const { type, id, revision = null } = change;
-      send("change", { type, id, revision });
+      const { type, id, revision = null, characterId } = change;
+      send("change", { type, id, revision, ...(characterId !== undefined && { characterId }) });
     }
     /** Nothing is passed on until it is clear who listens. */
     async function check(change: Announcement): Promise<void> {

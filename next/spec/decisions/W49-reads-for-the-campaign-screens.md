@@ -29,6 +29,11 @@ no screen asks for one thing after the other:
   action and the item are kept with the activity when the roll is made, so they stay
   right when an item is renamed or gone. The audit log keeps only the IDs.
 - The review of an invitation names the system.
+- The change stream of a character also tells of what the others at its table do: rolls
+  and notes, to whom may see them. A roll says of which character it is, so a sheet
+  can leave its own state alone when someone else rolls, and the stream of a
+  character tells of its own roll once. A token that may read characters and not
+  campaigns hears nothing of the others.
 
 A roll that everyone in the campaign sees tells them the name of the character, as
 the approved drawing of the player's campaign shows. The current app shows only who

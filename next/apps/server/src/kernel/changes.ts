@@ -16,6 +16,8 @@ export type Announcement = {
   readonly type: ChangeType;
   readonly id: string;
   readonly revision?: number;
+  /** Whose roll it is. */
+  readonly characterId?: string;
   readonly to: Audience;
   /** Someone may now see something else, or nothing: who listens there is checked again. */
   readonly access?: true;

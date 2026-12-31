@@ -31,14 +31,23 @@ export function LatestRolls({ events }: { events: readonly TableEvent[] }) {
   );
 }
 
-export function RollRow({ event, onOpen }: { event: TableRoll; onOpen: () => void }) {
+export function RollRow({
+  event,
+  by,
+  onOpen,
+}: {
+  event: TableRoll;
+  /** Who rolled, where that is to be said. */
+  by?: string;
+  onOpen: () => void;
+}) {
   const { roll, occurredAt } = event;
   return (
     <Row
       title={tableTitle(event)}
       detail={
         <>
-          {cameTo(roll).join(" · ")} · <Ago at={occurredAt} />
+          {[...cameTo(roll), ...(by === undefined ? [] : [by])].join(" · ")} · <Ago at={occurredAt} />
         </>
       }
       mark={roll.audience !== "campaign" && <Badge tone="warn">{audienceName(roll.audience)}</Badge>}

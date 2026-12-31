@@ -21,7 +21,6 @@ const t = texts("campaign", {
   back: "Go to your campaigns",
 });
 
-const LATER = page(() => import("../shell/Later.tsx"));
 const SESSION = page(() => import("./session/Session.tsx"));
 const PLAYER = page(() => import("./Player.tsx"));
 /** What opens below a campaign, by its part of the address. */
@@ -31,7 +30,7 @@ const VIEWS: Readonly<Record<string, { page: Page; gms?: boolean }>> = {
   notes: { page: page(() => import("./notes/Notes.tsx")) },
   items: { page: page(() => import("./items/Items.tsx")) },
   proposals: { page: page(() => import("./items/Proposals.tsx")) },
-  activity: { page: LATER },
+  activity: { page: page(() => import("./Activity.tsx")) },
   members: { page: page(() => import("./people/Members.tsx")) },
   invitations: { page: page(() => import("./people/Invitations.tsx")), gms: true },
   rules: { page: page(() => import("./settings/Rules.tsx")), gms: true },

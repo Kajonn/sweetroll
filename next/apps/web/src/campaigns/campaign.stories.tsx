@@ -1,8 +1,9 @@
 import type { CampaignPage } from "@sweetroll/contracts";
 import type { Stories } from "../design/stories/story.ts";
-import { AS_PLAYER, CampaignHarness, OVERVIEW, played } from "../testing/campaign.tsx";
+import { AS_PLAYER, CampaignHarness, OVERVIEW, played, tableEvent } from "../testing/campaign.tsx";
 import { Harness } from "../testing/harness.tsx";
 import { PLAY } from "../testing/sheet.tsx";
+import Activity from "./Activity.tsx";
 import Join from "./Join.tsx";
 import Library from "./Library.tsx";
 import Player from "./Player.tsx";
@@ -24,6 +25,13 @@ const campaign = (
   characters,
   updatedAt: "2026-06-02T12:00:00.000Z",
 });
+
+const LONG_TITLE = "What sleeps below the ninth gate and why nobody speaks of it";
+/** Something that was no roll. */
+function happened(eventId: string, more: Parameters<typeof tableEvent>[1]) {
+  const { roll: _, ...event } = tableEvent(eventId, { sourceRollId: null, character: null, action: null });
+  return { ...event, ...more };
+}
 
 export default {
   title: "Campaign",
@@ -92,6 +100,28 @@ export default {
     Prepare: () => (
       <CampaignHarness>
         <Prepare />
+      </CampaignHarness>
+    ),
+    Activity: () => (
+      <CampaignHarness
+        answers={{
+          "GET /campaigns/{campaignId}/activity": {
+            events: [
+              tableEvent("a1"),
+              happened("a2", { kind: "content_updated", sourceContentId: "n1", noteTitle: LONG_TITLE }),
+              happened("a3", { kind: "template_create", actorName: "Someone who left", actorId: "gone" }),
+              happened("a4", { kind: "extension_added" }),
+            ],
+            nextCursor: "more",
+          },
+        }}
+      >
+        <Activity />
+      </CampaignHarness>
+    ),
+    "No activity yet": () => (
+      <CampaignHarness answers={{ "GET /campaigns/{campaignId}/activity": { events: [], nextCursor: null } }}>
+        <Activity />
       </CampaignHarness>
     ),
     "The campaign of a player": () => (

@@ -359,19 +359,45 @@ describe.skipIf(!hasTestDatabase)("following changes", () => {
   });
 
   it("follows one character: its changes, its rolls, and the campaign that it is in", async () => {
-    const { mara, gm } = people;
+    const { mara, gm, tam } = people;
+    const { characterId } = await made(
+      table.send<{ characterId: string }>(
+        "POST",
+        "/characters",
+        { name: "Tam's", entityDefinitionId: "character", controllerUserIds: [tam.userId] },
+        tam,
+      ),
+    );
+    const other = testCharacter(tam, characterId);
     const streams = await Promise.all([mara, gm].map((client) => watchAs(client, hero.path)));
     await made(hero.send("POST", "/resources/health/bump", { direction: "down" }));
     await made(hero.send("POST", "/actions/check", { audience: "owner_only" }));
     await made(hero.send("POST", "/actions/read_omens", { audience: "campaign" }));
     await note("all_players");
+    await note("gm_only");
+    await made(other.send("POST", "/resources/health/bump", { direction: "down" }));
+    await made(other.send("POST", "/actions/check", { audience: "campaign" }));
+    await made(other.send("POST", "/actions/check", { audience: "gm_only" }));
     await settle(streams);
 
-    const types = streams.map((stream) => changes(stream).map(({ type }) => type));
-    expect(types).toEqual([
-      ["character", "roll", "roll", "decks", "campaign"],
-      ["character", "roll", "decks", "campaign"],
+    const heard = streams.map((stream) =>
+      changes(stream).map(({ type, characterId: roller }) =>
+        roller === undefined || roller === hero.characterId ? type : `${type} of another`,
+      ),
+    );
+    expect(heard).toEqual([
+      ["character", "roll", "roll", "decks", "content", "roll of another", "campaign"],
+      ["character", "roll", "decks", "content", "content", "roll of another", "roll of another", "campaign"],
     ]);
+  });
+
+  it("tells a token for characters only nothing of what the others do", async () => {
+    const { gm } = people;
+    const token = await issueToken(app, gm.cookie, ["characters:read"]);
+    const stream = await watch(hero.path, { authorization: `Bearer ${token}` });
+    await note("all_players");
+    await settle([stream]);
+    expect(changes(stream).map(({ type }) => type)).toEqual(["campaign"]);
   });
 
   it("follows a character into a campaign and out of it", async () => {

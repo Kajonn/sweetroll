@@ -48678,6 +48678,11 @@
         "type": "null"
        }
       ]
+     },
+     "characterId": {
+      "format": "uuid",
+      "type": "string",
+      "description": "Whose roll it is."
      }
     }
    },

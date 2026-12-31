@@ -74,7 +74,8 @@ export function rollMade({
   privateTo,
   result,
 }: RollRecord): Announcement[] {
-  const roll = { type: "roll", id, to: audienceOf("roll", result.audience, { ownerId: privateTo }) } as const;
+  const to = audienceOf("roll", result.audience, { ownerId: privateTo });
+  const roll = { type: "roll", id, characterId, to } as const;
   return [
     { ...roll, topic: `character:${characterId}` },
     ...(campaignId === null ? [] : [{ ...roll, topic: `campaign:${campaignId}` } as const]),

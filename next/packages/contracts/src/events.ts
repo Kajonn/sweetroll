@@ -30,6 +30,7 @@ export const Change = object({
   revision: Type.Union([Revision, Type.Null()], {
     description: "null when what changed has no revision, or something that belongs to it changed.",
   }),
+  characterId: Type.Optional({ ...Uuid, description: "Whose roll it is." }),
 });
 export type Change = Static<typeof Change>;
 

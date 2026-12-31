@@ -35,6 +35,7 @@ const t = texts("character", {
 
 /** Rarely needed, and only after an answer of the server. */
 const REVIEW = page(() => import("./Review.tsx"));
+const MESSAGES = page(() => import("../campaigns/session/SheetMessages.tsx"));
 const MANAGING = page(() => import("./manage/Managing.tsx"));
 /** Manage, and what opens from there. Every other address shows the sheet. */
 const MANAGED = ["manage", "activity", "rules", "texts"];
@@ -147,6 +148,9 @@ function Shown({
         <div role="status">
           <Unseen>{result && spoken(result)}</Unseen>
         </div>
+        {character.campaign && (
+          <Part page={MESSAGES} campaignId={character.campaign.campaignId} sync={sync} />
+        )}
         {state.review?.refused && (
           <Part
             page={REVIEW}

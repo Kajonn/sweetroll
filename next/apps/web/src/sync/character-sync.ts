@@ -225,7 +225,10 @@ export function createCharacterSync({
   let reading: Promise<void> | undefined;
   let readAgain = false;
 
-  /** Reads the sheet. While one read is under way, any number of wishes make one more. */
+  /**
+   * Reads the sheet. While one read is under way, any number of wishes make one
+   * more, also after it failed: the network may have come back meanwhile.
+   */
   function refresh(): Promise<void> {
     if (gone || stopped.signal.aborted) return Promise.resolve();
     if (reading) {
@@ -236,7 +239,7 @@ export function createCharacterSync({
       do {
         readAgain = false;
         await read();
-      } while (readAgain && problem === undefined && !gone);
+      } while (readAgain && !gone);
     })().finally(() => {
       reading = undefined;
     });

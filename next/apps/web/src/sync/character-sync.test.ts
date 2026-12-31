@@ -92,6 +92,17 @@ describe("a sheet", () => {
     expect(heard).toHaveBeenCalledWith(hurt(-1), { characterId: "c1", revision: 2 });
   });
 
+  it("reads once more when the network came back during a read that fails", async () => {
+    const sync = await editing();
+    server.network = "down";
+    const failing = sync.refresh();
+    server.elsewhere(-2);
+    goOnline(sync);
+    await failing;
+    expect(healthIn(sync.get().play)).toBe(8);
+    expect(sync.get().sync).toBe("saved");
+  });
+
   it("opens without a network with what was there, keeps changes and sends them in order", async () => {
     const first = await editing();
     first.stop();

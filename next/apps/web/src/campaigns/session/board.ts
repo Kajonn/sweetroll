@@ -124,14 +124,12 @@ export function createBoard({
     try {
       do {
         readAgain = false;
-        await readAll();
-      } while (readAgain);
-    } catch (error) {
-      if (!(error instanceof ApiError)) {
-        if (stopped.signal.aborted) return;
-        throw error;
-      }
-      publish({ problem: error });
+        await readAll().catch((error: unknown) => {
+          // The network may have come back since this read began, and then another one is wished for.
+          if (error instanceof ApiError) publish({ problem: error });
+          else if (!stopped.signal.aborted) throw error;
+        });
+      } while (readAgain && !stopped.signal.aborted);
     } finally {
       reading = false;
     }

@@ -169,6 +169,18 @@ describe("the characters of a session", () => {
     expect(board.get().problem).toBeUndefined();
   });
 
+  it("are read once more when the server came back during a read that fails", async () => {
+    start();
+    await until(() => shown()?.length, 3);
+    server.up = false;
+    board.onBehind();
+    server.up = true;
+    server.set("ash", 5, 1);
+    board.onBehind();
+    await until(() => shown()?.[1], ["ash", 1]);
+    expect(board.get().problem).toBeUndefined();
+  });
+
   it("still get a change that was made just before the board closed", async () => {
     start();
     await until(() => shown()?.length, 3);

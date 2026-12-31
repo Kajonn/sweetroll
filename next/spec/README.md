@@ -10,6 +10,7 @@ the source for the current app. History lives in git and in the
 | [product](product.md) | Purpose, scope limits, roles, screens, journeys, layout, quality targets, release policy and gates |
 | [domain](domain.md) | Systems, sheets, publishing, rules versions, extensions, campaigns, characters, scenes, images and items |
 | [rules-language](rules-language.md) | Package outline, expressions, dice, rolls, decks and budgets |
+| [grammar](grammar.md) | Every form of an expression, with its types and limits |
 | [api](api.md) | The one API, errors, commands, reads, real time, dice, storage and operations |
 | [offline](offline.md) | The cache and outbox, editing lock, sheet states, review and privacy |
 | [security](security.md) | Authorization, risks, sessions and tokens, request budgets and headers |

@@ -4,7 +4,7 @@ System packages hold data and simple expressions. They never run JavaScript,
 make network requests, read files or start server commands. Expressions are
 parsed into a small typed syntax tree and evaluated by the platform within hard
 budgets. The grammar is specified in
-[grammar 1.0](../../docs/contracts/grammar-v1.0.md), for system and extension
+[grammar 1.0](grammar.md), for system and extension
 document and package 2.0.
 
 ## 1. Package outline

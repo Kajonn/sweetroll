@@ -32,9 +32,11 @@ const docker = async (...command: string[]) => {
   return `${stdout}${stderr}`.trim();
 };
 
+const told = new Set<string>();
 function expect(isSo: boolean, what: string): void {
   if (!isSo) throw new Error(`Not so: ${what}`);
-  console.log(`ok  ${what}`);
+  if (!told.has(what)) console.log(`ok  ${what}`);
+  told.add(what);
 }
 
 /** Waits until the server answers that it is ready. */
@@ -68,6 +70,14 @@ async function person() {
     if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${await answer.text()}`);
     return answer;
   };
+}
+
+/** The API token of a new person, with every right. */
+async function token(): Promise<string> {
+  const call = await person();
+  const scopes = ["systems", "characters", "campaigns"].flatMap((area) => [`${area}:read`, `${area}:write`]);
+  const answer = await call("POST", "/personal-tokens", { label: "Image check", scopes, expiresInDays: 1 });
+  return String(read(await answer.json(), "token"));
 }
 
 /** Makes a character with a portrait and returns how to read the picture. */
@@ -151,6 +161,14 @@ const [script = ""] = /\/assets\/index-[^"]+\.js/.exec(html) ?? [];
 const asset = await fetch(`${base}${script}`);
 expect(asset.ok && asset.headers.get("content-encoding") !== null, "the client's files come compressed");
 expect((await fetch(`${base}${script}.map`)).status === 404, "there are no source maps");
+
+const python = async (program: string, tokens: NodeJS.ProcessEnv) => {
+  const path = resolve(import.meta.dirname, "../../docs/api", program);
+  await run("python3", [path, "--base-url", base], { env: { ...process.env, ...tokens } });
+};
+await python("character.py", { SWEETROLL_API_TOKEN: await token() });
+await python("campaign.py", { SWEETROLL_GM_TOKEN: await token(), SWEETROLL_PLAYER_TOKEN: await token() });
+expect(true, "the programs of the API guide run");
 
 const picture = await portrait();
 const before = await picture();

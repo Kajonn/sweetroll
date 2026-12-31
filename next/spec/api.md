@@ -27,7 +27,8 @@
   the query, and every page is authorized again.
 - Exports of systems, characters and campaigns are bounded synchronous
   responses in documented formats; there are no stored export jobs.
-- The [quickstart](../../docs/api/v1.md) documents the wire contract. The
+- The [guide](../docs/api/README.md) is for people who write programs, with two
+  that run. The
   [5e SRD system](https://github.com/Kajonn/sweetroll-dnd5e) is published
   through this API only.
 

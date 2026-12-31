@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type {
   Campaign,
   CampaignTemplate,
@@ -14,6 +15,8 @@ import type { FastifyInstance } from "fastify";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { type ChangeHub, startChangeHub } from "../kernel/change-hub.ts";
+import { announce, type Topic } from "../kernel/changes.ts";
+import { withTransaction } from "../platform/transactions.ts";
 import {
   buildTestApi,
   clientFor,
@@ -68,8 +71,20 @@ describe.skipIf(!hasTestDatabase)("following changes", () => {
     following.push(stream);
     return stream;
   }
+  /** Waits until the hub passed on all that was announced before: it hears everything in order. */
+  async function caughtUp(): Promise<void> {
+    const topic: Topic = `campaign:${randomUUID()}`;
+    const heard = Promise.withResolvers<void>();
+    const end = hub.listen([topic], { hear: () => heard.resolve(), lost: () => heard.reject() });
+    await withTransaction(db.pool, (tx) =>
+      announce(tx, [{ topic, type: "campaign", id: topic, to: "everyone" }]),
+    );
+    await heard.promise;
+    end?.();
+  }
   /** Follows something as someone who may, from the first `ready` on. */
   async function watchAs({ cookie }: TestClient, path: string): Promise<Following> {
+    await caughtUp();
     const stream = await watch(path, { cookie });
     expect([stream.status, stream.refusal]).toEqual([200, undefined]);
     await vi.waitFor(() => expect(stream.events).toEqual([{ event: "ready", data: {} }]));

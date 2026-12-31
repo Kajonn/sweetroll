@@ -59,8 +59,9 @@ function Form({
   const [chosen, setChosen] = useState(access);
   const share = useUpdate("PUT /systems/{systemId}/sharing", {
     touches: [SYSTEMS, systemKey(systemId), RULES_TO_CHOOSE, ["extensions"], ["extension", systemId]],
-    onDone: onClose,
   });
+  // Closes when the lists were read again: whoever opens it right after finds what they chose.
+  const save = () => share.mutate({ params: { systemId }, body: { access: chosen } }, { onSuccess: onClose });
   return (
     <Stack>
       <SelectField
@@ -77,13 +78,7 @@ function Form({
       </SelectField>
       {access !== "private" && !isExtension && <Link systemId={systemId} />}
       {share.error && <Problem error={share.error} />}
-      <Button
-        look="primary"
-        busy={share.isPending}
-        onClick={() =>
-          chosen === access ? onClose() : share.mutate({ params: { systemId }, body: { access: chosen } })
-        }
-      >
+      <Button look="primary" busy={share.isPending} onClick={() => (chosen === access ? onClose() : save())}>
         {t("save")}
       </Button>
       <Button onClick={onClose}>{t("cancel")}</Button>

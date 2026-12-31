@@ -102,6 +102,27 @@ for (const width of WIDTHS) {
   });
 }
 
+test("who shares a system finds its link right after, also when the list is slow", async ({ context }) => {
+  const page = await signedIn(context, someone());
+  await publish(page, trailDocument);
+  await page.goto("/systems");
+  const dialog = page.getByRole("dialog");
+  const share = async () => {
+    await page.getByRole("button", { name: "More for Winter Trail" }).click();
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+  };
+  await share();
+  await dialog.getByRole("combobox", { name: "Who can use it" }).selectOption("Anyone with the link");
+  await page.route(/\/api\/v1\/systems(\?.*)?$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await share();
+  await expect(dialog.getByRole("textbox", { name: "Link to make a character" })).toBeVisible();
+});
+
 test("a file that is no export says what is wrong", async ({ context }) => {
   const page = await signedIn(context, someone());
   await page.goto("/systems/new");

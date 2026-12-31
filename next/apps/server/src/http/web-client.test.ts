@@ -59,6 +59,10 @@ it("answers the page for every screen, always asked for anew", async () => {
   }
 });
 
+it("does not answer a page where metrics would be", async () => {
+  expect((await get("/metrics")).statusCode).toBe(404);
+});
+
 it("allows the inline script by its hash and nothing else inline", () => {
   const policy = contentPolicy(PAGE);
   expect(policy).toContain("script-src 'self' 'sha256-SMvsNDpfnjuHfEuQmiwN5xVKOubsOJP6wvxn2UhM8x8='");

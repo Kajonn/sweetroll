@@ -104,18 +104,17 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     }
   });
 
-  if (deps.metricsToken !== undefined) {
-    const expected = digest(deps.metricsToken);
-    app.get("/metrics", async (request, reply) => {
-      const header = request.headers.authorization ?? "";
-      const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
-      if (!timingSafeEqual(digest(token), expected)) {
-        return send(reply, "unauthenticated", "A valid metrics token is required.", request.id);
-      }
-      reply.type(metrics.registry.contentType);
-      return metrics.registry.metrics();
-    });
-  }
+  const expected = deps.metricsToken === undefined ? undefined : digest(deps.metricsToken);
+  app.get("/metrics", async (request, reply) => {
+    if (expected === undefined) return reply.callNotFound();
+    const header = request.headers.authorization ?? "";
+    const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
+    if (!timingSafeEqual(digest(token), expected)) {
+      return send(reply, "unauthenticated", "A valid metrics token is required.", request.id);
+    }
+    reply.type(metrics.registry.contentType);
+    return metrics.registry.metrics();
+  });
 
   const registerApi = deps.registerApi;
   if (registerApi !== undefined) {

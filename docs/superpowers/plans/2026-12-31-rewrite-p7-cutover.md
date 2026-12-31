@@ -67,5 +67,7 @@ Settled as recommended. The owner can change any of them.
 |---|---|
 | P7.1 Image | Done. `next/Dockerfile` (326 MB, runs as `node`), `next/railway.json`, and `tools/image/check.ts`, which starts the image as an acceptance site: production settings, PostgreSQL, a real ClamAV. CI does the same in the job `image`. |
 | P7.2 Journeys against any address | Done. `SWEETROLL_APP_URL` names the server. Every browser test of the app runs against the image behind HTTPS, with two more for what only a deployment shows (`tests/deployed`): every file with the right content, and the scanner refusing a file. All 13 `hosted/*` rows are proved. The current app also tests text of twice the size; the rewrite now does too, and four places were too narrow for it. |
-| P7.3–P7.6 | To do |
+| P7.3 Operations | Done. `next/docs/operations.md` takes the place of six documents. `next/ops/` has scripts that back up, restore and prune, and the alerts. The image check makes a backup, restores it and starts a server on it; a test checks that every metric and route that an alert names exists. |
+| P7.4 The fifth-edition system | Done. Its publish script ran unchanged against the image, in 2 seconds. Its sheet opens in the client without a fault. It was very long, because each number and each roll had a line of its own: a number and the one roll after it now share a line. |
+| P7.5–P7.6 | To do |
 | P7.7–P7.9 | Wait for the owner |

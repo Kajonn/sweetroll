@@ -2,15 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import type { CharacterActivity } from "@sweetroll/contracts";
 import { expect, expectDrawnWell, signedIn, someone, test } from "../support/app.ts";
 import { api, characterOn, publish } from "../support/data.ts";
-import {
-  diceRules,
-  drawnDice,
-  expectDice,
-  fallingDice,
-  prefer,
-  type Roll,
-  rollsAsked,
-} from "../support/dice.ts";
+import { diceRules, expectDice, fallingDice, prefer, type Roll, rollsAsked } from "../support/dice.ts";
 import { HEIGHTS, WIDTHS } from "../support/layout.ts";
 import { sheetOf } from "../support/sheet.ts";
 
@@ -91,12 +83,7 @@ test("dice stay in sight when the screen turns", async ({ context }) => {
   await sheet.button("Throw twenty").click();
   await expectDice(page, BLUE);
   await page.setViewportSize({ width: 720, height: 360 });
-  await expect
-    .poll(async () => {
-      const drawn = await drawnDice(page).catch(() => undefined);
-      return drawn && drawn.inside && drawn.width > drawn.height;
-    })
-    .toBe(true);
+  await expectDice(page, BLUE);
   await expect(sheet.result("Throw twenty")).toBeVisible({ timeout: 10_000 });
 });
 

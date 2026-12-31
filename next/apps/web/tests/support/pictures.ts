@@ -19,7 +19,9 @@ const STYLE = `
 
 /**
  * Compares what is drawn with the pictures that are kept of it, one for each
- * width. What is different every time is covered.
+ * width. What is different every time is covered. The kept ones are made with
+ * the Chromium that Playwright downloads: another build spaces letters in
+ * another way, and more of a picture is different then than is allowed.
  */
 export async function expectAsKept(page: Page, name: string, covered: Locator[] = []): Promise<void> {
   await page.addStyleTag({ content: STYLE });

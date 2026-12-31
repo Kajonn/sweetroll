@@ -54,6 +54,31 @@
   color: var(--muted);
 }
 
+.rolls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+/* On one line as long as the longest word of each fits. */
+.rolledValue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rolledValue > * {
+  display: grid;
+  flex: 1 1 88px;
+  min-inline-size: min-content;
+  max-inline-size: 180px;
+}
+
+.rolledValue > :last-child {
+  flex: 2 1 160px;
+  max-inline-size: none;
+}
+
 .slotHead {
   display: flex;
   align-items: center;

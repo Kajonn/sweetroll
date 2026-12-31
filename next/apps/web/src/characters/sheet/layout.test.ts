@@ -25,6 +25,30 @@ it("leaves out a first heading that repeats the section, and pictures", () => {
   expect(kinds(blocks(heading("Gifts"), heading("Hero")))).toEqual(["heading", "heading"]);
 });
 
+it("puts one number and the one roll after it on a line", () => {
+  const found = blocks(
+    field("might", "Might", "integer", 1),
+    field("grace", "Grace", "integer", 1),
+    action("lift", "Lift"),
+    field("climb", "Climb", "computed", 2),
+    action("climb", "Climb"),
+    field("swim", "Swim", "computed", 3),
+    action("swim", "Swim"),
+    field("home", "Home", "text", "Mill Lane", { constraints: { maxLength: 40 } }),
+    action("travel", "Travel"),
+    field("luck", "Luck", "integer", 1),
+    action("rest", "Rest"),
+    action("wake", "Wake"),
+  );
+  expect(kinds(found)).toEqual(["tiles", "actions", "rolls", "tiles", "actions", "tiles", "actions"]);
+  expect(found[2]).toMatchObject({
+    pairs: [
+      { field: { fieldId: "climb" }, action: { actionId: "climb" } },
+      { field: { fieldId: "swim" }, action: { actionId: "swim" } },
+    ],
+  });
+});
+
 it("puts the actions of an item with the item, and the others in rows", () => {
   const [, gear] = PLAY.view.sheets[0]?.sections ?? [];
   const slot = gear?.elements[0] as ViewElementV1;

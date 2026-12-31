@@ -206,6 +206,12 @@ jobs:
           npm run test:browser -w @sweetroll/web -- --project=deployed --project=app --shard=${{ matrix.part }}/2
       - run: docker logs --tail 100 sweetroll-image-check
         if: failure()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: next-image-pictures-${{ matrix.part }}
+          path: next/apps/web/test-results/**/*.png
+          if-no-files-found: ignore
 
   # The scenario suite over HTTP: every scenario against the current app, and
   # the scenarios the rewrite already supports against the rewrite.

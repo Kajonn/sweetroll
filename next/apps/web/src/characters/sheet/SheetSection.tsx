@@ -52,6 +52,21 @@ function BlockView({ block, within }: { block: Block; within: string }) {
       return <ResourceBlock resource={block.resource} />;
     case "actions":
       return <Actions actions={block.actions} />;
+    case "rolls":
+      return (
+        <div className={styles.rolls}>
+          {block.pairs.map(({ field, action }) => (
+            <div key={field.id} className={styles.rolledValue}>
+              <div>
+                <Tiles label={within} fields={[field]} />
+              </div>
+              <div>
+                <Actions actions={[action]} />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
     case "slot":
       return (
         <div>

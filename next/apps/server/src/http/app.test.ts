@@ -1,6 +1,8 @@
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
 import { type AddressInfo, connect } from "node:net";
 import { Writable } from "node:stream";
+import { apiRoutes } from "@sweetroll/contracts";
 import { pino } from "pino";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -199,6 +201,22 @@ describe("HTTP app", () => {
     });
     expect(allowed.statusCode).toBe(200);
     expect(allowed.body).toContain("sweetroll_http_requests_total");
+  });
+
+  it("has every metric and route that an alert names", async () => {
+    const { app } = await appWithFailingRoutes();
+    await app.inject({ url: "/health/live" });
+    const headers = { authorization: `Bearer ${METRICS_TOKEN}` };
+    const { body } = await app.inject({ url: "/metrics", headers });
+    const alerts = await readFile(new URL("../../../../ops/prometheus/alerts.yml", import.meta.url), "utf8");
+
+    const names = new Set(alerts.match(/\bsweetroll_\w+/g));
+    expect(names.size).toBeGreaterThan(1);
+    for (const name of names) expect(body).toMatch(new RegExp(`^${name}\\{`, "m"));
+    const known = Object.values(apiRoutes).map(({ path }) => `/api/v1${path}`);
+    const routes = [...alerts.matchAll(/route="([^"]+)"/g)].map(([, route = ""]) => route);
+    expect(routes).toHaveLength(1);
+    for (const route of routes) expect(known).toContain(route.replace(/:(\w+)/g, "{$1}"));
   });
 
   it("reports not ready when the database cannot be queried", async () => {

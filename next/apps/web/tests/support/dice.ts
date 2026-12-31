@@ -63,52 +63,69 @@ export const prefer = (page: Page, change: PreferencesPatch) =>
 /** The canvas on which dice fall. It is hidden while there are none. */
 export const fallingDice = (page: Page) => page.locator("canvas[data-dice]");
 
-type Drawn = { hue: number; inside: boolean; width: number; height: number };
-
-/** What of the dice is on the screen right now: their hue, and whether none is cut off. */
-export const drawnDice = (page: Page): Promise<Drawn | undefined> =>
-  fallingDice(page).evaluate(
-    (canvas) =>
-      new Promise<Drawn | undefined>((resolve) => {
-        // After the app has drawn, and before the browser clears it.
-        requestAnimationFrame(() => {
-          const { width, height } = canvas as HTMLCanvasElement;
-          const pen = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
-          pen?.drawImage(canvas as HTMLCanvasElement, 0, 0);
-          const pixels = pen?.getImageData(0, 0, width, height).data ?? new Uint8ClampedArray();
-          let [x, y, count, inside] = [0, 0, 0, true];
-          for (let at = 0; at < width * height; at += 1) {
-            const [red = 0, green = 0, blue = 0, alpha = 0] = pixels.subarray(at * 4, at * 4 + 4);
-            const [most, least] = [Math.max(red, green, blue), Math.min(red, green, blue)];
-            // Shadows and numbers have no color of their own.
-            if (alpha < 250 || most - least < 40) continue;
-            count += 1;
-            const [column, line] = [at % width, Math.floor(at / width)];
-            if (column === 0 || line === 0 || column === width - 1 || line === height - 1) inside = false;
-            const sixth =
-              most === red
-                ? (green - blue) / (most - least)
-                : most === green
-                  ? 2 + (blue - red) / (most - least)
-                  : 4 + (red - green) / (most - least);
-            x += Math.cos((sixth * Math.PI) / 3);
-            y += Math.sin((sixth * Math.PI) / 3);
-          }
-          const hue = (Math.round((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
-          resolve(count === 0 ? undefined : { hue, inside, width, height });
-        });
-      }),
-  );
-
-/** Waits until dice of a color fall on the page, all of them in sight. */
+/**
+ * Waits until dice are on the page, all of them in sight and in this color. It
+ * looks at every frame itself, because dice are only there for a moment, and in
+ * small, because a page that is watched has to go on drawing.
+ */
 export async function expectDice(page: Page, { hue }: { hue: number }): Promise<void> {
-  await expect(fallingDice(page)).toBeVisible();
-  await expect
-    .poll(async () => {
-      const drawn = await drawnDice(page).catch(() => undefined);
-      return drawn && drawn.inside && Math.abs(((drawn.hue - hue + 540) % 360) - 180) < 12;
-    })
-    .toBe(true);
+  const { width = 0, height = 0 } = page.viewportSize() ?? {};
+  const seen = await fallingDice(page).evaluate(
+    (element, { hue, wide }) => {
+      const canvas = element as HTMLCanvasElement;
+      const small = document.createElement("canvas");
+      const pen = small.getContext("2d", { willReadFrequently: true });
+      const look = () => {
+        // Nothing was drawn on it yet.
+        if (canvas.width === 0) return undefined;
+        const scale = Math.min(1, 360 / Math.max(canvas.width, canvas.height));
+        const [width, height] = [Math.ceil(canvas.width * scale), Math.ceil(canvas.height * scale)];
+        Object.assign(small, { width, height });
+        pen?.drawImage(canvas, 0, 0, width, height);
+        const pixels = pen?.getImageData(0, 0, width, height).data ?? [];
+        let [x, y, count, inside] = [0, 0, 0, true];
+        for (let at = 0; at < width * height; at += 1) {
+          const [red = 0, green = 0, blue = 0, alpha = 0] = [0, 1, 2, 3].map((part) => pixels[at * 4 + part]);
+          const [most, least] = [Math.max(red, green, blue), Math.min(red, green, blue)];
+          // Shadows and numbers have no color of their own.
+          if (alpha < 250 || most - least < 40) continue;
+          count += 1;
+          const [column, line] = [at % width, Math.floor(at / width)];
+          if (column === 0 || line === 0 || column === width - 1 || line === height - 1) inside = false;
+          const sixth =
+            most === red
+              ? (green - blue) / (most - least)
+              : most === green
+                ? 2 + (blue - red) / (most - least)
+                : 4 + (red - green) / (most - least);
+          x += Math.cos((sixth * Math.PI) / 3);
+          y += Math.sin((sixth * Math.PI) / 3);
+        }
+        const drawn = (Math.round((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
+        const isWanted =
+          inside && Math.abs(((drawn - hue + 540) % 360) - 180) < 12 && width > height === wide;
+        return count === 0 ? undefined : { isWanted, hue: drawn, inside, width, height };
+      };
+      return new Promise<ReturnType<typeof look>>((resolve) => {
+        const end = performance.now() + 20_000;
+        let last: ReturnType<typeof look>;
+        // Asked for after the app asked for its own next frame, so the dice of this one are drawn.
+        const next = () =>
+          setTimeout(() =>
+            requestAnimationFrame(() => {
+              last = look() ?? last;
+              if (last?.isWanted || performance.now() > end) resolve(last);
+              else next();
+            }),
+          );
+        next();
+      });
+    },
+    // After the screen has turned, the dice of before do not count.
+    { hue, wide: width > height },
+    { timeout: 20_000 },
+  );
+  expect(seen).toMatchObject({ isWanted: true });
 }
 
 type Throw = TableThrows["throws"][number];

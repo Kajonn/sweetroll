@@ -17,6 +17,7 @@ and [P7](../docs/superpowers/plans/2026-12-31-rewrite-p7-cutover.md).
 | `apps/server` | The HTTP server: platform, command kernel, identity, request budgets, and features under `src/features/`: systems, extensions and standalone characters. |
 | `apps/web` | The web client: design components with their stories in `src/design/`, texts in `src/i18n/`, who is signed in in `src/session/`, characters on the device and their queue in `src/sync/`, opening fast and without a network in `src/early/` and `src/offline/`, the frame of the app in `src/shell/`. |
 | `tools/` | Repository checks, such as line budgets; the browser baseline script (`tools/baseline/`); the comparison with the current app (`tools/parity/`); a load run against either app (`tools/load/`); the spec ledger and link check (`tools/spec/`). |
+| `ops/`, `docs/operations.md` | Backing up, restoring and watching a deployment, and what to do when something is wrong. |
 | `spec/` | The rewrite's present-tense specification, its decision log (`spec/decisions/`) and the generated parity inventory. Start at `spec/README.md`. |
 
 ## Work locally

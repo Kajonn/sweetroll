@@ -214,6 +214,8 @@ function useStartOfScreen(path: string): void {
     updates.between();
     if (!wentBack.current) {
       window.scrollTo(0, 0);
+      // Where someone typed on the last screen. Firefox would go on from there with Shift+Tab, and leave the page.
+      window.getSelection()?.removeAllRanges();
       document.getElementById("content")?.focus({ preventScroll: true });
     }
     wentBack.current = false;

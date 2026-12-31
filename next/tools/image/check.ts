@@ -4,19 +4,23 @@
  *   DATABASE_URL=postgres://… SWEETROLL_CLAMD_HOST=127.0.0.1 node tools/image/check.ts sweetroll-next
  *
  * The settings are those of an acceptance site: production, with test sign-in
- * and API tokens. The database has to be empty. The container uses the network of this machine
- * and listens on PORT, or 3000. With `--keep` it is left running, for the browser tests.
+ * and API tokens. The database has to be empty, and its user may make another
+ * one: a backup is restored into that. The container uses the network of this
+ * machine and listens on PORT, or 3000. With `--keep` it is left running, for
+ * the browser tests.
  */
 import { execFile } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
+import { resolve } from "node:path";
 import { promisify } from "node:util";
 
+import pg from "pg";
 import sharp from "sharp";
 import { read } from "../parity/accounts.ts";
 
 const run = promisify(execFile);
-const [image] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
-if (image === undefined) throw new Error("Name the image to check.");
+const [image = ""] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
+if (image === "") throw new Error("Name the image to check.");
 const { DATABASE_URL = "", SWEETROLL_CLAMD_HOST = "", PORT = "3000" } = process.env;
 if (DATABASE_URL === "" || SWEETROLL_CLAMD_HOST === "")
   throw new Error("DATABASE_URL and SWEETROLL_CLAMD_HOST are required.");
@@ -103,23 +107,36 @@ async function portrait(): Promise<() => Promise<string>> {
 const bare = await run("docker", ["run", "--rm", image]).catch((failure) => failure);
 expect(bare.code === 1 && /is required/.test(bare.stderr), "without its settings it stops and names one");
 
-const network = ["--network", "host", "-e", `DATABASE_URL=${DATABASE_URL}`];
-await docker("run", "--rm", ...network, image, "node", "apps/server/src/db-init.ts");
-await docker(
-  ...["run", "--detach", "--name", NAME, "--volume", `${NAME}:/app/data/media`, ...network],
-  ...["-e", `PORT=${PORT}`, "-e", `AUTHORITATIVE_ROLL_SECRET=${randomBytes(32).toString("hex")}`],
-  ...["-e", `SWEETROLL_CLAMD_HOST=${SWEETROLL_CLAMD_HOST}`, "-e", "SWEETROLL_TEST_AUTH=true"],
-  ...[
-    "-e",
-    "SWEETROLL_PHYSICAL_DICE=true",
-    "-e",
-    "SWEETROLL_PERSONAL_TOKENS=true",
-    "-e",
-    "TRUSTED_PROXY_CIDRS=127.0.0.1,::1",
-  ],
-  image,
-);
-await ready();
+const settings = (values: Record<string, string>) => [
+  ...["--network", "host"],
+  ...Object.entries(values).flatMap(([name, value]) => ["-e", `${name}=${value}`]),
+];
+const secret = randomBytes(32).toString("hex");
+
+/** Starts the server as this container, with its pictures in a volume of the same name. */
+async function start(name: string, database: string): Promise<void> {
+  await docker(
+    ...["run", "--detach", "--name", name, "--volume", `${name}:/app/data/media`],
+    ...settings({
+      DATABASE_URL: database,
+      PORT,
+      AUTHORITATIVE_ROLL_SECRET: secret,
+      SWEETROLL_CLAMD_HOST,
+      SWEETROLL_TEST_AUTH: "true",
+      SWEETROLL_PHYSICAL_DICE: "true",
+      SWEETROLL_PERSONAL_TOKENS: "true",
+      TRUSTED_PROXY_CIDRS: "127.0.0.1,::1",
+    }),
+    image,
+  );
+  await ready();
+}
+const remove = (name: string) =>
+  docker("rm", "--force", "--volumes", name).then(() => docker("volume", "rm", name));
+
+const initialize = ["node", "apps/server/src/db-init.ts"];
+await docker("run", "--rm", ...settings({ DATABASE_URL }), image, ...initialize);
+await start(NAME, DATABASE_URL);
 const processes = await docker("top", NAME, "-eo", "pid,uid,args");
 const owners = processes
   .split("\n")
@@ -141,11 +158,40 @@ await docker("restart", "--time", "20", NAME);
 await ready();
 expect(before.length > 0 && (await picture()) === before, "a picture is still there after a restart");
 
+// The tools of PostgreSQL have to be of the server's version, so they come from its image.
+const COPY = `${NAME}-copy`;
+const client = new pg.Client({ connectionString: DATABASE_URL });
+await client.connect();
+const { rows } = await client.query<{ major: number }>(
+  "SELECT current_setting('server_version_num')::int / 10000 AS major",
+);
+const copied = new URL(DATABASE_URL);
+copied.pathname += "_copy";
+await client.query(`CREATE DATABASE ${pg.escapeIdentifier(copied.pathname.slice(1))}`);
+const operate = (script: string, volume: string, database: string) =>
+  docker(
+    ...["run", "--rm", "--volume", `${resolve(import.meta.dirname, "../../ops")}:/ops:ro`],
+    ...["--volume", `${volume}:/pictures`, "--volume", `${NAME}-backups:/backups`],
+    ...settings({ DATABASE_URL: database, SWEETROLL_MEDIA_DIR: "/pictures" }),
+    ...[`postgres:${rows[0]?.major}-alpine`, "sh", `/ops/${script}.sh`, "/backups/one"],
+  );
+await operate("backup", NAME, DATABASE_URL);
+await operate("restore", COPY, copied.href);
+const again = await operate("restore", COPY, copied.href).catch((failure: Error) => failure);
+expect(again instanceof Error, "a backup is not restored over what is there");
+
 await docker("stop", "--time", "20", NAME);
 const exit = await docker("inspect", "--format", "{{.State.ExitCode}}", NAME);
 expect(exit === "0", "it stops by itself when it is asked to");
 
+await start(COPY, copied.href);
+expect((await picture()) === before, "a server on a restored backup knows the person and has the picture");
+await remove(COPY);
+await docker("volume", "rm", `${NAME}-backups`);
+await client.query(`DROP DATABASE ${pg.escapeIdentifier(copied.pathname.slice(1))}`);
+await client.end();
+
 if (process.argv.includes("--keep")) {
   await docker("start", NAME);
   await ready();
-} else await docker("rm", "--volumes", NAME).then(() => docker("volume", "rm", NAME));
+} else await remove(NAME);

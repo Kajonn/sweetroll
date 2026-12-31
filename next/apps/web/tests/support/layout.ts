@@ -74,11 +74,12 @@ export function layoutProblems(page: Page): Promise<string[]> {
 
     const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
+    const asksForThem = localStorage.getItem("sweetroll.debug") === "on";
     const internal = /\b[a-z0-9]+(?:_[a-z0-9]+)+\b|\b[0-9a-f]{8}-[0-9a-f]{4}-/i;
     for (let node = texts.nextNode(); node !== null; node = texts.nextNode()) {
       if (node.parentElement === null || !shown(node.parentElement)) continue;
       if (node.parentElement.closest("script, style, code") !== null) continue;
-      if (internal.test(node.textContent ?? ""))
+      if (!asksForThem && internal.test(node.textContent ?? ""))
         problems.push(`"${node.textContent}" is a name for the app.`);
       if (node.parentElement.closest("option") !== null) continue;
       for (const word of (node.textContent ?? "").matchAll(/[\p{L}\p{N}]+/gu)) {

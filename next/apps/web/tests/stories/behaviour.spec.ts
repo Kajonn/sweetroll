@@ -22,9 +22,14 @@ test("a resource changes by a step, by an amount and to a value", async ({ page 
   await value.click();
   await page.getByRole("button", { name: "Set to this" }).click();
   await expect(page.getByText("Type a number.")).toBeVisible();
-  await amount.fill("0");
+  await amount.fill("1");
   await page.getByRole("button", { name: "Set to this" }).click();
+  await less.press("Enter");
   await expect(less).toBeDisabled();
+  // Nothing is left to take, and whoever moves with the keyboard is still there.
+  await expect(less).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Health: 0/20. Change" })).toBeVisible();
 });
 
 test("a dialog keeps the focus and gives it back", async ({ page }) => {

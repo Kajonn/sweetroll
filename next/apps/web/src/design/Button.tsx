@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import styles from "./Button.module.css";
 import { classes } from "./classes.ts";
 
@@ -13,6 +13,17 @@ export const buttonLook = (look: Look): string => classes(styles.button, styles[
 
 export const iconButtonLook = (look: "plain" | "quiet"): string =>
   classes(styles.button, styles.icon, styles[look]);
+
+/**
+ * How a button is switched off. It keeps its place and the focus, which a
+ * browser would take from a button with `disabled`: whoever moves with the
+ * keyboard or listens to the screen would be lost, for example when "+" has
+ * reached the maximum.
+ */
+export const pressable = (off: boolean, onClick: Native["onClick"]) => ({
+  "aria-disabled": off || undefined,
+  onClick: off ? (event: MouseEvent) => event.preventDefault() : onClick,
+});
 
 export type ButtonProps = Native & {
   children: ReactNode;
@@ -32,6 +43,7 @@ export function Button({
   wide = false,
   className,
   children,
+  disabled = false,
   onClick,
   ...rest
 }: ButtonProps) {
@@ -41,8 +53,7 @@ export function Button({
       type={submit ? "submit" : "button"}
       className={classes(styles.button, styles[look], wide && styles.wide, className)}
       aria-busy={busy || undefined}
-      aria-disabled={busy || undefined}
-      onClick={busy ? (event) => event.preventDefault() : onClick}
+      {...pressable(disabled || busy, onClick)}
     >
       {Icon && <Icon size={20} aria-hidden />}
       <span>{children}</span>
@@ -57,10 +68,19 @@ export type IconButtonProps = Native & {
   look?: "plain" | "quiet";
 };
 
-export function IconButton({ label, icon: Icon, look = "quiet", className, ...rest }: IconButtonProps) {
+export function IconButton({
+  label,
+  icon: Icon,
+  look = "quiet",
+  className,
+  disabled = false,
+  onClick,
+  ...rest
+}: IconButtonProps) {
   return (
     <button
       {...rest}
+      {...pressable(disabled, onClick)}
       type="button"
       className={classes(iconButtonLook(look), className)}
       aria-label={label}

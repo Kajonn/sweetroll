@@ -1,0 +1,69 @@
+# Rewrite P7: cutover
+
+**Status: in progress.** Written on owner instruction 2026-12-30 ("Continue with
+the whole plan until you reach a point where my input is required"). Section 4
+lists what only the owner can do.
+
+Parent plan: [clean-slate rewrite](2026-12-02-clean-slate-rewrite.md), phase P7.
+Previous phase: [P6 web client](2026-12-30-rewrite-p6-web.md).
+
+## 1. What this phase delivers
+
+The rewrite takes the place of the current app: in the repository, on the
+acceptance site and in production. The current app stays deployable until then,
+and stays in the history under the tag `legacy-final`.
+
+There is no release tag and all data is test data, so nothing is migrated: the
+databases and the picture volumes start empty.
+
+## 2. Choices
+
+Settled as recommended. The owner can change any of them.
+
+| ID | Choice | Why |
+|---|---|---|
+| K1 | **Two pull requests.** #130 brings `next/` in beside the current app and changes nothing that runs. A second one moves `next/` to the root and deletes the current app. | The first is safe to merge at any time. The second is one step to review, to deploy and to take back. |
+| K2 | **The same Railway services, new databases.** The root `Dockerfile` and `railway.json` become those of the rewrite. | No new services, domains or tokens. Going back is a deployment of `legacy-final` with a fresh database. |
+| K3 | **What can be proved without the hosted site is proved in CI**, on the real container image with a real virus scanner and `NODE_ENV=production`. The hosted run repeats the same journeys against the site's address. | Most faults of a deployment (a missing file, a wrong right, a refused cookie) show in the image already. |
+| K4 | **Production stays locked** as it is today until real sign-in exists. OD-05 does not hold up the cutover. | The cutover changes the app, not who can use it. |
+| K5 | **Real sign-in comes after the cutover**, as a plan of its own on the rewrite's identity module. It takes the choices of PR #32 (Google first, email links later) that the owner has not decided yet. | It is a feature that the current app does not have. |
+| K6 | **Open pull requests.** #55 is closed: OD-08 decides which open-licence systems ship, and until then such a system lives in a repository of its own, as the fifth-edition one does. #83 is merged before the cutover as a record. #32 is closed in favour of the plan of K5. #128 and the version bumps are for the current app and are closed when it goes; the rewrite has its own versions. | They change code that will be gone. |
+
+## 3. Tasks
+
+| Task | Work | Done when |
+|---|---|---|
+| **P7.1 Image** | A container image of the rewrite: server, built client, database initializer. The process does not run as root, also with a volume that belongs to root. CI builds it and starts it as in production. | The image answers `/health/ready`, serves the client, keeps a picture over a restart, and refuses to start without its settings. |
+| **P7.2 Journeys against any address** | The browser journeys that the `hosted/*` rows of the inventory stand for: signing in and out, a picture through the real scanner, offline play and review, a device that changes hands, the display, shared dice. They take the address from the environment. | Green in CI against the image; the rows of the inventory are proved. |
+| **P7.3 Operations** | Metrics, alerts, backup and restore, and the runbook, checked against the rewrite. | A backup of the image's database and pictures is restored and read. Every metric that an alert names exists. |
+| **P7.4 The fifth-edition system** | Its publish script runs against the image. | It publishes and makes its character without a change, or the change that it needs is known. |
+| **P7.5 Comparison** | Speed, load and size next to the baseline of P0. | A record with all numbers of the parent plan's Section 2.1. |
+| **P7.6 The second pull request** | `next/` moves to the root; the current app, its workflows and its documents go; `spec/` takes the place of `design_v2.md`; `AGENTS.md`, `README.md` and Dependabot are written for the new layout. | CI is green on the new layout, and nothing refers to a file that is gone. |
+| **P7.7 Acceptance site** | Deployed from the second pull request to a fresh database. The hosted journeys run there, and the speed is measured there. | Green at the site's address. |
+| **P7.8 Playtest** | One GM and three players play a session with the rewrite. Time from the invitation link to the first roll; whether the GM runs the session from one screen. | The problems are ranked, and none of them stops a session. |
+| **P7.9 Switch** | Tag `legacy-final`, merge, reset production, deploy. | Production serves the rewrite, locked, with its own checks green. |
+
+## 4. What only the owner can do
+
+| What | Needed for |
+|---|---|
+| Say yes to merging #130 | The second pull request |
+| Reset the acceptance database and its picture volume, and start **Deploy PR to acceptance** | P7.7 |
+| Find three players and an evening | P7.8 |
+| Say yes to tagging, merging the second pull request, and resetting and deploying production | P7.9 |
+| Choose the sign-in providers (OD-05) and create their accounts | Opening production, after the cutover |
+
+## 5. Risks
+
+| Risk | Answer |
+|---|---|
+| The rewrite fails on the hosted site in a way that the image did not show | It is deployed to acceptance from the pull request first; production follows only after the journeys and the playtest. |
+| Something is deleted that is still needed | The second pull request lists what goes and why; everything stays under `legacy-final`. |
+| Browsers keep the old app's offline shell | The rewrite's service worker takes the address of the old one and removes its caches. This is checked in P7.2. |
+
+## 6. Progress
+
+| Task | State |
+|---|---|
+| P7.1–P7.6 | To do |
+| P7.7–P7.9 | Wait for the owner |

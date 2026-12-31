@@ -1,0 +1,180 @@
+{
+  "measuredAt": "2026-12-31T14:25:52.060Z",
+  "label": "rewrite at the exit of P6, simulated dice on",
+  "target": "rewrite",
+  "baseUrl": "http://127.0.0.1:4820",
+  "browser": "158.0.8127.36",
+  "profile": {
+    "viewport": {
+      "width": 360,
+      "height": 640
+    },
+    "latencyMs": 150,
+    "downloadKbitPerSecond": 1600,
+    "uploadKbitPerSecond": 750,
+    "cpuSlowdown": 4
+  },
+  "runs": 5,
+  "sheetOpen": {
+    "coldMs": 1484,
+    "coldTransferKB": 130.4,
+    "warmMs": 419,
+    "offlineMs": 364
+  },
+  "firstScreenJavaScript": {
+    "gzipKB": 123,
+    "transferKB": 114.7,
+    "scripts": [
+      {
+        "url": "/assets/index-DuiIWBvt.js",
+        "transferBytes": 82254,
+        "gzipBytes": 95150
+      },
+      {
+        "url": "/assets/shared-BWmvGSEx.js",
+        "transferBytes": 6827,
+        "gzipBytes": 6954
+      },
+      {
+        "url": "/assets/play-BvFv5Ydg.js",
+        "transferBytes": 4628,
+        "gzipBytes": 4552
+      },
+      {
+        "url": "/assets/SheetDialogs-CnP077Iy.js",
+        "transferBytes": 4629,
+        "gzipBytes": 4543
+      },
+      {
+        "url": "/assets/Character-DajRFwrd.js",
+        "transferBytes": 3624,
+        "gzipBytes": 3447
+      },
+      {
+        "url": "/assets/sheet-DiMN4Fx7.js",
+        "transferBytes": 2757,
+        "gzipBytes": 2479
+      },
+      {
+        "url": "/assets/status-B8ntUCAF.js",
+        "transferBytes": 1788,
+        "gzipBytes": 1423
+      },
+      {
+        "url": "/assets/values-iNnCew_l.js",
+        "transferBytes": 1767,
+        "gzipBytes": 1389
+      },
+      {
+        "url": "/assets/characters-Df2fxSyX.js",
+        "transferBytes": 1639,
+        "gzipBytes": 1239
+      },
+      {
+        "url": "/assets/field-D6bUHudK.js",
+        "transferBytes": 1113,
+        "gzipBytes": 677
+      },
+      {
+        "url": "/assets/little-DAbWWdp-.js",
+        "transferBytes": 1217,
+        "gzipBytes": 469
+      },
+      {
+        "url": "/assets/image-plus-D7QrzJ8v.js",
+        "transferBytes": 889,
+        "gzipBytes": 273
+      },
+      {
+        "url": "/assets/trash-BEeFDGxc.js",
+        "transferBytes": 872,
+        "gzipBytes": 247
+      },
+      {
+        "url": "/assets/audience-R0ErHVhp.js",
+        "transferBytes": 705,
+        "gzipBytes": 176
+      }
+    ]
+  },
+  "apiCallsPerSheetOpen": {
+    "calls": 3,
+    "settle": {
+      "quietMs": 2000,
+      "maxMs": 10000
+    },
+    "byPath": {
+      "GET /api/v1/characters/:id/events": 1,
+      "GET /api/v1/characters/:id/play": 1,
+      "GET /api/v1/session": 1
+    }
+  },
+  "idleGmCampaignTab": {
+    "windowSeconds": 60,
+    "requests": 0,
+    "requestsPerMinute": 0,
+    "byPath": {}
+  },
+  "samples": [
+    {
+      "coldMs": 1457,
+      "coldTransferBytes": 130377,
+      "apiCalls": {
+        "GET /api/v1/characters/:id/events": 1,
+        "GET /api/v1/characters/:id/play": 1,
+        "GET /api/v1/session": 1
+      },
+      "warmMs": 327,
+      "offlineMs": 372,
+      "scriptGzipBytes": 123018
+    },
+    {
+      "coldMs": 1456,
+      "coldTransferBytes": 123282,
+      "apiCalls": {
+        "GET /api/v1/characters/:id/events": 1,
+        "GET /api/v1/characters/:id/play": 1,
+        "GET /api/v1/session": 1
+      },
+      "warmMs": 441,
+      "offlineMs": 313,
+      "scriptGzipBytes": 117779
+    },
+    {
+      "coldMs": 1538,
+      "coldTransferBytes": 138255,
+      "apiCalls": {
+        "GET /api/v1/characters/:id/events": 1,
+        "GET /api/v1/characters/:id/play": 1,
+        "GET /api/v1/session": 1
+      },
+      "warmMs": 399,
+      "offlineMs": 458,
+      "scriptGzipBytes": 127501
+    },
+    {
+      "coldMs": 1564,
+      "coldTransferBytes": 138255,
+      "apiCalls": {
+        "GET /api/v1/characters/:id/events": 1,
+        "GET /api/v1/characters/:id/play": 1,
+        "GET /api/v1/session": 1
+      },
+      "warmMs": 460,
+      "offlineMs": 364,
+      "scriptGzipBytes": 127501
+    },
+    {
+      "coldMs": 1484,
+      "coldTransferBytes": 127911,
+      "apiCalls": {
+        "GET /api/v1/characters/:id/events": 1,
+        "GET /api/v1/characters/:id/play": 1,
+        "GET /api/v1/session": 1
+      },
+      "warmMs": 419,
+      "offlineMs": 317,
+      "scriptGzipBytes": 122322
+    }
+  ]
+}

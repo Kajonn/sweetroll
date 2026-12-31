@@ -1,7 +1,7 @@
 import { Dices, type LucideIcon, Settings2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { texts } from "../i18n/texts.ts";
-import { IconButton } from "./Button.tsx";
+import { IconButton, pressable } from "./Button.tsx";
 import styles from "./RollButton.module.css";
 
 const t = texts("rollButton", { options: "Options for {name}" });
@@ -29,9 +29,8 @@ export function RollButton({
       <button
         type="button"
         className={styles.roll}
-        disabled={disabled}
         aria-busy={busy || undefined}
-        onClick={busy ? undefined : onRoll}
+        {...pressable(disabled || busy, onRoll)}
       >
         <Icon size={22} aria-hidden />
         <span>

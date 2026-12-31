@@ -4,8 +4,9 @@ The rewrite described in the [clean-slate rewrite plan](../docs/superpowers/plan
 Tasks and progress are in the implementation plans for [P0–P1](../docs/superpowers/plans/2026-12-15-rewrite-p0-p1-implementation.md),
 [P2](../docs/superpowers/plans/2026-12-29-rewrite-p2-systems.md), [P3](../docs/superpowers/plans/2026-12-30-rewrite-p3-characters.md),
 [P4](../docs/superpowers/plans/2026-12-30-rewrite-p4-campaigns.md)
-[P5](../docs/superpowers/plans/2026-12-30-rewrite-p5-scenes.md)
-and [P6](../docs/superpowers/plans/2026-12-30-rewrite-p6-web.md).
+[P5](../docs/superpowers/plans/2026-12-30-rewrite-p5-scenes.md),
+[P6](../docs/superpowers/plans/2026-12-30-rewrite-p6-web.md)
+and [P7](../docs/superpowers/plans/2026-12-31-rewrite-p7-cutover.md).
 
 ## Layout
 

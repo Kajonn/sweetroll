@@ -29,11 +29,11 @@
   cursor: pointer;
 }
 
-.roll:hover:enabled {
+.roll:hover:not([aria-disabled="true"]) {
   background: var(--hover);
 }
 
-.roll:disabled {
+.roll[aria-disabled="true"]:not([aria-busy]) {
   cursor: default;
   opacity: 0.55;
 }

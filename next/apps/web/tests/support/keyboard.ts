@@ -20,6 +20,12 @@ const focusProblem = (page: Page) =>
     return `"${name}" has the focus, but <${there?.tagName.toLowerCase()} class="${there?.className}"> lies over it.`;
   });
 
+const focusName = (page: Page) =>
+  page.evaluate(() => {
+    const { tagName, textContent, ariaLabel } = document.activeElement ?? document.body;
+    return `<${tagName.toLowerCase()} ${(ariaLabel ?? textContent ?? "").trim().slice(0, 20)}>`;
+  });
+
 /**
  * Moves with Tab until this has the focus, or back with Shift when it comes
  * earlier on the page, as someone without a mouse does. Every stop on the way
@@ -37,10 +43,14 @@ export async function tabTo(target: Locator, stops = 60): Promise<void> {
       if (now === null || now === document.body) return false;
       return (now.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
     });
-  for (let stop = 0; !(await reached()); stop += 1) {
-    if (stop === stops) throw new Error(`Tab did not reach ${target} in ${stops} steps.`);
-    await page.keyboard.press((await isEarlier()) ? "Shift+Tab" : "Tab");
+  const way = [await focusName(page)];
+  while (!(await reached())) {
+    if (way.length > stops)
+      throw new Error(`Tab did not reach ${target} in ${stops} steps. The way: ${way.join(" ")}`);
+    const key = (await isEarlier()) ? "Shift+Tab" : "Tab";
+    await page.keyboard.press(key);
     expect(await focusProblem(page)).toBeUndefined();
+    way.push(`${key} ${await focusName(page)}`);
   }
 }
 

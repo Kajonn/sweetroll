@@ -148,6 +148,8 @@ describe("a sheet", () => {
     const thrown = { attemptId: "a1", settlement: { tick: 60, dice: [] } };
     const told: unknown[] = [];
     const answers = Promise.withResolvers<never>();
+    // The answer can fail before the sheet starts to wait for it.
+    answers.promise.catch(() => undefined);
     const first = await editing({
       send: async (order) => {
         told.push(order.thrown);

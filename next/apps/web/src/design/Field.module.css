@@ -48,6 +48,13 @@ textarea.control {
   font-weight: 600;
 }
 
+.range {
+  inline-size: 100%;
+  min-block-size: var(--target);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .select {
   text-overflow: ellipsis;
 }

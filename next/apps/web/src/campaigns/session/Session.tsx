@@ -23,6 +23,8 @@ const t = texts("session", { ofCharacter: "{name}: {title}" });
 
 /** Rarely needed, and only after an answer of the server. */
 const LIVE_MESSAGES = page(() => import("./LiveMessages.tsx"));
+/** Draws a picture, which not every campaign has. */
+const SCENE = page(() => import("../scenes/SessionScene.tsx"));
 const REVIEW = page(() => import("../../characters/Review.tsx"));
 
 const NOTHING: readonly TableEvent[] = [];
@@ -30,7 +32,9 @@ const NOTHING: readonly TableEvent[] = [];
 /** What a GM needs while they play: everyone's state, the notes and the last rolls. */
 export default function Session() {
   const [{ rows, decks, cut, problem }, board] = useBoard();
-  const { connected } = useCampaign();
+  const { connected, overview } = useCampaign();
+  const { shownSceneId = null, latestSceneId = null } = overview.prepared ?? {};
+  const sceneId = shownSceneId ?? latestSceneId;
   const events = useLatest().data?.events ?? NOTHING;
   const wide = useWide();
   const [last, setLast] = useResult(board);
@@ -59,6 +63,7 @@ export default function Session() {
   );
   const side = (
     <>
+      {sceneId && <Part key={sceneId} page={SCENE} sceneId={sceneId} isShown={sceneId === shownSceneId} />}
       <RecentNotes />
       <LatestRolls events={events} />
     </>

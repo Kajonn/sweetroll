@@ -53,6 +53,8 @@ export function layoutProblems(page: Page): Promise<string[]> {
         style.display !== "inline" &&
         !["auto", "scroll"].includes(style.overflowX) &&
         style.textOverflow !== "ellipsis" &&
+        // What hangs over an edge on purpose, such as the name under a token, is looked at by itself.
+        ![...element.children].some((child) => getComputedStyle(child).position === "absolute") &&
         element.scrollWidth > element.clientWidth + 1
       )
         problems.push(`${name(element)} holds ${element.scrollWidth} px in ${element.clientWidth} px.`);

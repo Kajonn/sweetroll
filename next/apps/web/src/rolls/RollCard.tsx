@@ -1,6 +1,6 @@
 import type { Roll } from "@sweetroll/contracts";
 import type { ReactNode } from "react";
-import { RollResult, type ShownCard } from "../design/Roll.tsx";
+import { RollResult, type ShownCard } from "../design/RollResult.tsx";
 import { valueText } from "../fields/values.ts";
 import { texts } from "../i18n/texts.ts";
 import { audienceName } from "./audience.ts";

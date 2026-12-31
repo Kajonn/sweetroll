@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { classes } from "./classes.ts";
+import { initials } from "./initials.ts";
 import styles from "./Surface.module.css";
 
 /** A titled part of a screen. */
@@ -127,16 +128,10 @@ export function Portrait({
   description?: string | undefined;
   size?: "s" | "m" | "l";
 }) {
-  const letters = name
-    .split(/\s+/)
-    .map((word) => word[0] ?? "")
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
   const alt = src === undefined ? "" : (description ?? "");
   return (
     <span className={classes(styles.portrait, styles[`portrait-${size}`])} aria-hidden={alt === ""}>
-      {src === undefined ? letters : <img src={src} alt={alt} />}
+      {src === undefined ? initials(name) : <img src={src} alt={alt} />}
     </span>
   );
 }

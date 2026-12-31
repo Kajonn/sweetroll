@@ -1,5 +1,5 @@
 import type { Roll } from "@sweetroll/contracts";
-import type { ShownDie } from "../design/Roll.tsx";
+import type { ShownDie } from "../design/RollResult.tsx";
 import { isEmpty, valueText } from "../fields/values.ts";
 import { formatNumber, texts } from "../i18n/texts.ts";
 

@@ -27,6 +27,13 @@
   --radius-panel: 12px;
   --radius-pill: 999px;
 
+  /* On the picture of a scene, which has colors of its own in every theme. */
+  --fog: #10201d;
+  --on-map: #ffffff;
+  --token: #224b40;
+  --painted: #f6c76b;
+  --chosen: #ffd24d;
+
   --danger: #b3261e;
   --on-danger: #ffffff;
   --danger-text: #a3211a;

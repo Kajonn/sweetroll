@@ -2,7 +2,7 @@ import type { Roll } from "@sweetroll/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useCall } from "../../api/client.ts";
 import { Button } from "../../design/Button.tsx";
-import { RollResult } from "../../design/Roll.tsx";
+import { RollResult } from "../../design/RollResult.tsx";
 import { texts } from "../../i18n/texts.ts";
 import { RollCard } from "../../rolls/RollCard.tsx";
 import { findAction } from "../../sync/subject.ts";

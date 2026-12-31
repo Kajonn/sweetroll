@@ -1,5 +1,6 @@
 import { Button } from "./Button.tsx";
-import { RollButton, RollResult } from "./Roll.tsx";
+import { RollButton } from "./RollButton.tsx";
+import { RollResult } from "./RollResult.tsx";
 import { SyncStatus } from "./SyncStatus.tsx";
 import type { Stories } from "./stories/story.ts";
 

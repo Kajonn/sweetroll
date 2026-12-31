@@ -283,6 +283,14 @@ const at = (design: string, proof: Proof): Mapped => ({ design, proof });
  */
 export const PROVED_IN_REWRITE: Readonly<Record<string, readonly string[]>> = {
   "e2e/acceptance.spec.ts": ["creator", "systems"],
+  "e2e/campaignAccessibility.spec.ts": [
+    "campaign-characters",
+    "display",
+    "members",
+    "notes",
+    "scenes",
+    "session",
+  ],
   "e2e/campaignDerivedTemplates.spec.ts": ["campaign-items", "push", "table"],
   "e2e/campaignJourney.spec.ts": ["campaign-activity", "campaign-characters", "members", "notes", "session"],
   "e2e/campaignProposals.spec.ts": ["campaign-items", "table"],
@@ -323,6 +331,11 @@ export const PROVED_IN_REWRITE: Readonly<Record<string, readonly string[]>> = {
   "e2e/rulesEdgeStates.spec.ts": ["creator", "table-rolls"],
   "e2e/rulesGrammar.spec.ts": ["creator", "table-rolls"],
   "e2e/rulesOutcomes.spec.ts": ["creator", "table-rolls"],
+  "e2e/sceneDisplayJourney.spec.ts": ["display", "scenes"],
+  "e2e/sceneFogBrush.spec.ts": ["scene-editor", "scenes"],
+  "e2e/sceneImageTokens.spec.ts": ["display", "scene-editor", "scenes"],
+  "e2e/sceneTokenGestures.spec.ts": ["scene-editor"],
+  "e2e/sceneVisualControls.spec.ts": ["display", "scene-editor", "scenes"],
   "e2e/smoke.spec.ts": ["shell"],
   "e2e/systemVersionUpgrade.spec.ts": ["campaign-settings", "manage"],
   "e2e/tableJourney.spec.ts": ["creator", "session", "table"],

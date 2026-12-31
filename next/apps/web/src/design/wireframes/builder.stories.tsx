@@ -16,7 +16,7 @@ import { CheckField, NumberField, SelectField, TextField } from "../Field.tsx";
 import { Group, PageHead, Stack } from "../Frame.tsx";
 import { List, Row, Stat, Stats } from "../List.tsx";
 import { Resource } from "../Resource.tsx";
-import { RollButton } from "../Roll.tsx";
+import { RollButton } from "../RollButton.tsx";
 import { Badge, Section } from "../Surface.tsx";
 import { SyncStatus } from "../SyncStatus.tsx";
 import type { Stories } from "../stories/story.ts";

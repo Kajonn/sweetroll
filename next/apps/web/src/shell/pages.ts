@@ -56,7 +56,8 @@ export function Part<Props extends object>({
   ...props
 }: { page: Page<Props>; meanwhile?: ReactNode } & Props): ReactNode {
   const online = useOnline();
-  const [Loaded, setLoaded] = useState(() => page.loaded());
+  const [, drawAgain] = useState(0);
+  const Loaded = page.loaded();
   useEffect(() => {
     // Some browsers do not ask again for a file that they failed to get once.
     if (Loaded || !(online || hasFiles())) return;
@@ -64,7 +65,7 @@ export function Part<Props extends object>({
     page
       .load()
       .catch(startAgain)
-      .then(() => wanted && setLoaded(() => page.loaded()))
+      .then(() => wanted && drawAgain((count) => count + 1))
       .catch(() => {});
     return () => {
       wanted = false;

@@ -28,12 +28,18 @@ const TOUCHES: Readonly<Record<Change["type"], readonly string[]>> = {
   physical_roll: [],
   proposal: ["overview", "proposals"],
   roll: ["activity"],
-  scene: ["overview", "scenes"],
+  scene: ["scenes"],
   template: ["overview", "items", "activity"],
 };
 
+/** A scene has its first revision when it is new, and only then there is one more of them. */
+const touchedBy = ({ type, revision }: Change): readonly string[] =>
+  type === "scene" && revision === 1 ? ["overview", ...TOUCHES.scene] : TOUCHES[type];
+
 /** Several changes come at once, such as a roll with the cards that it took. */
 const TOGETHER_MS = 50;
+/** The answer to one's own change of a scene brings the same as a read, and comes about as soon. */
+const ANSWER_MS = 250;
 
 export type Listener = {
   /** Something changed. */
@@ -58,6 +64,17 @@ export function useLive(campaignId: string): Live {
   const [listeners] = useState(() => new Set<Listener>());
   useEffect(() => {
     const touched = new Set<string>();
+    const scenes = new Set<ReturnType<typeof setTimeout>>();
+    /** Reads a scene again that someone else changed, with all its fog. */
+    const readScene = (sceneId: string, revision: number | null) => {
+      const queryKey = campaignKey(campaignId, "scene", sceneId);
+      const timer = setTimeout(() => {
+        scenes.delete(timer);
+        const have = client.getQueryData<{ revision: number }>(queryKey)?.revision;
+        if (have !== undefined && have < (revision ?? 0)) void client.invalidateQueries({ queryKey });
+      }, ANSWER_MS);
+      scenes.add(timer);
+    };
     let soon: ReturnType<typeof setTimeout> | undefined;
     const following = follow({
       url: address("/campaigns/{campaignId}/events", { campaignId }),
@@ -67,7 +84,8 @@ export function useLive(campaignId: string): Live {
         for (const { onBehind } of listeners) onBehind();
       },
       onChange(change) {
-        for (const area of TOUCHES[change.type]) touched.add(area);
+        for (const area of touchedBy(change)) touched.add(area);
+        if (change.type === "scene") readScene(change.id, change.revision);
         soon ??= setTimeout(() => {
           soon = undefined;
           for (const area of touched)
@@ -81,6 +99,7 @@ export function useLive(campaignId: string): Live {
     return () => {
       following.stop();
       clearTimeout(soon);
+      for (const timer of scenes) clearTimeout(timer);
     };
   }, [campaignId, client, listeners]);
   useWake(following?.wake ?? nothing);

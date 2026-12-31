@@ -36,9 +36,29 @@ const t = texts("shell", {
   home: "Go to your characters",
 });
 
+/** The screen at the table, which works without an account. */
+const DISPLAY = "/display";
+const DISPLAY_PAGE = page(() => import("../display/Display.tsx"));
 const SIGN_IN = page(() => import("./SignIn.tsx"));
 
 export function App() {
+  const [path] = useLocation();
+  return path === DISPLAY ? (
+    <Suspense
+      fallback={
+        <Frame brand={null} places={[]}>
+          <Loading />
+        </Frame>
+      }
+    >
+      <Show page={DISPLAY_PAGE} />
+    </Suspense>
+  ) : (
+    <Account />
+  );
+}
+
+function Account() {
   const state = useSessionState();
   if (state.status === "signed-in") return <SignedIn key={state.account.id} state={state} />;
   return (

@@ -1,58 +1,17 @@
-import { ChevronDown, Dices, type LucideIcon, Settings2, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatNumber, texts } from "../i18n/texts.ts";
 import { IconButton } from "./Button.tsx";
 import { classes } from "./classes.ts";
-import styles from "./Roll.module.css";
+import styles from "./RollResult.module.css";
 import { Unseen } from "./Unseen.tsx";
 
 const t = texts("roll", {
-  options: "Options for {name}",
   close: "Close the result",
   how: "How it was counted",
   dropped: "{face}, not counted",
   result: "Result of {name}",
 });
-
-/** Rolls at once. `onOptions` opens what can be chosen before the roll. */
-export function RollButton({
-  name,
-  hint,
-  icon: Icon = Dices,
-  busy = false,
-  disabled = false,
-  onRoll,
-  onOptions,
-}: {
-  name: string;
-  hint?: ReactNode;
-  icon?: LucideIcon;
-  busy?: boolean;
-  disabled?: boolean;
-  onRoll: () => void;
-  onOptions?: (() => void) | undefined;
-}) {
-  return (
-    <div className={styles.split}>
-      <button
-        type="button"
-        className={styles.roll}
-        disabled={disabled}
-        aria-busy={busy || undefined}
-        onClick={busy ? undefined : onRoll}
-      >
-        <Icon size={22} aria-hidden />
-        <span>
-          {name}
-          {hint && <small>{hint}</small>}
-        </span>
-      </button>
-      {onOptions && (
-        <IconButton icon={Settings2} label={t("options", { name })} disabled={disabled} onClick={onOptions} />
-      )}
-    </div>
-  );
-}
 
 export type ShownDie = {
   /** What is on the face: a number, or the words of a die of the system's own. */

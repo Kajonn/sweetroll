@@ -7,8 +7,12 @@ const focusProblem = (page: Page) =>
     const element = document.activeElement;
     if (element === null || element === document.body) return undefined;
     const name = element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 40);
-    const { outlineStyle, boxShadow } = getComputedStyle(element);
-    if (outlineStyle === "none" && boxShadow === "none") return `The focus on "${name}" cannot be seen.`;
+    // The line can be around something in it, such as the round face of a token.
+    const isOutlined = [element, ...element.querySelectorAll("*")].some(
+      (part) => getComputedStyle(part).outlineStyle !== "none",
+    );
+    if (!isOutlined && getComputedStyle(element).boxShadow === "none")
+      return `The focus on "${name}" cannot be seen.`;
     const { left, top, width, height } = element.getBoundingClientRect();
     const there = document.elementFromPoint(left + width / 2, top + height / 2);
     const label = there?.closest("label");

@@ -19,7 +19,7 @@ import { Button, IconButton } from "../Button.tsx";
 import { Columns, Group, PageHead } from "../Frame.tsx";
 import { List, Row } from "../List.tsx";
 import { Resource } from "../Resource.tsx";
-import { RollButton } from "../Roll.tsx";
+import { RollButton } from "../RollButton.tsx";
 import { Badge, Notice, Portrait, Section } from "../Surface.tsx";
 import type { Stories } from "../stories/story.ts";
 import { link, nothing, Screen, TwoViews } from "./parts.tsx";

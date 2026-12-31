@@ -2,7 +2,7 @@ import { Layers, type LucideIcon, Shuffle } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../design/Button.tsx";
 import { Group } from "../../design/Frame.tsx";
-import { RollButton } from "../../design/Roll.tsx";
+import { RollButton } from "../../design/RollButton.tsx";
 import { texts } from "../../i18n/texts.ts";
 import { Part } from "../../shell/pages.ts";
 import type { ActionElement } from "../../sync/subject.ts";

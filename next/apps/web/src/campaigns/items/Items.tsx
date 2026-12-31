@@ -1,7 +1,7 @@
 import type { CampaignTemplate } from "@sweetroll/contracts";
 import { Eye, Lightbulb, Plus, Undo2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { useLocation, useParams } from "wouter";
+import { Redirect, useLocation, useParams } from "wouter";
 import { useHistoryState } from "wouter/use-browser-location";
 import { useChange } from "../../api/change.ts";
 import { useCall } from "../../api/client.ts";
@@ -13,13 +13,13 @@ import { More } from "../../design/More.tsx";
 import { Empty, Notice, Portrait } from "../../design/Surface.tsx";
 import { texts } from "../../i18n/texts.ts";
 import { LinkButton, linkTo } from "../../shell/links.tsx";
+import { page, Show } from "../../shell/pages.ts";
 import { Problem } from "../../shell/Problem.tsx";
 import { Loading } from "../../shell/Screen.tsx";
 import { AsPlayer } from "../AsPlayer.tsx";
 import { Below } from "../Below.tsx";
 import { useCampaign, useCampaignRead } from "../CampaignContext.ts";
 import { noteAudienceName } from "../notes/notes.ts";
-import { ItemScreen, NewItem } from "./ItemScreen.tsx";
 import { kindName, pictureOf, useItems, useTouched } from "./items.ts";
 
 const t = texts("campaignItems", {
@@ -42,14 +42,16 @@ const t = texts("campaignItems", {
   recovered: "“{name}” is back",
 });
 
+const ITEM = page(() => import("./ItemScreen.tsx"));
+
 /** The items of a campaign, one of them, or how they look to someone else. */
 export default function Items() {
   const { item } = useParams<{ item?: string }>();
-  const { gm } = useCampaign();
+  const { gm, home } = useCampaign();
   if (item === undefined) return <AllItems />;
-  if (gm && item === "new") return <NewItem />;
-  if (gm && item === "seen-by") return <SeeItemsAs />;
-  return <ItemScreen key={item} templateId={item} />;
+  if (item === "new" && !gm) return <Redirect to={`${home}/items`} replace />;
+  if (item === "seen-by" && gm) return <SeeItemsAs />;
+  return <Show page={ITEM} />;
 }
 
 /** From here on a search helps more than it takes room. */
@@ -160,8 +162,8 @@ function Seen({ userId: targetUserId }: { userId: string }) {
     allPages<CampaignTemplate>(async (cursor) => {
       const body = { targetUserId, limit: 100, ...(cursor !== undefined && { cursor }) };
       const input = { params: { campaignId }, body };
-      const page = await call("POST /campaigns/{campaignId}/item-template-preview", input, { signal });
-      return { items: page.templates, nextCursor: page.nextCursor };
+      const answer = await call("POST /campaigns/{campaignId}/item-template-preview", input, { signal });
+      return { items: answer.templates, nextCursor: answer.nextCursor };
     }),
   );
   if (!data) return error ? <Problem error={error} onRetry={() => void refetch()} /> : <Loading />;

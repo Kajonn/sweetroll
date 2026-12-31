@@ -1,4 +1,14 @@
-import { CheckField, Choices, LongTextField, NumberField, SelectField, TextField } from "./Field.tsx";
+import { Brush, CircleDot } from "lucide-react";
+import {
+  CheckField,
+  Choices,
+  LongTextField,
+  NumberField,
+  RangeField,
+  SelectField,
+  TextField,
+} from "./Field.tsx";
+import { Segments } from "./Segments.tsx";
 import type { Stories } from "./stories/story.ts";
 
 export default {
@@ -19,6 +29,21 @@ export default {
           <CheckField label="Read and change characters" />
         </Choices>
         <CheckField label="Show 3D dice" hint="Needs a little more battery." switched defaultChecked />
+      </>
+    ),
+    "Without typing": () => (
+      <>
+        <RangeField label="Brush" min={2} max={30} defaultValue={8} />
+        <RangeField label="Size" min={2} max={30} defaultValue={8} disabled />
+        <Segments
+          label="What you change"
+          value="fog"
+          options={[
+            { value: "tokens", name: "Tokens", icon: CircleDot },
+            { value: "fog", name: "Fog", icon: Brush },
+          ]}
+          onChange={() => {}}
+        />
       </>
     ),
     Refused: () => (

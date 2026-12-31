@@ -1,0 +1,44 @@
+/* Dark in every theme: what is under the fog is black, and so is the rest of the screen. */
+.stage {
+  display: grid;
+  place-items: center;
+  min-block-size: 100dvh;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+
+.stage > h1 {
+  position: absolute;
+}
+
+.message {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-inline-size: 32rem;
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.message h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.message p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.actions button:not([type="submit"]) {
+  background: transparent;
+  border-color: currentcolor;
+  color: inherit;
+}

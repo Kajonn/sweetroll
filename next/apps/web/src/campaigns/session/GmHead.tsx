@@ -1,7 +1,8 @@
+import { MonitorSmartphone } from "lucide-react";
 import type { ReactNode } from "react";
 import { Views } from "../../design/Views.tsx";
 import { texts } from "../../i18n/texts.ts";
-import { linkTo } from "../../shell/links.tsx";
+import { IconLink, linkTo } from "../../shell/links.tsx";
 import { Screen } from "../../shell/Screen.tsx";
 import { useCampaign } from "../CampaignContext.ts";
 import { CampaignNotices } from "../CampaignNotices.tsx";
@@ -15,12 +16,13 @@ const t = texts("gmHead", {
   views: "Views",
   session: "Session",
   prepare: "Prepare",
+  displays: { one: "Displays: {count} connected", other: "Displays: {count} connected" },
 });
 
 /** The top of a campaign for whoever runs it, with its two halves. */
 export function GmScreen({ at, children }: { at: "session" | "prepare"; children: ReactNode }) {
   const { home, overview } = useCampaign();
-  const { people, you, campaign } = overview;
+  const { people, you, campaign, prepared } = overview;
   const others = people.filter((person) => isGm(person) && person.userId !== you.userId);
   const names = others.map(({ userId }) => nameIn(overview, userId)).join(", ");
   const count = people.filter((person) => !isGm(person)).length;
@@ -31,6 +33,13 @@ export function GmScreen({ at, children }: { at: "session" | "prepare"; children
         names === "" ? t("run") : t("runWith", { names }),
         count === 0 ? t("noPlayers") : t("players", { count }),
       ].join(" · ")}
+      actions={
+        <IconLink
+          to={`${home}/displays`}
+          label={t("displays", { count: prepared?.displays ?? 0 })}
+          icon={MonitorSmartphone}
+        />
+      }
     >
       <Views
         label={t("views")}

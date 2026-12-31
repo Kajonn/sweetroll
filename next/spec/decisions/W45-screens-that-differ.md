@@ -76,6 +76,27 @@ Campaigns:
 - **One's own rolls** are not told as a message: the result is already on the screen.
   Messages of the others also come on the sheet of a character in a campaign.
 
+Scenes and displays:
+
+- **One scene is on the displays**, and every display follows it. A GM shows another
+  one with a tap instead of entering an address on each screen (W50).
+- **A scene starts with a picture.** The new picture and the scene are made in one
+  screen, and tokens get their picture in the same window as their name.
+- **Fog is painted on the map**, with a finger, a mouse or the keyboard. The brush is
+  as large on the screen as it was, so closer up it draws finer. There are no fields
+  for numbers: arrow keys and the space bar do the same without a hand on the map.
+- **A token** is dragged, tapped and put, or moved with arrow keys and four buttons.
+  Small steps in a row are one change. Its size and place are not typed.
+- **What several GMs do at once** goes through by itself. It asks only when both
+  moved the same token, and then the first one counts.
+- **What someone painted** stays through a lost connection and is sent when they tap
+  Reveal again. The current app throws it away.
+- **A device that is signed in** is signed out before it becomes a display, and says
+  so with the number of changes that would be lost.
+- **A display keeps the map it has** until the next one of the same scene is there, so
+  the screen does not flicker while fog goes. For another scene, without a connection
+  or without permission it is dark at once.
+
 ## Why
 
 Each removes a step, a second list of the same things, or a state that needs

@@ -19,7 +19,7 @@ Section numbers (§) refer to `design_v2.md`.
 | API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 163 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
-| Browser test files | 83 | each runs against the current app; 59 proved in the rewrite |
+| Browser test files | 83 | each runs against the current app; 65 proved in the rewrite |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
 `/api/v1`. A row's planned proof is its area's parity scenario, which runs over
@@ -419,7 +419,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | File | First test | Design | Planned proof | Proved in the rewrite by |
 | --- | --- | --- | --- | --- |
 | `e2e/acceptance.spec.ts` | acceptance: clone template, edit, preview, publish, breaking-change gate | §6.5 | `system-authoring` | `creator`, `systems` |
-| `e2e/campaignAccessibility.spec.ts` | campaigns list at ${width}px: axe, keyboard, no overflow | §10.4 | `checks` | — |
+| `e2e/campaignAccessibility.spec.ts` | campaigns list at ${width}px: axe, keyboard, no overflow | §10.4 | `checks` | `campaign-characters`, `display`, `members`, `notes`, `scenes`, `session` |
 | `e2e/campaignDerivedTemplates.spec.ts` | derived campaign template authoring, independent copies, actions, pushes and returned play | §5.4 | `gm-setup` | `campaign-items`, `push`, `table` |
 | `e2e/campaignJourney.spec.ts` | G7 exit: invitation accept, campaign list, claim, permitted content, activity, leave purg… | §5.3 | `multi-user-table` | `campaign-activity`, `campaign-characters`, `members`, `notes`, `session` |
 | `e2e/campaignProposals.spec.ts` | private player suggestions, atomic GM publication and exact-request recovery | §5.4 | `gm-setup` | `campaign-items`, `table` |
@@ -462,11 +462,11 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `e2e/rulesEdgeStates.spec.ts` | R0: a sheet over the evaluation budget is refused at publish with a located diagnostic | §6.5 | `system-authoring` | `creator`, `table-rolls` |
 | `e2e/rulesGrammar.spec.ts` | creator, player and GM use conditional rules from the same published version | §6.4 | `system-authoring` | `creator`, `table-rolls` |
 | `e2e/rulesOutcomes.spec.ts` | Hearthbound names move outcomes in the creator, player sheet and GM session | §6.4 | `system-authoring` | `creator`, `table-rolls` |
-| `e2e/sceneDisplayJourney.spec.ts` | I7b exit: restricted scene display shows only revealed areas and visible tokens, follows,… | §7.7 | `display` | — |
-| `e2e/sceneFogBrush.spec.ts` | V3 fog: mouse/touch brush, local undo, conflict/retry and redacted display | §7.7 | `display` | — |
-| `e2e/sceneImageTokens.spec.ts` | V1 image tokens: GUI upload/select, relative size, retained art and restricted image acce… | §7.7 | `display` | — |
-| `e2e/sceneTokenGestures.spec.ts` | V2 token gestures: mouse/touch, transformed coordinates, recovery, display and reopen | §7.7 | `display` | — |
-| `e2e/sceneVisualControls.spec.ts` | V4 combined: image tokens, gestures, fog, recovery and restricted display | §7.7 | `display` | — |
+| `e2e/sceneDisplayJourney.spec.ts` | I7b exit: restricted scene display shows only revealed areas and visible tokens, follows,… | §7.7 | `display` | `display`, `scenes` |
+| `e2e/sceneFogBrush.spec.ts` | V3 fog: mouse/touch brush, local undo, conflict/retry and redacted display | §7.7 | `display` | `scene-editor`, `scenes` |
+| `e2e/sceneImageTokens.spec.ts` | V1 image tokens: GUI upload/select, relative size, retained art and restricted image acce… | §7.7 | `display` | `display`, `scene-editor`, `scenes` |
+| `e2e/sceneTokenGestures.spec.ts` | V2 token gestures: mouse/touch, transformed coordinates, recovery, display and reopen | §7.7 | `display` | `scene-editor` |
+| `e2e/sceneVisualControls.spec.ts` | V4 combined: image tokens, gestures, fog, recovery and restricted display | §7.7 | `display` | `display`, `scene-editor`, `scenes` |
 | `e2e/smoke.spec.ts` | smoke: app shell renders | §4 | `component` | `shell` |
 | `e2e/systemVersionUpgrade.spec.ts` | player upgrades and reverts a character; GM upgrades the campaign | §6.7 | `player-sheet` | `campaign-settings`, `manage` |
 | `e2e/tableJourney.spec.ts` | table journey 1/4: publish D&D-like system, Creator round-trip | §5.3 | `multi-user-table` | `creator`, `session`, `table` |

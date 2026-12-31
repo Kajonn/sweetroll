@@ -72,6 +72,21 @@ export function NumberField({
   return <TextField inputMode={negative ? "text" : "decimal"} autoComplete="off" {...rest} />;
 }
 
+/** A number for which it only matters what it looks like, such as the size of a brush. */
+export function RangeField({
+  label,
+  hint,
+  error,
+  ...rest
+}: Around & Omit<ComponentProps<"input">, "id" | "type">) {
+  const { id, control } = useDescriptions({ hint, error });
+  return (
+    <Field id={id} label={label} hint={hint} error={error}>
+      <input {...rest} {...control} type="range" className={styles.range} />
+    </Field>
+  );
+}
+
 export function SelectField({
   label,
   hint,

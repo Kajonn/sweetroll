@@ -1,13 +1,13 @@
 import { ImageOff, Upload } from "lucide-react";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Button } from "../design/Button.tsx";
 import { TextField } from "../design/Field.tsx";
 import { Group } from "../design/Frame.tsx";
 import { texts } from "../i18n/texts.ts";
 import { Problem } from "../shell/Problem.tsx";
 import styles from "./pictures.module.css";
-import { useAddress } from "./pictures.ts";
-import { base64Of, type Prepared, prepare } from "./prepare.ts";
+import { base64Of, type Prepared } from "./prepare.ts";
+import { useFile } from "./use-file.ts";
 
 const t = texts("pictureForm", {
   file: "Picture from this device",
@@ -47,29 +47,16 @@ export default function PictureForm({
   onRemove?: (() => void) | undefined;
   onCancel: () => void;
 }) {
-  const [picture, setPicture] = useState<Prepared>();
+  const { picture, preview, unreadable, choose } = useFile();
   const [description, setDescription] = useState(about);
   const [wrong, setWrong] = useState<{ file?: string; description?: string }>({});
-  // The answer for a file that was replaced meanwhile is of no use.
-  const latest = useRef<File>(undefined);
-  const preview = useAddress(picture?.blob);
 
-  const choose = async (file: File | undefined) => {
-    latest.current = file;
-    setPicture(undefined);
-    setWrong({});
-    if (file === undefined) return;
-    const prepared = await prepare(file);
-    if (latest.current !== file) return;
-    setPicture(prepared);
-    if (prepared === undefined) setWrong({ file: t("unreadable") });
-  };
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
     const said = description.trim();
     const faults = {
-      ...(picture === undefined && { file: wrong.file ?? t("missing") }),
+      ...(picture === undefined && { file: t("missing") }),
       ...(said === "" && { description: t("undescribed") }),
     };
     setWrong(faults);
@@ -84,11 +71,14 @@ export default function PictureForm({
       <TextField
         label={t("file")}
         hint={t("fileHint")}
-        error={wrong.file}
+        error={unreadable ? t("unreadable") : wrong.file}
         type="file"
         accept="image/*"
         disabled={busy}
-        onChange={(event) => void choose(event.target.files?.[0])}
+        onChange={(event) => {
+          setWrong({});
+          void choose(event.target.files?.[0]);
+        }}
       />
       <TextField
         label={t("description")}

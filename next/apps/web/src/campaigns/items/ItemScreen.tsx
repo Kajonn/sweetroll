@@ -1,7 +1,7 @@
 import type { CampaignTemplate } from "@sweetroll/contracts";
 import { Archive, Ellipsis, Pencil, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { ApiError } from "../../api/call.ts";
 import { useChange } from "../../api/change.ts";
 import { useCall } from "../../api/client.ts";
@@ -41,6 +41,12 @@ const t = texts("campaignItem", {
 
 const useBack = () => ({ name: t("items"), path: `${useCampaign().home}/items` });
 
+/** One item of the campaign, or a new one. */
+export default function Item() {
+  const { item = "" } = useParams<{ item?: string }>();
+  return item === "new" ? <NewItem /> : <ItemScreen key={item} templateId={item} />;
+}
+
 export function NewItem() {
   const [, navigate] = useLocation();
   const back = useBack();
@@ -55,7 +61,7 @@ export function NewItem() {
   );
 }
 
-/** One item of the campaign, to look at and for GMs to change. */
+/** An item, to look at and for GMs to change. */
 export function ItemScreen({ templateId }: { templateId: string }) {
   const call = useCall();
   const back = useBack();

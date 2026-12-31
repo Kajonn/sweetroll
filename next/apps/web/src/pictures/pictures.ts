@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { address, ApiError } from "../api/call.ts";
 import { storedRead } from "../sync/stored-read.ts";
 import { useStore } from "../sync/SyncContext.ts";
+import { useAddress } from "./use-address.ts";
 
 type Thumbnail = { readonly fileId: string; readonly blob: Blob };
 
@@ -47,19 +47,4 @@ async function read(of: Of, signal: AbortSignal): Promise<Thumbnail> {
   });
   if (!response.ok) throw new ApiError("not_found", "There is no such picture.", response.status);
   return { fileId: of.fileId, blob: await response.blob() };
-}
-
-/** An address for bytes that this page holds, until they are replaced. */
-export function useAddress(blob: Blob | undefined): string | undefined {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    if (blob === undefined) return;
-    const made = URL.createObjectURL(blob);
-    setUrl(made);
-    return () => {
-      URL.revokeObjectURL(made);
-      setUrl(undefined);
-    };
-  }, [blob]);
-  return url;
 }

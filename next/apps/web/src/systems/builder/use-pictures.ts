@@ -1,13 +1,11 @@
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { ApiError } from "../../api/call.ts";
-import { useChange } from "../../api/change.ts";
+import { UPLOAD_MS, useChange } from "../../api/change.ts";
 import type { NewPicture } from "../../pictures/PictureForm.tsx";
 import { withPicture } from "../document/edit.ts";
 import type { Template } from "../document/types.ts";
 import type { Draft } from "../draft/draft.ts";
-
-const UPLOAD_MS = 120_000;
 
 /**
  * Gives an item of a system or of an extension its picture. The server puts it

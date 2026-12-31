@@ -31,7 +31,7 @@ export function definitionOf(
 }
 
 /** The fields that a person fills in. The rules work out the others. */
-export const fieldsOfTemplate = ({ fields }: Template) => fields.filter(isStored);
+export const fieldsOfTemplate = ({ fields }: Pick<Template, "fields">) => fields.filter(isStored);
 
 const isStored = <Field extends { kind: string }>(
   field: Field,

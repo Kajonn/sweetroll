@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useLocation } from "wouter";
 import { ApiError } from "../api/call.ts";
-import { useChange } from "../api/change.ts";
+import { UPLOAD_MS, useChange } from "../api/change.ts";
 import { useCall } from "../api/client.ts";
 import { Button } from "../design/Button.tsx";
 import { TextField } from "../design/Field.tsx";
@@ -32,7 +32,6 @@ const t = texts("newSystem", {
 
 const MOST_BYTES = 16 * 1024 * 1024;
 /** A file with pictures takes longer than a name. */
-const UPLOAD_MS = 120_000;
 
 /** Makes a system from nothing, from a starter system or from a file. */
 export default function New() {

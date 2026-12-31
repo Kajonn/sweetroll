@@ -87,7 +87,9 @@ test("a push whose answer was lost happens once, also when the app is closed mea
   const id = await trailCharacter(page);
   const sheet = sheetOf(page);
   await sheet.open(id);
+  // Of a page that the worker takes over while it is open, the test does not see every request.
   await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.reload();
   await sheet.button("Test Might").click();
   let pushes = 0;
   const lose = page.route("**/push", async (route) => {

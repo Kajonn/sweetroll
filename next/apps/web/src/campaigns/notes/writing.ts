@@ -57,6 +57,30 @@ export function changeOf(from: Content, { title, body, tags, audience, readers }
   };
 }
 
+type Step =
+  | { readonly readers: readonly string[] }
+  | { readonly content: NonNullable<ReturnType<typeof changeOf>["content"]> };
+
+/**
+ * A change in steps, since the text and its readers are saved one after the
+ * other. In between, nobody reads a text that is not for them: who is no
+ * longer to read it goes before the text changes, and who is new comes after.
+ */
+export function stepsOf(from: Content, text: NoteText): readonly Step[] {
+  const { content, readers } = changeOf(from, text);
+  if (content === undefined) return readers ? [{ readers }] : [];
+  if (readers === undefined) return [{ content }];
+  // As long as the note is not for selected players, naming them shows nothing.
+  if (from.audience !== "selected_players") return [{ readers }, { content }];
+  const now = from.grantedUserIds ?? [];
+  const staying = readers.filter((reader) => now.includes(reader));
+  return [
+    ...(staying.length < now.length ? [{ readers: staying }] : []),
+    { content },
+    ...(staying.length < readers.length ? [{ readers }] : []),
+  ];
+}
+
 export const isChanged = ({ from, text }: Writing): boolean => {
   if (from === null) return text.title.trim() !== "" || text.body !== "";
   const { content, readers } = changeOf(from, text);
@@ -69,7 +93,7 @@ export function useSaveNote({
   onStep,
 }: {
   onDone: (note: Content) => void;
-  /** The first of two steps is done, so a second try goes on from there. */
+  /** A part of it is done, so a second try goes on from there. */
   onStep: (writing: Writing) => void;
 }) {
   const { campaignId, gm } = useCampaign();
@@ -87,17 +111,13 @@ export function useSaveNote({
         return (await write({ params: { campaignId }, body: note })) as Content;
       }
       const params = { contentId: from.contentId };
-      const change = changeOf(from, text);
       let note = from;
-      // Who reads it comes first: so nobody reads it in between who should not.
-      if (change.readers) {
-        const command = { grantedUserIds: change.readers, expectedContentRevision: note.revision };
-        note = (await name({ params, body: command })) as Content;
+      for (const step of stepsOf(from, text)) {
+        const seen = { expectedContentRevision: note.revision };
+        note = (await ("readers" in step
+          ? name({ params, body: { grantedUserIds: step.readers, ...seen } })
+          : edit({ params, body: { ...step.content, ...seen } }))) as Content;
         onStep({ from: note, text });
-      }
-      if (change.content) {
-        const command = { ...change.content, expectedContentRevision: note.revision };
-        note = (await edit({ params, body: command })) as Content;
       }
       return note;
     },

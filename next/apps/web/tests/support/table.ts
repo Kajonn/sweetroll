@@ -111,6 +111,33 @@ export async function note(
   return contentId;
 }
 
+/** Makes an item that is only in the campaign. All players see it unless it says otherwise. */
+export async function campaignItem(
+  gm: Page,
+  campaignId: string,
+  name: string,
+  more: { audience?: "gm_only"; kind?: string } = {},
+): Promise<string> {
+  const { templateId } = await api<{ templateId: string }>(
+    gm,
+    "POST",
+    `/campaigns/${campaignId}/item-templates`,
+    { kind: "item", content: { name }, ...more, ...key() },
+  );
+  return templateId;
+}
+
+/** Sends an item to the GMs, as a player. */
+export async function propose(player: Page, campaignId: string, name: string): Promise<string> {
+  const { proposalId } = await api<{ proposalId: string }>(
+    player,
+    "POST",
+    `/campaigns/${campaignId}/item-proposals`,
+    { kind: "item", content: { name }, ...key() },
+  );
+  return proposalId;
+}
+
 /** Lets everyone use the system of a campaign. Returns the version that the campaign has. */
 export async function openToAll(gm: Page, campaignId: string): Promise<string> {
   const { systemVersionId } = await api<{ systemVersionId: string }>(gm, "GET", `/campaigns/${campaignId}`);

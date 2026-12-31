@@ -3,6 +3,9 @@ import { useRef } from "react";
 import type { CallInput, CallOutput, RouteKey } from "./call.ts";
 import { useCall } from "./client.ts";
 
+/** How long a file may take on its way, also over a slow connection. */
+export const UPLOAD_MS = 120_000;
+
 export type Keyed<Key extends RouteKey> =
   CallInput<Key> extends { readonly body: { idempotencyKey: string } } ? Key : never;
 /** Of each of several bodies on its own. */

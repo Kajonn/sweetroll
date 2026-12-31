@@ -1,6 +1,6 @@
 import type { Content } from "@sweetroll/contracts";
 import { describe, expect, it } from "vitest";
-import { changeOf, isChanged, tagsOf, writingOf } from "./writing.ts";
+import { changeOf, isChanged, stepsOf, tagsOf, writingOf } from "./writing.ts";
 
 const NOTE: Content = {
   contentId: "n1",
@@ -45,6 +45,31 @@ describe("what someone writes on a note", () => {
     });
     const shared: Content = { ...NOTE, audience: "selected_players", grantedUserIds: ["mika", "noor"] };
     expect(changeOf(shared, chosen)).toEqual({ content: undefined, readers: undefined });
+  });
+
+  it("shows no text to anyone in between who is not to read it", () => {
+    const shared: Content = { ...NOTE, audience: "selected_players", grantedUserIds: ["mika", "noor"] };
+    const chosen = { ...text, audience: "selected_players" as const, body: "It holds." };
+    const content = { body: "It holds." };
+    expect(stepsOf(shared, { ...chosen, readers: ["mika"] })).toEqual([{ readers: ["mika"] }, { content }]);
+    expect(stepsOf(shared, { ...chosen, readers: ["mika", "noor", "sam"] })).toEqual([
+      { content },
+      { readers: ["mika", "noor", "sam"] },
+    ]);
+    expect(stepsOf(shared, { ...chosen, readers: ["sam"] })).toEqual([
+      { readers: [] },
+      { content },
+      { readers: ["sam"] },
+    ]);
+    // Whoever was named before does not read it once it is for selected players.
+    const before: Content = { ...shared, audience: "gm_only" };
+    expect(stepsOf(before, { ...chosen, readers: ["sam"] })).toEqual([
+      { readers: ["sam"] },
+      { content: { ...content, audience: "selected_players" } },
+    ]);
+    expect(stepsOf(shared, { ...chosen, body: shared.body, readers: ["sam"] })).toEqual([
+      { readers: ["sam"] },
+    ]);
   });
 
   it("knows a new note that nobody wrote on yet", () => {

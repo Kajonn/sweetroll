@@ -23,12 +23,14 @@ export default defineConfig(({ mode }) => ({
     modulePreload: { polyfill: false },
     rolldownOptions: {
       input: mode === "stories" ? page("stories.html") : page("index.html"),
-      // Many small files are larger together than one. What most screens share is one file.
+      // Many small files are larger together than one. What most screens share is one file,
+      // and what most screens of a campaign share is another.
       output: {
         codeSplitting: {
           groups: [
             { name: "start", tags: ["$initial"], priority: 2 },
-            { name: "shared", minShareCount: 10, priority: 1 },
+            { name: "shared", test: /^(?!.*\/src\/campaigns\/)/, minShareCount: 10, priority: 1 },
+            { name: "campaign", test: /\/src\/campaigns\//, minShareCount: 8, priority: 0 },
           ],
         },
       },

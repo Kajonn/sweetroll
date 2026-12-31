@@ -2,25 +2,19 @@ import type { Content, ContentSummary } from "@sweetroll/contracts";
 import { useState } from "react";
 import { useCall } from "../../api/client.ts";
 import { Ago } from "../../design/Ago.tsx";
-import { SelectField } from "../../design/Field.tsx";
 import { List, Row } from "../../design/List.tsx";
 import { More } from "../../design/More.tsx";
 import { Empty } from "../../design/Surface.tsx";
 import { texts } from "../../i18n/texts.ts";
 import { Problem } from "../../shell/Problem.tsx";
 import { Loading } from "../../shell/Screen.tsx";
-import { Below } from "../Below.tsx";
+import { AsPlayer } from "../AsPlayer.tsx";
 import { useCampaign, useCampaignRead } from "../CampaignContext.ts";
-import { namesOfAll } from "../people.ts";
 import styles from "./note.module.css";
 import { noteTitle } from "./RecentNotes.tsx";
 
 const t = texts("seeAs", {
-  title: "What a player sees",
   notes: "Notes",
-  player: "Player",
-  noPlayers: "There are no players in the campaign yet",
-  noPlayersText: "Invite someone, and see here what they can read.",
   own: "Notes that players write for themselves are not shown to you.",
   none: "This player sees no notes",
   read: "Read it",
@@ -28,33 +22,11 @@ const t = texts("seeAs", {
 
 /** The notes as one of the players reads them, to be sure before something is shown. */
 export function SeeAs() {
-  const { home, overview } = useCampaign();
-  const names = namesOfAll(overview.people);
-  const players = overview.people.filter(({ role }) => role === "player");
-  const [chosen, setChosen] = useState("");
-  const player = players.find(({ userId }) => userId === chosen) ?? players[0];
+  const { home } = useCampaign();
   return (
-    <Below title={t("title")} to={{ name: t("notes"), path: `${home}/notes` }}>
-      {player === undefined ? (
-        <Empty title={t("noPlayers")}>{t("noPlayersText")}</Empty>
-      ) : (
-        <>
-          <SelectField
-            label={t("player")}
-            hint={t("own")}
-            value={player.userId}
-            onChange={(event) => setChosen(event.target.value)}
-          >
-            {players.map(({ userId }) => (
-              <option key={userId} value={userId}>
-                {names.get(userId)}
-              </option>
-            ))}
-          </SelectField>
-          <Seen key={player.userId} userId={player.userId} />
-        </>
-      )}
-    </Below>
+    <AsPlayer to={{ name: t("notes"), path: `${home}/notes` }} hint={t("own")}>
+      {(userId) => <Seen key={userId} userId={userId} />}
+    </AsPlayer>
   );
 }
 

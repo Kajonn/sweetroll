@@ -1,31 +1,30 @@
-import type { ResourceValueV1 } from "@sweetroll/rules/schema";
 import { type FormEvent, useState } from "react";
 import { readNumber } from "../../design/numbers.ts";
-import { Choices, LongTextField, NumberField, TextField } from "../../design/Field.tsx";
-import { Group } from "../../design/Frame.tsx";
-import { ValueField } from "../../fields/ValueField.tsx";
-import { type Draft, draftOf, readDraft, type Shape } from "../../fields/values.ts";
+import { LongTextField, NumberField, TextField } from "../../design/Field.tsx";
+import { draftOf } from "../../fields/values.ts";
 import { texts } from "../../i18n/texts.ts";
 import type { EntryField } from "./entries.ts";
+import {
+  type Answers,
+  type Drafts,
+  EntryFieldControl,
+  fieldDraft,
+  readFields,
+  type Values,
+} from "./EntryFields.tsx";
 
 const t = texts("entryForm", {
   name: "Name",
   description: "Description",
   notes: "Notes",
   quantity: "Quantity",
-  current: "Now",
-  max: "Maximum",
   needName: "Give it a name.",
   needQuantity: "Type a whole number from 1.",
-  needAmounts: "Type two numbers, the first not above the second.",
 });
 
 const NAME_LENGTH = 200;
 const TEXT_LENGTH = 2000;
 
-type Values = Readonly<Record<string, unknown>>;
-/** What someone typed about an item: its values by the ID of their field. */
-type Drafts = Readonly<Record<string, Draft | { current: string; max: string }>>;
 export type Filled = { readonly values: Values; readonly quantity?: number };
 
 type Given = {
@@ -120,51 +119,9 @@ export function EntryForm({
   );
 }
 
-function EntryFieldControl({
-  field,
-  draft,
-  error,
-  onChange,
-}: {
-  field: EntryField;
-  draft: Drafts[string];
-  error: string | undefined;
-  onChange: (draft: Drafts[string]) => void;
-}) {
-  if (isAmounts(draft))
-    return (
-      <Choices label={field.label} error={error}>
-        <Group>
-          {(["current", "max"] as const).map((part) => (
-            <NumberField
-              key={part}
-              label={t(part)}
-              value={draft[part]}
-              negative={(field.min ?? 0) < 0}
-              onChange={(event) => onChange({ ...draft, [part]: event.target.value })}
-            />
-          ))}
-        </Group>
-      </Choices>
-    );
-  return <ValueField shape={field as Shape} draft={draft} error={error} onChange={onChange} />;
-}
-
 /** No field of a system has this ID. */
 const QUANTITY = " quantity";
 const OWN = ["name", "description", "notes"] as const;
-
-const isAmounts = (draft: Drafts[string]): draft is { current: string; max: string } =>
-  typeof draft === "object" && "current" in draft;
-
-function fieldDraft(field: EntryField, value: unknown): Drafts[string] {
-  const { kind } = field;
-  if (kind !== "resource") return draftOf({ kind }, value);
-  const { current, max } = (value ?? { current: 0, max: 0 }) as ResourceValueV1;
-  return { current: String(current), max: String(max) };
-}
-
-type Answers = { readonly values: Values; readonly errors: Readonly<Record<string, string>> };
 
 function readOwn(drafts: Drafts): Answers {
   const name = String(drafts.name).trim();
@@ -172,22 +129,4 @@ function readOwn(drafts: Drafts): Answers {
     values: { ...drafts, name },
     errors: name === "" ? { name: t("needName") } : {},
   };
-}
-
-function readFields(fields: readonly EntryField[], drafts: Drafts): Answers {
-  const values: Record<string, unknown> = {};
-  const errors: Record<string, string> = {};
-  for (const field of fields) {
-    const draft = drafts[field.id] ?? "";
-    if (isAmounts(draft)) {
-      const [current, max] = [readNumber(draft.current), readNumber(draft.max)];
-      if (current === null || max === null || current > max) errors[field.id] = t("needAmounts");
-      else values[field.id] = { current, max };
-    } else {
-      const read = readDraft(field as Shape, draft);
-      if ("error" in read) errors[field.id] = read.error;
-      else values[field.id] = read.value;
-    }
-  }
-  return { values, errors };
 }

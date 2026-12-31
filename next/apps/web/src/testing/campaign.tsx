@@ -2,8 +2,10 @@ import type {
   CampaignActivity,
   CampaignCharacterPage,
   CampaignOverview,
+  CampaignTemplate,
   CharacterPlay,
   ContentSummary,
+  Proposal,
 } from "@sweetroll/contracts";
 import type { ReactNode } from "react";
 import { CampaignProvider } from "../campaigns/CampaignContext.ts";
@@ -123,6 +125,52 @@ export const note = (title: string, more: Partial<ContentSummary> = {}): Content
   ...more,
 });
 
+/** Something that is only in this campaign. */
+export const item = (name: string, more: Partial<CampaignTemplate> = {}): CampaignTemplate => ({
+  templateId: name,
+  campaignId: "g1",
+  creatorId: "sanna",
+  kind: "item",
+  audience: "all_players",
+  grants: [],
+  status: "active",
+  revision: 1,
+  contentRevision: 1,
+  content: { name },
+  createdAt: NOW,
+  updatedAt: NOW,
+  ...more,
+});
+
+/** What a player wants in the campaign, as a GM reads it. */
+export const proposal = (name: string, more: Partial<Proposal> = {}): Proposal => ({
+  proposalId: name,
+  campaignId: "g1",
+  submitterId: "mika",
+  kind: "item",
+  content: { name, description: "Warm, and it smells. Nobody sits next to you.", defaultQuantity: 1 },
+  status: "pending",
+  revision: 1,
+  image: null,
+  imageRevision: 0,
+  createdAt: NOW,
+  updatedAt: NOW,
+  decision: null,
+  approvedTemplateId: null,
+  eligibility: { canApprove: true, reason: null },
+  ...more,
+});
+
+const LONG_TEXT =
+  "It burns without oil, and whoever carries it is seen by the drowned of the river, by day and by night.";
+const ITEMS = [
+  item("The ninth lantern of the northern river wardens", {
+    content: { name: "The ninth lantern of the northern river wardens", description: LONG_TEXT },
+  }),
+  item("Frost on the inside of the window", { kind: "spell", audience: "gm_only" }),
+  item("Mika's inheritance", { audience: "selected_players", grants: [{ userId: "mika", generation: 1 }] }),
+];
+
 type TableEvent = CampaignActivity["events"][number];
 export const tableEvent = (eventId: string, more: Partial<TableEvent> = {}): TableEvent => ({
   eventId,
@@ -189,6 +237,32 @@ const ANSWERS: Answers = {
       note("The miller's letter", { audience: "all_players", tags: ["handout"] }),
       note("Mika's debt", { audience: "selected_players" }),
       note(""),
+    ],
+    nextCursor: null,
+  },
+  "GET /campaigns/{campaignId}/item-templates": { templates: ITEMS, nextCursor: null },
+  "POST /campaigns/{campaignId}/item-template-preview": { templates: ITEMS.slice(0, 1), nextCursor: null },
+  "GET /campaigns/{campaignId}/item-templates/bases": {
+    templates: [
+      {
+        id: "blade",
+        label: "Blade",
+        kind: "item",
+        fields: [
+          { kind: "integer", id: "weight", label: "Weight", default: 1, min: 0, max: 9 },
+          { kind: "text", id: "edge", label: "Edge", default: "Dull" },
+          { kind: "boolean", id: "two_hands", label: "Needs two hands", default: true },
+        ],
+        grantedActions: [],
+      },
+      { id: "rope", label: "Rope", kind: "item", fields: [], grantedActions: [] },
+    ],
+  },
+  "GET /campaigns/{campaignId}/item-proposals": {
+    proposals: [
+      proposal("Eel cloak from the lower marshes, with a hood of otter fur"),
+      proposal("Stone soup", { status: "approved", submitterId: "noor" }),
+      proposal("A second sun", { kind: "spell", status: "rejected" }),
     ],
     nextCursor: null,
   },

@@ -32,10 +32,6 @@ jobs:
     concurrency:
       group: sweetroll-acceptance
       cancel-in-progress: false
-    outputs:
-      sha: ${{ steps.source.outputs.sha }}
-      url: ${{ vars.RAILWAY_APP_URL }}
-      app: ${{ steps.app.outputs.app }}
     env:
       RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
       RAILWAY_ENVIRONMENT_ID: ${{ vars.RAILWAY_ENVIRONMENT_ID }}
@@ -57,12 +53,12 @@ jobs:
         run: |
           [[ "$HOLD_MINUTES" =~ ^(0|[1-9]|[12][0-9]|30)$ ]]
           printf 'Testing PR #%s\n' "$PR_NUMBER" >> "$GITHUB_STEP_SUMMARY"
-          node scripts/railway-deploy.mjs select pr "$PR_NUMBER"
+          node tools/deploy/railway.ts select pr "$PR_NUMBER"
       - id: baseline
         name: Resolve verified main before overriding acceptance
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/railway-deploy.mjs select main
+        run: node tools/deploy/railway.ts select main
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ steps.source.outputs.sha }}
@@ -73,35 +69,35 @@ jobs:
           ref: ${{ steps.baseline.outputs.sha }}
           path: baseline-source
           persist-credentials: false
-      - id: app
-        name: See which app the PR deploys
-        run: |
-          if [ -d deploy-source/apps/server ]; then echo "app=rewrite"; else echo "app=current"; fi >> "$GITHUB_OUTPUT"
       - name: Check that the PR can share the main database baseline
         if: ${{ !inputs.new_database }}
         run: |
-          if ! cmp -s baseline-source/database/schema.sql deploy-source/database/schema.sql; then
+          schema=apps/server/schema/schema.sql
+          if ! cmp -s "baseline-source/$schema" "deploy-source/$schema"; then
             echo "This PR changes the schema baseline. Give acceptance a new, empty database and choose new_database."
             exit 1
           fi
       - run: npm install --global @railway/cli@5.71.0
-      - if: steps.app.outputs.app == 'current'
-        run: |
-          npm ci
-          npm --prefix web ci
-          cd web && npx playwright install --with-deps chromium
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: apps/web
       - id: deploy
         name: Deploy and verify the PR
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
-        run: node scripts/railway-deploy.mjs deploy deploy-source "$SOURCE_SHA" acceptance
-      - name: Run the hosted GUI sign-in journey
-        if: steps.app.outputs.app == 'current'
-        working-directory: web
+        run: node tools/deploy/railway.ts deploy deploy-source "$SOURCE_SHA" acceptance
+      # The tests of main, as the deploy script is: this machine has access to Railway.
+      - name: Use the app there
+        run: npm run test:hosted -w @sweetroll/web
         env:
-          G9_ACCEPTANCE_URL: ${{ vars.RAILWAY_APP_URL }}
-        run: npx playwright test --config playwright.g9-acceptance.config.ts deploymentSmoke.spec.ts --workers=1
+          SWEETROLL_APP_URL: ${{ vars.RAILWAY_APP_URL }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: hosted-pictures
+          path: apps/web/test-results/**/*.png
+          if-no-files-found: ignore
       - name: Keep the verified PR live for manual tests
         env:
           HOLD_MINUTES: ${{ inputs.hold_minutes }}
@@ -113,7 +109,7 @@ jobs:
         if: always() && !inputs.new_database && steps.deploy.outcome != '' && steps.deploy.outcome != 'skipped'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/railway-deploy.mjs select main
+        run: node tools/deploy/railway.ts select main
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: always() && steps.restore.outcome == 'success'
         with:
@@ -125,34 +121,4 @@ jobs:
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
           SOURCE_SHA: ${{ steps.restore.outputs.sha }}
-        run: node scripts/railway-deploy.mjs deploy restore-source "$SOURCE_SHA" acceptance
-
-  # The rewrite brings its own journeys. They are code of the PR, so they run on
-  # a machine that has no access to Railway.
-  journeys:
-    needs: acceptance
-    if: needs.acceptance.outputs.app == 'rewrite' && inputs.new_database
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ needs.acceptance.outputs.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: .nvmrc
-      - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
-        working-directory: apps/web
-      - run: npm run test:hosted -w @sweetroll/web
-        env:
-          SWEETROLL_APP_URL: ${{ needs.acceptance.outputs.url }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: failure()
-        with:
-          name: hosted-pictures
-          path: apps/web/test-results/**/*.png
-          if-no-files-found: ignore
+        run: node tools/deploy/railway.ts deploy restore-source "$SOURCE_SHA" acceptance

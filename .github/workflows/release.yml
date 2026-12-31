@@ -8,8 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  # The same checks as the CI verify job, run on the tagged commit before any
-  # image is published.
+  # What CI checks without a browser, once more on the tagged commit, before
+  # there is an image of it.
   verify:
     runs-on: ubuntu-latest
     permissions:
@@ -37,11 +37,8 @@ jobs:
           cache: npm
           node-version-file: .nvmrc
       - run: npm ci
-      - run: npm test
-      - run: npm run test:integration
-      - run: npm run typecheck
-      - run: npm run contracts:check
-      - run: npm run build
+      - run: npm run check
+      - run: npm run test:scenarios
 
   image:
     needs: verify

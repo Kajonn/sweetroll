@@ -1,118 +1,144 @@
 # Sweetroll
 
-Sweetroll is the modular TypeScript application described in `design_v2.md`.
+A web app for tabletop role-playing games: anyone can make a set of rules with a
+character sheet, play a character with it on a phone, and run a campaign with
+scenes, dice and notes. It is an experiment and not released.
 
-## Design and implementation plan
+[AGENTS.md](AGENTS.md) has the rules for working on it, and [spec/](spec/README.md)
+says what it does. The app that was here before is the tag
+[legacy-final](https://github.com/Kajonn/sweetroll/tree/legacy-final).
 
-- [Product design and delivery increments](design_v2.md)
-- [Agreed post-tag migration strategy](docs/superpowers/plans/2026-10-27-application-migration-policy.md): plan now; implement transitions and their tests only after the first application release Git tag.
-- [Release-phase version policy](design_v2.md#170-release-status-and-application-version-policy): app-version migrations and backward compatibility are required only after the first application release Git tag (`v*.*.*`); pre-release test databases/profiles can be recreated.
-- [GUI integration plan](docs/superpowers/plans/2026-09-08-gui-integration.md): I4a frontend integration, I5-I7 view rollout, and I7b simple scenes/player display.
-- [Dynamic items, spells, and abilities design](docs/superpowers/specs/2026-09-26-dynamic-sheet-objects-design.md), [implementation plan](docs/superpowers/plans/2026-09-26-dynamic-objects.md), and [acceptance evidence](docs/acceptance/dynamic-objects-2026-09-26.md).
+## Layout
 
-## Requirements
+| Path | What |
+| --- | --- |
+| `packages/rules` | The rules engine: package schema, rules language, dice and character resolution. Pure; no I/O. |
+| `packages/contracts` | The API's routes: who may call each one and the schemas of what it takes and answers. The server validates with them; `openapi.json` is generated from them. |
+| `apps/server` | The HTTP server: platform, command kernel, identity, request budgets, and features under `src/features/`: systems, extensions and standalone characters. |
+| `apps/web` | The web client: design components with their stories in `src/design/`, texts in `src/i18n/`, who is signed in in `src/session/`, characters on the device and their queue in `src/sync/`, opening fast and without a network in `src/early/` and `src/offline/`, the frame of the app in `src/shell/`. |
+| `scenarios/` | Whole sessions over the API, each a readable test. [How to write one](scenarios/README.md). |
+| `tools/` | Checks of the repository, such as line budgets and links (`tools/spec/`); how fast the app opens (`tools/baseline/`) and answers under load (`tools/load/`); a try of the container image (`tools/image/`); deployment (`tools/deploy/`). |
+| `docs/api/` | How to use the API from a program, with two examples. The image check runs them. |
+| `ops/`, `docs/operations.md` | Backing up, restoring and watching a deployment, and what to do when something is wrong. |
+| `spec/` | What Sweetroll does, and why it does so (`spec/decisions/`). Start at `spec/README.md`. |
+| `docs/acceptance/`, `docs/superpowers/`, `docs/archive/` | Records of tests and measurements, the plans that were carried out, and the design before the rewrite. |
 
-- Node.js 24
-- npm
-- Docker with Compose
+## Work locally
 
-## Local development
+Use Node.js 24. Node runs the TypeScript sources directly; `tsc` only typechecks.
 
-1. Run `npm ci`.
-2. Run `docker compose up -d postgres`.
-3. Run `cp .env.example .env`, then `set -a; . ./.env; set +a` to export its values for the current shell.
-4. Run `npm run db:init`.
-5. Run `npm run dev:http`.
+```sh
+npm ci
+npm run check        # format, lint, typecheck, budgets, tests
+npm run format       # apply formatting
+```
 
-The HTTP process exposes liveness at `/health/live`, PostgreSQL readiness at
-`/health/ready` (200 only when the database is reachable and initialized), and
-Prometheus-format metrics at `/metrics`.
+Database tests need a PostgreSQL role that may create databases; each test file
+creates and drops its own:
 
-### Database connection settings
+```sh
+docker compose up -d --wait postgres
+export TEST_DATABASE_URL=postgres://sweetroll:sweetroll@localhost:5432/sweetroll
+npm test
+npm run test:scenarios
+```
 
-The HTTP process's request pool reads these optional variables (milliseconds
-for timeouts; `0` leaves a timeout to the PostgreSQL server or role default):
+Run the server against a database of its own:
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `DATABASE_POOL_MAX` | `10` | Connections per process (1-1000). |
-| `DATABASE_CONNECT_TIMEOUT_MS` | `250` | Wait for a free or new connection (1-60000). |
-| `DATABASE_STATEMENT_TIMEOUT_MS` | `30000` | PostgreSQL `statement_timeout` per pooled session. |
-| `DATABASE_LOCK_TIMEOUT_MS` | `10000` | PostgreSQL `lock_timeout` per pooled session. |
-| `DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS` | `60000` | PostgreSQL `idle_in_transaction_session_timeout` per pooled session. |
+```sh
+cd apps/server
+export DATABASE_URL=postgres://sweetroll:sweetroll@localhost:5432/sweetroll_dev   # create it once
+export AUTHORITATIVE_ROLL_SECRET=<at least 32 characters>
+node src/db-init.ts    # creates the schema and the starter templates; DATABASE_ADMIN_URL and DATABASE_RUNTIME_ROLE are optional
+export SWEETROLL_IMAGE_SCANNING=false   # or SWEETROLL_CLAMD_HOST for a ClamAV daemon; without either, uploads are refused
+export TRUSTED_PROXY_CIDRS=127.0.0.1    # the proxies in front of the server; the scenarios and load runs act as one
+export SWEETROLL_WEB_DIR=../web/dist/app # optional: serves the web client too, after `npm run build -w @sweetroll/web`
+node src/main.ts       # NODE_ENV defaults to development, which serves /api/dev/signin
+```
 
-`npm run db:init` and the scene-event `LISTEN` connection use their own
-connections without these timeouts. See design Section 12.5.
+Run the web client against that server:
 
-## Public API
+```sh
+cd apps/web
+npm run dev            # http://127.0.0.1:5180, and the components at /stories.html
+npm run build && npm run bundle        # the JavaScript budget
+npx playwright install chromium        # once
+npm run test:browser -- --trace off    # every component at three widths, light and dark, and the app against a server
+npx playwright test --project=stories  # only the components; --project=app needs TEST_DATABASE_URL
+```
 
-See the [public API v1 quickstart](docs/api/v1.md) for creating systems and
-standalone characters with curl or Python.
+The container image holds the server, the web client and the database
+initializer. Start it as an acceptance site does, with production settings and a
+ClamAV daemon, and run the browser tests against it or any other address:
 
-## Verification
+```sh
+docker build -t sweetroll .
+export DATABASE_URL=postgres://… SWEETROLL_CLAMD_HOST=127.0.0.1   # an empty database
+node tools/image/check.ts sweetroll --keep                        # listens on 3000
+node tools/image/https.ts 3443 http://127.0.0.1:3000 &            # HTTPS, as production needs it
+SWEETROLL_APP_URL=https://localhost:3443 npm run test:browser -w @sweetroll/web -- --project=app --project=deployed
+```
 
-Run `npm test`, `npm run test:integration`, `npm run typecheck`, and `npm run build`.
+Measure a server under load: 50 people with a character each, or tables of a GM
+and three players. The last run lets 200 tables play at once, each with its
+screens and a display open. A run fails when a 95th percentile is over its target:
 
-The integration command runs test files sequentially so database setup and other
-suites do not compete with the session-burst test's latency measurements. The
-load and concurrency tests still issue concurrent requests internally; their
-workloads, correctness assertions, and latency budgets remain unchanged.
+```sh
+node tools/load/characters.ts here=http://127.0.0.1:3000
+node tools/load/campaigns.ts here=http://127.0.0.1:3000
+node tools/load/tables.ts here=http://127.0.0.1:3000
+```
 
-## Browser E2E (canonical)
+## Change the API
 
-Run the full browser suite through the isolated runner from `web/`:
+A route is a contract in `packages/contracts/src/` and a handler in the server.
+`mount(contract, handler)` checks the scope, the body limit, the request budget
+and the input before the handler runs; a route without a contract stops the
+server from starting. In tests and development every answer is checked against
+its contract too.
 
-1. `E2E_DATABASE_ADMIN_URL=postgres://sweetroll:sweetroll@localhost:5432/sweetroll npm run test:e2e`
+```sh
+npm run openapi      # after changing a contract: rewrites packages/contracts/openapi.json
+```
 
-The admin URL is a test-service connection with CREATE DATABASE permission,
-not a database to reset. The runner creates one run-scoped journey database
-and one visual database, initializes through the existing Playwright webServer
-command, runs journeys (`SWEETROLL_E2E_SUITE=journeys`, every spec except
-`visual.spec.ts`) then visuals (`SWEETROLL_E2E_SUITE=visual`, only
-`visual.spec.ts`), and drops only the databases it created. Each phase writes
-to its own run-scoped directory under ignored `web/test-results/<runId>/`;
-failure traces survive database cleanup. Extra Playwright selection flags
-forward to both phases (for example `--repeat-each=5`), except a single
-`--output` path, which the runner rejects. Large repeat counts accumulate
-fixtures per database and may push catalog fixtures past the first page;
-use targeted direct runs with isolated resources for large repeats instead.
+## Extend the rules
 
-Pass `--suite=journeys` or `--suite=visual` to run one phase. Playwright
-arguments remain available after that runner option, for example
-`npm run test:e2e -- --suite=journeys --shard=2/3`. Each invocation creates
-and drops only its selected suite database. Because that database is
-ephemeral, journey tests skip best-effort system deletion; direct Playwright
-runs against caller-managed databases retain their normal cleanup.
+A sheet field kind lives in one module under `packages/rules/src/fields/`: its
+definition schema and what the rules do with it (stored or derived, how a value
+is checked, the expression bindings it gives, what a sheet shows about it and
+how a preset fills it). Add the module to the list in `fields/registry.ts`; the
+field schema is built from that list.
 
-For targeted investigation with caller-managed resources, invoke Playwright
-directly (for example `npx playwright test tests/e2e/campaignJourney.spec.ts`)
-with `DATABASE_URL`, `CI=1`, and dedicated ports/databases.
+A function of the rules language, such as `min` or `lookup`, lives in one module
+under `packages/rules/src/language/functions/`: how its arguments are type
+checked, how it evaluates and what a roll breakdown records for it. Add it to the
+list in `functions/registry.ts`; the expression schema, tokenizer, parser and
+evaluator read that list.
 
-CI runs three journey shards plus one visual matrix entry through the same
-canonical entry point. Every entry has its own PostgreSQL service and
-run-scoped database, so the full campaign/GM/player, smoke, acceptance,
-character-sheet, and visual coverage runs concurrently without shared state.
-Each entry has a ten-minute job limit. On failure CI uploads its own named
-`browser-failure-evidence-*` artifact (7-day retention); traces contain
-deterministic test data only.
+A dice pool reducer, such as `keepHighest` or `countSymbol`, lives in one module
+under `packages/rules/src/language/pool-reducers/`: the grammar names that build
+it (and a shorthand suffix such as `kh`), the argument it reads, how it reduces
+the dice and marks them, where the dice breakdown records its amount, and whether
+a push may vary it. Add it to the list in `pool-reducers/registry.ts`; the
+expression and breakdown schemas, tokenizer, parser, renderer, evaluator and push
+checks read that list. Pool sources (numeric dice, custom dice, a rolled group)
+and the explode and reroll-once modifiers share the dice-drawing code in
+`language/evaluate-pool.ts` and are not a registry.
 
-## Container modes
+An entity action kind, such as a roll or a deck draw, has its behaviour in one
+module under `packages/rules/src/engine/actions/`: the inputs and deck a sheet
+shows, and what running it changes. Its schema stays with the other action
+schemas in `package/schema/actions.ts`, and the expressions, resources and decks
+it names (publication checks read these) in `package/action-references.ts`.
+`actions/registry.ts` and the references table fail to compile until they cover
+every kind the action schema allows.
 
-Build one image with `docker build -t sweetroll .`.
-The default command runs HTTP. Initialize an empty database from the same image with
-`docker run --rm --env-file .env sweetroll npm run start:db:init`.
-
-## Railway deployment
-
-See [Railway setup](docs/operations/railway.md) for GitHub integration, PostgreSQL,
-media storage, environment variables, and the outstanding application-login gate.
-
-## Unreleased database development
-
-The app runs only in test environments and has no users. `npm run db:init` creates
-the current schema and inserts missing reference templates. After schema changes,
-recreate the test database. Startup never upgrades or resets data. Application
-and database versions are not migrated before the first release tag. Moving a
-character or campaign to a later non-breaking version of its rules system, with a
-preview and a one-step revert, is supported (design Section 6.7). See
-[development database policy](database/README.md).
+The rules produce three versioned documents, with TypeBox schemas in
+`packages/rules/src/documents/` (entry point `@sweetroll/rules/documents`):
+`CharacterStateV1` (what is stored for a character), `RollResultV1` (what a
+roll, push or draw leaves behind) and `CharacterViewV1` (what a sheet shows).
+The stored documents carry `schemaVersion: "1.0"`; the view carries
+`projectionVersion: "1.0"`.
+The runtime types are derived from these schemas, so a change to a document's
+shape is a change to its schema. `documents/documents.test.ts` checks every
+result of every package fixture against them.

@@ -6,9 +6,9 @@ question is open for the owner.
 
 Parent plan: [clean-slate rewrite](2026-12-02-clean-slate-rewrite.md), phase P2.
 Previous phase: [P0–P1 implementation plan](2026-12-15-rewrite-p0-p1-implementation.md).
-Behaviour is described in [`next/spec/domain.md`](../../../next/spec/domain.md)
-Sections 1–7, [`rules-language.md`](../../../next/spec/rules-language.md) and
-[`api.md`](../../../next/spec/api.md) Sections 3, 7 and 8.
+Behaviour is described in [`next/spec/domain.md`](../../../spec/domain.md)
+Sections 1–7, [`rules-language.md`](../../../spec/rules-language.md) and
+[`api.md`](../../../spec/api.md) Sections 3, 7 and 8.
 
 ## 1. Scope
 
@@ -58,9 +58,9 @@ them.
 
 | ID | Question | Settled as |
 |---|---|---|
-| S1, [W21](../../../next/spec/decisions/W21-phase-gates-by-scenario.md) | **Exit gate.** The parent plan's gate was "All rules scenarios green against the new app". P2 cannot meet it, because each of the 12 rules scenarios also creates characters. | P2 ends on the system scenarios in Section 4. Each rules scenario moves to the first phase that can run it: 4 to P3, 7 to P4 and `knave` to P5. The parent plan is updated. |
-| S2, [W22](../../../next/spec/decisions/W22-optional-key-on-draft-save.md) | **Draft save without a key.** The spec said that every edit takes an idempotency key. Draft saves take none in `/api/v1`, and `sweetroll-dnd5e` sends none. | The key is optional on the two draft saves. Archiving, recovering, sharing, deprecating and deleting take none, because repeating them is safe. |
-| S3, [W23](../../../next/spec/decisions/W23-keep-v1-system-shapes.md) | **The `/api/v1` shapes.** The scenarios and `sweetroll-dnd5e` read the current fields and status codes. | Keep them, with two exceptions: the W20 error codes (`invalid_package` becomes `unprocessable`, with the diagnostics in `details`) and a preview response without `snapshotId` and `expiresAt`. |
+| S1, [W21](../../../spec/decisions/W21-phase-gates-by-scenario.md) | **Exit gate.** The parent plan's gate was "All rules scenarios green against the new app". P2 cannot meet it, because each of the 12 rules scenarios also creates characters. | P2 ends on the system scenarios in Section 4. Each rules scenario moves to the first phase that can run it: 4 to P3, 7 to P4 and `knave` to P5. The parent plan is updated. |
+| S2, [W22](../../../spec/decisions/W22-optional-key-on-draft-save.md) | **Draft save without a key.** The spec said that every edit takes an idempotency key. Draft saves take none in `/api/v1`, and `sweetroll-dnd5e` sends none. | The key is optional on the two draft saves. Archiving, recovering, sharing, deprecating and deleting take none, because repeating them is safe. |
+| S3, [W23](../../../spec/decisions/W23-keep-v1-system-shapes.md) | **The `/api/v1` shapes.** The scenarios and `sweetroll-dnd5e` read the current fields and status codes. | Keep them, with two exceptions: the W20 error codes (`invalid_package` becomes `unprocessable`, with the diagnostics in `details`) and a preview response without `snapshotId` and `expiresAt`. |
 
 Checking these against the current code corrected the first draft:
 
@@ -160,7 +160,7 @@ is the first step for every scenario that runs against the new app.
 | P2.4 | Done. `features/systems/packages.ts` |
 | P2.5 | Done. `policy/systems.ts` gives five rights: read, author, clone, discover and use |
 | P2.6 | Done. `features/systems/`: create (blank, clone, import) and save. A document is assessed outside the transaction; the lock covers only the revision check and the writes. A creation that is replayed after its system was deleted answers `not_found` |
-| P2.7 | Done. The parity tool showed one difference: the rewrite's refusals of a preview or publication name the place in the draft, where the current app sends an empty path. Settled as [W24](../../../next/spec/decisions/W24-refusals-name-the-place.md) |
+| P2.7 | Done. The parity tool showed one difference: the rewrite's refusals of a preview or publication name the place in the draft, where the current app sends an empty path. Settled as [W24](../../../spec/decisions/W24-refusals-name-the-place.md) |
 | P2.8 | Done. Compiled and compared outside the transaction. Under the lock the command checks that the draft and the latest version are still the ones it used; if not, it answers `conflict`. The parity tool reports no other difference on 37 fixtures and now compares the two apps in CI |
 | P2.9 | Done. Art in an import must match its package exactly. Each image is scanned and encoded again and becomes the importer's own |
 | P2.10 | Done. `db:init` adds missing starter templates; the server no longer seeds them at startup, and the spec says so |

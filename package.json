@@ -6,48 +6,26 @@
   "engines": {
     "node": ">=24 <25"
   },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev:http": "tsx watch src/bootstrap/http.ts",
-    "db:init": "tsx src/bootstrap/initialize-database.ts",
-    "start:http": "node dist/bootstrap/http.js",
-    "start:db:init": "node dist/bootstrap/initialize-database.js",
-    "test": "vitest run --exclude \"tests/integration/**\"",
-    "test:integration": "vitest run tests/integration --no-file-parallelism",
-    "test:scenario": "node -e \"if (!process.env.TEST_DATABASE_URL && !process.env.SWEETROLL_SCENARIO_BASE_URL) { console.error('Set TEST_DATABASE_URL to a test PostgreSQL database, or SWEETROLL_SCENARIO_BASE_URL to a running server'); process.exit(1) }\" && vitest run tests/integration/scenarios --no-file-parallelism",
-    "scenario:serve": "tsx tests/integration/scenarios/serve.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "contracts:generate": "tsx scripts/generate-system-contracts.ts",
-    "contracts:check": "tsx scripts/generate-system-contracts.ts --check",
-    "web:dev": "npm --prefix web run dev",
-    "web:build": "npm --prefix web run build",
-    "web:test": "npm --prefix web run test",
-    "web:test:e2e": "npm --prefix web run test:e2e",
-    "web:test:offline": "npm --prefix web run test:offline",
-    "web:typecheck": "npm --prefix web run typecheck"
-  },
-  "dependencies": {
-    "@fastify/cookie": "11.0.0",
-    "@fastify/static": "10.1.10",
-    "@sinclair/typebox": "0.34.52",
-    "ajv": "8.20.0",
-    "fastify": "5.12.8",
-    "fastify-plugin": "5.1.0",
-    "json-canonicalize": "3.0.0",
-    "pg": "8.16.3",
-    "pino": "9.9.0",
-    "prom-client": "15.1.3",
-    "sharp": "0.35.5"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run budgets && npm test",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
+    "budgets": "node tools/check-budgets.ts",
+    "test": "vitest run",
+    "test:scenarios": "vitest run --config scenarios/vitest.config.ts",
+    "openapi": "npm run openapi -w @sweetroll/contracts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.9",
     "@types/node": "24.3.0",
-    "@types/pg": "8.15.5",
-    "openapi-typescript": "7.13.0",
-    "tsx": "4.20.5",
+    "playwright-core": "1.64.1",
     "typescript": "5.9.2",
     "vitest": "4.1.12"
-  },
-  "overrides": {
-    "vite": "7.3.7"
   }
 }

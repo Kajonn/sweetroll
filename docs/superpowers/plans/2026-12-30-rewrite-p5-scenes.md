@@ -6,9 +6,9 @@ is open for the owner.
 
 Parent plan: [clean-slate rewrite](2026-12-02-clean-slate-rewrite.md), phase P5
 and Section 5.6. Previous phase: [P4 campaigns](2026-12-30-rewrite-p4-campaigns.md).
-Behaviour is described in [`next/spec/domain.md`](../../../next/spec/domain.md)
-Sections 8.6 and 8.7, [`api.md`](../../../next/spec/api.md) Section 5 and
-[`security.md`](../../../next/spec/security.md) Section 4.
+Behaviour is described in [`next/spec/domain.md`](../../../spec/domain.md)
+Sections 8.6 and 8.7, [`api.md`](../../../spec/api.md) Section 5 and
+[`security.md`](../../../spec/security.md) Section 4.
 
 ## 1. Scope
 
@@ -27,11 +27,11 @@ any of them.
 
 | ID | Question | Settled as |
 |---|---|---|
-| S1, [W33](../../../next/spec/decisions/W33-scene-shapes.md) | **The `/api/v1` shapes of the scene routes.** | Keep them, with one difference: a command answers without the fog. The fog of a scene grows to hundreds of kilobytes, and every answer is also kept for retries. |
-| S2, [W34](../../../next/spec/decisions/W34-scene-bounds.md) | **How much a scene holds.** The current app keeps every stroke and token of a scene in one value, without a limit, and rewrites it with every move. | Tokens and strokes are rows. A scene holds 200 tokens and 50,000 dabs. A stroke that covers the whole scene replaces everything under it. |
-| S3, [W35](../../../next/spec/decisions/W35-display-pictures.md) | **What a display downloads.** The current app sends the map as PNG in its full size, up to 16 MB for a detailed one, and keeps the result on disk. | WebP of at most 2,560 pixels a side, about 0.3 MB for the same map. Hidden pixels are painted black first, in the full size. The result is kept in memory. |
-| S4, [W36](../../../next/spec/decisions/W36-who-hears-of-a-change.md) | **Who hears of a change.** A player who hears that a hidden note changed learns that there is one. | The command that makes a change names who may hear of it. Nothing is sent to anyone else, and access is checked again when it changes. |
-| S5, [W37](../../../next/spec/decisions/W37-one-stream-for-a-table.md) | **Shared throws of simulated dice.** The current app has a stream of its own for them. | One stream for a campaign. It says that there is a throw, and a read gives its launch state. |
+| S1, [W33](../../../spec/decisions/W33-scene-shapes.md) | **The `/api/v1` shapes of the scene routes.** | Keep them, with one difference: a command answers without the fog. The fog of a scene grows to hundreds of kilobytes, and every answer is also kept for retries. |
+| S2, [W34](../../../spec/decisions/W34-scene-bounds.md) | **How much a scene holds.** The current app keeps every stroke and token of a scene in one value, without a limit, and rewrites it with every move. | Tokens and strokes are rows. A scene holds 200 tokens and 50,000 dabs. A stroke that covers the whole scene replaces everything under it. |
+| S3, [W35](../../../spec/decisions/W35-display-pictures.md) | **What a display downloads.** The current app sends the map as PNG in its full size, up to 16 MB for a detailed one, and keeps the result on disk. | WebP of at most 2,560 pixels a side, about 0.3 MB for the same map. Hidden pixels are painted black first, in the full size. The result is kept in memory. |
+| S4, [W36](../../../spec/decisions/W36-who-hears-of-a-change.md) | **Who hears of a change.** A player who hears that a hidden note changed learns that there is one. | The command that makes a change names who may hear of it. Nothing is sent to anyone else, and access is checked again when it changes. |
+| S5, [W37](../../../spec/decisions/W37-one-stream-for-a-table.md) | **Shared throws of simulated dice.** The current app has a stream of its own for them. | One stream for a campaign. It says that there is a throw, and a read gives its launch state. |
 | S6 | **What a player gets who asks for a scene.** | `403` for the scene library, as for the images; `404` for a scene by its ID, because players do not learn which scenes there are. |
 
 ## 3. Tasks
@@ -83,7 +83,7 @@ apps in CI. The following hold as well:
 | P5.2 | Done: contracts for scenes, displays, streams and simulated dice. A group joins the served API, and the comparison, when its routes work |
 | P5.3 | Done: every command names the audience of what it changed. `GET /campaigns/{id}/events` and `GET /characters/{id}/events` pass on changes; tests follow the streams as two GMs and three players and check who hears of each kind of thing. The server also stops promptly when clients keep unused connections open |
 | P5.4 | Done: scenes, tokens and fog as rows, each token with whether it stands in the open; the scene half of `scenes-and-displays` passes on both apps, and the access matrix covers every scene route |
-| P5.5 | Done: `scenes-and-displays` and `knave` pass on both apps. Tests compare every painted pixel with the strokes, look for traces of hidden colours after resizing, and take away the display's access while its map is drawn. Decision [W38](../../../next/spec/decisions/W38-bounds-for-displays.md) bounds the displays of a campaign |
+| P5.5 | Done: `scenes-and-displays` and `knave` pass on both apps. Tests compare every painted pixel with the strokes, look for traces of hidden colours after resizing, and take away the display's access while its map is drawn. Decision [W38](../../../spec/decisions/W38-bounds-for-displays.md) bounds the displays of a campaign |
 | P5.6 | Done: `physical-dice` passes on both apps. A throw becomes a roll by the path of every other roll, with the dice as they lie. Tests cover the race with the ordinary command, a target that changed, and who sees and hears of a throw |
 | P5.7 | Done. See below |
 
@@ -120,7 +120,7 @@ apps in CI. The following hold as well:
   hears every change; that was not measured.
 - When everyone connects again at once, for example after a restart, all 800
   people are back after 2.2 seconds. Decision
-  [W39](../../../next/spec/decisions/W39-wait-for-a-connection.md) follows from
+  [W39](../../../spec/decisions/W39-wait-for-a-connection.md) follows from
   that measurement.
 
 The load run does not include simulated dice, which are off by default. Its

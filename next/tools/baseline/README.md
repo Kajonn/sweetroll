@@ -46,8 +46,7 @@ it waits for (`targets.ts`).
 
 ## Measure the rewrite
 
-Its server serves the web client. The idle window is on the empty campaigns
-screen until campaigns have theirs.
+Its server serves the web client.
 
 ```sh
 # From next/, with DATABASE_URL and AUTHORITATIVE_ROLL_SECRET set as in next/README.md.

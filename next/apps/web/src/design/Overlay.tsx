@@ -95,6 +95,8 @@ export function Menu({
         ref={list}
         id={id}
         popover="auto"
+        // A long menu scrolls, and Firefox would stop at it before its first item.
+        tabIndex={-1}
         className={styles.menu}
         onBeforeToggle={(event) => {
           const button = event.currentTarget.previousElementSibling;

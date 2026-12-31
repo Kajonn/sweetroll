@@ -56,14 +56,13 @@ export async function signIn(page: Page, person: Person): Promise<void> {
 
 /** Signs in without the screen for it, for tests about something else. */
 export async function signedIn(context: BrowserContext, person: Person): Promise<Page> {
-  const page = await context.newPage();
-  await page.goto("/");
-  const response = await page.request.post("/api/dev/signin", {
+  const response = await context.request.post("/api/dev/signin", {
     data: { code: person.code, redirectUri: "http://127.0.0.1/" },
-    headers: { origin: new URL(page.url()).origin },
+    headers: { origin: base.info().project.use.baseURL ?? "" },
   });
   expect(response.ok()).toBe(true);
-  await page.reload();
+  const page = await context.newPage();
+  await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   return page;
 }

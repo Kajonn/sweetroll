@@ -21,16 +21,22 @@ const focusProblem = (page: Page) =>
   });
 
 /**
- * Moves on with Tab until this has the focus, as someone without a mouse does.
- * Every stop on the way has to be visible.
+ * Moves with Tab until this has the focus, or back with Shift when it comes
+ * earlier on the page, as someone without a mouse does. Every stop on the way
+ * has to be visible.
  */
 export async function tabTo(target: Locator, stops = 60): Promise<void> {
   const page = target.page();
   await expect(target).toBeVisible();
   const reached = () => target.evaluate((element) => element === document.activeElement);
+  const isEarlier = await target.evaluate((element) => {
+    const now = document.activeElement;
+    if (now === null || now === document.body) return false;
+    return (now.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+  });
   for (let stop = 0; !(await reached()); stop += 1) {
     if (stop === stops) throw new Error(`Tab did not reach ${target} in ${stops} steps.`);
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(isEarlier ? "Shift+Tab" : "Tab");
     expect(await focusProblem(page)).toBeUndefined();
   }
 }

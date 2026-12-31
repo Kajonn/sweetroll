@@ -17,9 +17,16 @@ const sizes: Record<string, number> = {
 it("counts what a route needs once, with the start of the app and not with other routes", () => {
   const found = measure(manifest, { "index.html": 61, "sheet.tsx": 70 }, (file) => sizes[file] ?? Number.NaN);
   expect(found).toEqual([
-    { route: "index.html", kB: 61, budget: 61, ok: true },
-    { route: "sheet.tsx", kB: 75, budget: 70, ok: false },
+    { route: "index.html", kB: 61, budget: 61, files: 2, ok: true },
+    { route: "sheet.tsx", kB: 75, budget: 70, files: 4, ok: false },
   ]);
+});
+
+it("finds a route that comes in too many files", () => {
+  const found = (most: number) =>
+    measure(manifest, { "sheet.tsx": 80 }, (file) => sizes[file] ?? Number.NaN, { "sheet.tsx": most });
+  expect(found(4)[0]?.ok).toBe(true);
+  expect(found(3)[0]?.ok).toBe(false);
 });
 
 it("refuses a budget for a route that is not there", () => {

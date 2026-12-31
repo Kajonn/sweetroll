@@ -22,8 +22,9 @@ export const loadAxe = (page: Page) => page.evaluate(axeSource);
 
 /**
  * What is wrong with the way a page is drawn: something wider than its place,
- * a word broken in the middle, or a control too small for a finger. Text that a
- * person wrote may break; what this looks at are the words of the interface.
+ * a word broken in the middle, a control too small for a finger, or a name that
+ * only the app itself uses. Text that a person wrote may break; what this looks
+ * at are the words of the interface.
  */
 export function layoutProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -73,9 +74,13 @@ export function layoutProblems(page: Page): Promise<string[]> {
 
     const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
+    const internal = /\b[a-z0-9]+(?:_[a-z0-9]+)+\b|\b[0-9a-f]{8}-[0-9a-f]{4}-/i;
     for (let node = texts.nextNode(); node !== null; node = texts.nextNode()) {
       if (node.parentElement === null || !shown(node.parentElement)) continue;
-      if (node.parentElement.closest("option, script, style, code") !== null) continue;
+      if (node.parentElement.closest("script, style, code") !== null) continue;
+      if (internal.test(node.textContent ?? ""))
+        problems.push(`"${node.textContent}" is a name for the app.`);
+      if (node.parentElement.closest("option") !== null) continue;
       for (const word of (node.textContent ?? "").matchAll(/[\p{L}\p{N}]+/gu)) {
         range.setStart(node, word.index);
         range.setEnd(node, word.index + word[0].length);

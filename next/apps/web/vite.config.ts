@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { compressed } from "./tools/compressed.ts";
 import { early } from "./tools/early.ts";
+import { groups } from "./tools/groups.ts";
 import { offline } from "./tools/offline.ts";
 import { physics } from "./tools/physics.ts";
 
@@ -25,19 +26,7 @@ export default defineConfig(({ mode }) => ({
     modulePreload: { polyfill: false },
     rolldownOptions: {
       input: mode === "stories" ? page("stories.html") : page("index.html"),
-      // Many small files are larger together than one. What most screens share is one file,
-      // and what most screens of a campaign share is another.
-      output: {
-        codeSplitting: {
-          groups: [
-            { name: "start", tags: ["$initial"], priority: 2 },
-            { name: "shared", test: /^(?!.*\/src\/campaigns\/)/, minShareCount: 10, priority: 1 },
-            // Otherwise the list of scenes comes along wherever its icons are used.
-            { name: "monitors", test: /\/icons\/monitor-/, priority: 1 },
-            { name: "campaign", test: /\/src\/campaigns\//, minShareCount: 8, priority: 0 },
-          ],
-        },
-      },
+      output: { codeSplitting: { groups } },
     },
   },
 }));

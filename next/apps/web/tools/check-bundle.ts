@@ -53,6 +53,9 @@ export const BUDGETS: Readonly<Record<string, number>> = {
   "src/systems/builder/ExtensionBuilder.tsx": 120,
 };
 
+/** In how many scripts a screen may come. Over HTTP/1.1 many small ones take turns. */
+export const FILES: Readonly<Record<string, number>> = { "src/characters/Character.tsx": 11 };
+
 /** Every script that a chunk needs before it runs. */
 export function scriptsOf(manifest: Manifest, name: string, found = new Set<string>()): Set<string> {
   const chunk = manifest[name];
@@ -67,13 +70,15 @@ export function measure(
   manifest: Manifest,
   budgets: Readonly<Record<string, number>>,
   size: (file: string) => number,
-): { route: string; kB: number; budget: number; ok: boolean }[] {
+  most: Readonly<Record<string, number>> = FILES,
+): { route: string; kB: number; budget: number; files: number; ok: boolean }[] {
   return Object.entries(budgets).map(([route, budget]) => {
     const scripts = new Set(
       ["index.html", ...route.split(" + ")].flatMap((name) => [...scriptsOf(manifest, name)]),
     );
     const kB = [...scripts].reduce((sum, file) => sum + size(file), 0) / 1000;
-    return { route, kB, budget, ok: kB <= budget };
+    const ok = kB <= budget && scripts.size <= (most[route] ?? Number.POSITIVE_INFINITY);
+    return { route, kB, budget, files: scripts.size, ok };
   });
 }
 
@@ -82,7 +87,9 @@ if (import.meta.main) {
   const manifest: Manifest = JSON.parse(readFileSync(new URL(".vite/manifest.json", dist), "utf8"));
   const size = (file: string) => gzipSync(readFileSync(new URL(file, dist)), { level: 9 }).length;
   const results = measure(manifest, BUDGETS, size);
-  for (const { route, kB, budget, ok } of results)
-    console.log(`${ok ? "ok  " : "OVER"} ${kB.toFixed(1).padStart(6)} of ${budget} kB  ${route}`);
+  for (const { route, kB, budget, files, ok } of results)
+    console.log(
+      `${ok ? "ok  " : "OVER"} ${kB.toFixed(1).padStart(6)} of ${budget} kB in ${files} files  ${route}`,
+    );
   if (results.some(({ ok }) => !ok)) process.exit(1);
 }

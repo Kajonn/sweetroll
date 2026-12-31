@@ -33,6 +33,9 @@ for (const width of WIDTHS)
       await page.keyboard.press("Enter");
       await expect(page.getByRole("heading", { name: "Rowan" })).toBeVisible();
       await expectDrawnWell(page);
+      // What people do most is there without scrolling, also on a small phone.
+      const shown = button(new RegExp(`^${resource}: .* Change$`));
+      for (const control of [shown, button(action)]) await expect(control).toBeInViewport({ ratio: 1 });
 
       if (checkbox !== undefined) {
         await press(page.getByRole("checkbox", { name: checkbox }), "Space");
@@ -46,7 +49,6 @@ for (const width of WIDTHS)
         await expect(box).toBeChecked();
         await press(page.getByRole("link", { name: "Play" }));
       }
-      const shown = button(new RegExp(`^${resource}: .* Change$`));
       const start = Number((await shown.textContent())?.split("/")[0]);
       const step = start > 0 ? -1 : 1;
       await press(step < 0 ? sheet.less(resource) : sheet.more(resource));

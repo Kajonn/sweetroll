@@ -78,7 +78,24 @@ export const legacyTarget: Target = {
 
 const REWRITE_CODES: Record<Role, string> = { player: "code-ada", gm: "code-bob" };
 
-/** The rewrite, served by its own server. Its campaign screen does not exist yet. */
+/** The version of the d20 starter that someone published as a system of their own. */
+async function ownVersion(request: APIRequestContext, baseUrl: string): Promise<string> {
+  const answer = await request.get(new URL("/api/v1/templates", baseUrl).href);
+  const { templates } = (await answer.json()) as { templates: { name: string; versionId: string }[] };
+  const starter = templates.find(({ name }) => name.includes("d20")) ?? templates[0];
+  const { system, draft } = (await postJson(request, baseUrl, "/api/v1/systems", {
+    source: { kind: "clone", versionId: starter?.versionId },
+    idempotencyKey: randomUUID(),
+  })) as { system: { systemId: string }; draft: { revision: number } };
+  const { versionId } = await postJson(request, baseUrl, `/api/v1/systems/${system.systemId}/publish`, {
+    semanticVersion: "1.0.0",
+    expectedRevision: draft.revision,
+    idempotencyKey: randomUUID(),
+  });
+  return versionId as string;
+}
+
+/** The rewrite, served by its own server. */
 export const rewriteTarget: Target = {
   name: "rewrite",
   serverPaths: ["/api/"],
@@ -88,36 +105,23 @@ export const rewriteTarget: Target = {
       redirectUri: new URL("/cb", baseUrl).href,
     });
   },
-  async prepare(player, _gm, baseUrl) {
-    const get = async (path: string) => (await player.request.get(new URL(path, baseUrl).href)).json();
-    const { templates } = (await get("/api/v1/templates")) as {
-      templates: { name: string; versionId: string }[];
-    };
-    const starter = templates.find(({ name }) => name.includes("d20")) ?? templates[0];
-    const { system, draft } = (await postJson(player.request, baseUrl, "/api/v1/systems", {
-      source: { kind: "clone", versionId: starter?.versionId },
-      idempotencyKey: randomUUID(),
-    })) as { system: { systemId: string }; draft: { revision: number } };
-    const { versionId } = await postJson(
-      player.request,
-      baseUrl,
-      `/api/v1/systems/${system.systemId}/publish`,
-      {
-        semanticVersion: "1.0.0",
-        expectedRevision: draft.revision,
-        idempotencyKey: randomUUID(),
-      },
-    );
+  async prepare(player, gm, baseUrl) {
     const { characterId } = await postJson(player.request, baseUrl, "/api/v1/characters", {
-      systemVersionId: versionId,
+      systemVersionId: await ownVersion(player.request, baseUrl),
       entityDefinitionId: "character",
       name: "Baseline hero",
       idempotencyKey: randomUUID(),
     });
+    const campaignTitle = `Baseline campaign ${randomUUID().slice(0, 8)}`;
+    const { campaignId } = await postJson(gm.request, baseUrl, "/api/v1/campaigns", {
+      title: campaignTitle,
+      systemVersionId: await ownVersion(gm.request, baseUrl),
+      idempotencyKey: randomUUID(),
+    });
     return {
       sheetPath: `/characters/${characterId}`,
-      campaignPath: "/campaigns",
-      campaignTitle: "Campaigns",
+      campaignPath: `/campaigns/${campaignId}`,
+      campaignTitle,
     };
   },
   rollButton: "Check",

@@ -2,6 +2,7 @@ import type { ApplicableRolls } from "@sweetroll/contracts";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useCall } from "../../api/client.ts";
 import type { Sheet } from "../../characters/sheet/SheetContext.ts";
+import { useSend } from "../../dice/offer.ts";
 import { useWake } from "../../sync/SyncContext.ts";
 import { useCampaign } from "../CampaignContext.ts";
 import { type Board, type BoardRow, type BoardState, createBoard, type Decks } from "./board.ts";
@@ -13,6 +14,7 @@ const nothing = () => {};
 /** The characters of the campaign that is open, for as long as a screen shows them. */
 export function useBoard(): readonly [BoardState, Board | undefined] {
   const call = useCall();
+  const send = useSend();
   const { campaignId, listen, overview } = useCampaign();
   const rules = useRef(overview);
   rules.current = overview;
@@ -21,6 +23,7 @@ export function useBoard(): readonly [BoardState, Board | undefined] {
     const board = createBoard({
       campaignId,
       call,
+      send,
       complete: (character, decks) => ({
         ...character,
         rules: rules.current.rules,
@@ -36,7 +39,7 @@ export function useBoard(): readonly [BoardState, Board | undefined] {
       leave();
       board.stop();
     };
-  }, [campaignId, call, listen]);
+  }, [campaignId, call, listen, send]);
   useWake(board?.wake ?? nothing);
   const state = useSyncExternalStore(board?.subscribe ?? never, () => board?.get() ?? EMPTY);
   return [state, board];

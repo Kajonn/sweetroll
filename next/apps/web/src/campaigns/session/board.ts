@@ -1,6 +1,6 @@
 import type { CampaignSession, Change, CharacterPlay } from "@sweetroll/contracts";
 import { ApiError, type Call } from "../../api/call.ts";
-import type { Answer, SheetCommand } from "../../sync/commands.ts";
+import type { Answer, Send, SheetCommand } from "../../sync/commands.ts";
 import { type CharacterState, type CharacterSync, createCharacterSync } from "../../sync/character-sync.ts";
 import { createMemoryStore, NO_LOCKS } from "../../sync/memory-store.ts";
 import { withRead } from "../../sync/record.ts";
@@ -49,10 +49,12 @@ const LAST_MS = 60_000;
 export function createBoard({
   campaignId,
   call,
+  send,
   complete,
 }: {
   campaignId: string;
   call: Call;
+  send?: Send;
   /** Adds what the characters of a campaign have in common. */
   complete: (character: Told, decks: Decks) => CharacterPlay;
 }): Board {
@@ -84,7 +86,13 @@ export function createBoard({
   // ---- One character
 
   function open(characterId: string): void {
-    const sync = createCharacterSync({ characterId, call, openStore: async () => store, locks: NO_LOCKS });
+    const sync = createCharacterSync({
+      characterId,
+      call,
+      openStore: async () => store,
+      locks: NO_LOCKS,
+      ...(send && { send }),
+    });
     syncs.set(characterId, sync);
     sync.onAnswer((command, answer) => {
       const row = rows.get(characterId);

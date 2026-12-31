@@ -55,6 +55,10 @@ for (const width of WIDTHS)
 
       await press(button(action));
       await expect(result(action)).toBeVisible();
+      // Gone before the next roll, so that what shows then is the next one.
+      const close = result(action).getByRole("button", { name: "Close" });
+      await press(close);
+      await expect(result(action)).toBeHidden();
       await press(button(`Options for ${action}`));
       await expect(dialog).toBeVisible();
       await tabTo(dialog.getByRole("textbox"));
@@ -63,7 +67,7 @@ for (const width of WIDTHS)
       await expect(dialog).toBeHidden();
       await expect(result(action)).toBeVisible();
       await expect(button(`Options for ${action}`)).toBeFocused();
-      await press(result(action).getByRole("button", { name: "Close" }));
+      await press(close);
       await expect(result(action)).toBeHidden();
 
       // The connection goes and comes, and each step counts once.

@@ -1,7 +1,7 @@
 import type { Change, CharacterPlay } from "@sweetroll/contracts";
 import { ApiError, type Call } from "../api/call.ts";
 import type { SyncState } from "../design/SyncStatus.tsx";
-import { type Answer, type SheetCommand, send } from "./commands.ts";
+import { type Answer, type Send, type SheetCommand, send as sendPlainly } from "./commands.ts";
 import { askForLock, type LockState } from "./lock.ts";
 import {
   type CharacterRecord,
@@ -18,6 +18,7 @@ import {
   withRead,
   withRefusal,
   withRetry,
+  withThrown,
 } from "./record.ts";
 import { type Condition, syncState } from "./status.ts";
 import type { AccountStore } from "./store.ts";
@@ -84,6 +85,7 @@ export function createCharacterSync({
   openStore,
   locks,
   isOnline = () => navigator.onLine,
+  send = sendPlainly,
 }: {
   characterId: string;
   call: Call;
@@ -91,6 +93,8 @@ export function createCharacterSync({
   openStore: () => Promise<AccountStore>;
   locks?: LockManager | undefined;
   isOnline?: () => boolean;
+  /** Rolls may take a way of their own. */
+  send?: Send;
 }): CharacterSync {
   let record: CharacterRecord = EMPTY;
   let store: AccountStore | undefined;
@@ -313,9 +317,18 @@ export function createCharacterSync({
 
   /** Whether the next command may follow. */
   async function deliver(attempt: Queued, expectedRevision: number): Promise<boolean> {
-    const { id, key, command } = attempt;
+    const { id, key, command, thrown } = attempt;
     try {
-      const answer = await send(call, characterId, command, { expectedRevision, idempotencyKey: key });
+      const answer = await send({
+        call,
+        characterId,
+        command,
+        meta: { expectedRevision, idempotencyKey: key },
+        play: record.play,
+        thrown,
+        keep: (thrown) => save((before) => withThrown(before, id, thrown)),
+        left: stopped.signal,
+      });
       failures = 0;
       sending = "now";
       await save((before) => withAnswer(before, id, answer.revision));

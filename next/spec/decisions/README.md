@@ -59,6 +59,7 @@ be consulted on such questions; the owner can change it.
 | [W48](W48-reading-a-version.md) | A version of one's own system can be read as a document | Settled 2026-12-30 |
 | [W49](W49-reads-for-the-campaign-screens.md) | Overview, session and named activity of a campaign, each in one read | Settled 2026-12-30 |
 | [W50](W50-the-scene-on-the-displays.md) | A campaign has one scene on its displays, and they follow it | Settled 2026-12-31 |
+| [W51](W51-how-dice-fall.md) | A throw is computed first and then shown; dice are as large as their place allows; 50 dice at most | Settled 2026-12-31 |
 
 ## Earlier owner decisions
 

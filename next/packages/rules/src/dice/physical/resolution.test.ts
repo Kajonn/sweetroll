@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { compileExpression } from "../../language/compile.ts";
 import { evaluate } from "../../language/evaluate.ts";
+import { MOST_DICE } from "./launch.ts";
 import { PhysicalDraws, settledValues } from "./resolution.ts";
 
 it("resolves prepared d6 and d8 poses through the existing mixed roll calculation", () => {
@@ -93,4 +94,14 @@ it("accepts a tilted die read by its closest face and rejects any other value", 
   const pose = (value: number) => [{ id: "die", value, orientation: tilt, position: { x: 0, y: 0, z: 1 } }];
   expect(settledValues([die], pose(3))).toEqual([3]);
   expect(settledValues([die], pose(1))).toBeNull();
+});
+
+it("leaves more dice than fit in the tray to an ordinary roll", () => {
+  const throwing = (count: number) => {
+    const draws = new PhysicalDraws();
+    for (let at = 0; at < count; at++) draws.draw(`die:${at}`, 0, 6, "g");
+    return draws;
+  };
+  expect(throwing(MOST_DICE).complete).toBe(true);
+  expect(throwing(MOST_DICE + 1)).toMatchObject({ complete: false, supported: true });
 });

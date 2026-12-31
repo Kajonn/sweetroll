@@ -1,6 +1,6 @@
 import type { CharacterPlay } from "@sweetroll/contracts";
 import { estimate } from "@sweetroll/rules/estimate";
-import { changeOf, type SheetCommand } from "./commands.ts";
+import { changeOf, type SheetCommand, type Thrown } from "./commands.ts";
 import { type Subject, subjectOf } from "./subject.ts";
 
 // What this device keeps of a character: the last answer of the server and
@@ -18,6 +18,8 @@ export type Queued = {
   readonly key: string;
   /** Set before it is first sent. A repeat has to be the same request. */
   readonly expectedRevision?: number;
+  /** How the dice of the roll fell. They are not thrown twice. */
+  readonly thrown?: Thrown;
   /** The server did it; the revision that it led to. */
   readonly done?: number;
   /** The server refused it, and a person decides what becomes of it. */
@@ -94,6 +96,9 @@ export function withAttempt(record: CharacterRecord, id: string): CharacterRecor
   );
 }
 
+export const withThrown = (record: CharacterRecord, id: string, thrown: Thrown): CharacterRecord =>
+  change(record, id, (queued) => ({ ...queued, thrown }));
+
 export const withAnswer = (record: CharacterRecord, id: string, revision: number): CharacterRecord => {
   if (record.play && record.play.character.revision >= revision) return without(record, id);
   return change(record, id, (queued) => ({ ...queued, done: revision }));
@@ -104,7 +109,7 @@ export const withRefusal = (record: CharacterRecord, id: string, refused: Refusa
 
 /** The same wish once more, as a new command on the sheet as it is now. */
 export const withRetry = (record: CharacterRecord, id: string, key: string): CharacterRecord =>
-  change(record, id, ({ expectedRevision: _, refused: __, ...queued }) => ({ ...queued, key }));
+  change(record, id, ({ expectedRevision: _, refused: __, thrown: ___, ...queued }) => ({ ...queued, key }));
 
 export const without = (record: CharacterRecord, id: string): CharacterRecord => ({
   ...record,

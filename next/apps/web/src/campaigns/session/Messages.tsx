@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useWatching } from "../../dice/useWatching.ts";
 import { texts } from "../../i18n/texts.ts";
 import { cameTo } from "../../rolls/outcome.ts";
 import type { Listener } from "../data.ts";
@@ -20,11 +21,13 @@ type Message = { readonly id: string; readonly text: string };
 
 /** Tells for a moment what others at the table just did. The activity keeps it. */
 export function Messages({
+  campaignId,
   events,
   listen,
   userId,
   nameOf,
 }: {
+  campaignId: string;
   events: readonly TableEvent[];
   /** Passes on what happens from now on. */
   listen: (onChange: Listener["onChange"]) => () => void;
@@ -36,15 +39,19 @@ export function Messages({
   const [messages, setMessages] = useState<readonly Message[]>([]);
   const names = useRef(nameOf);
   names.current = nameOf;
+  const landed = useWatching(campaignId, listen);
   useEffect(() => listen(news.onChange), [listen, news]);
   useEffect(() => {
-    const others = news.take(events).filter(({ actorId }) => actorId !== userId);
-    const said = others.map((event) => ({ id: event.eventId, text: textOf(event, names.current) }));
-    if (said.length === 0) return;
-    setMessages((before) => [...before, ...said]);
-    // Each leaves by itself, also when another one follows.
-    setTimeout(() => setMessages((now) => now.filter((message) => !said.includes(message))), LASTS_MS);
-  }, [events, news, userId]);
+    const tell = async (event: TableEvent) => {
+      // While its dice fall on this screen, they are the news.
+      if (event.sourceRollId) await landed(event.sourceRollId);
+      const message = { id: event.eventId, text: textOf(event, names.current) };
+      setMessages((before) => [...before, message]);
+      // Each leaves by itself, also when another one follows.
+      setTimeout(() => setMessages((now) => now.filter((other) => other !== message)), LASTS_MS);
+    };
+    for (const event of news.take(events)) if (event.actorId !== userId) void tell(event);
+  }, [events, news, userId, landed]);
   const shown = messages.slice(-SHOWN);
   const others = messages.length - shown.length;
   return createPortal(

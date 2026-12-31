@@ -277,7 +277,7 @@ type Mapped = { design: string; proof: Proof };
 const at = (design: string, proof: Proof): Mapped => ({ design, proof });
 
 /**
- * The browser tests of the rewrite (`apps/web/tests/app`) that prove what a
+ * The browser tests of the rewrite (`apps/web/tests`) that prove what a
  * test file of the current app proves. A file is listed when nothing of it is
  * left to prove.
  */
@@ -319,6 +319,8 @@ export const PROVED_IN_REWRITE: Readonly<Record<string, readonly string[]>> = {
   "e2e/namedDiceGroups.spec.ts": ["builder-dice", "creator", "play"],
   "e2e/npcListJourney.spec.ts": ["campaign-characters", "session"],
   "e2e/opposedRolls.spec.ts": ["builder-dice", "table-rolls"],
+  "e2e/physicalDice.spec.ts": ["dice", "dice-table"],
+  "e2e/physicalDiceAcceptance.spec.ts": ["dice", "dice-table"],
   "e2e/playEvents.spec.ts": ["campaign-activity", "session"],
   "e2e/playerJourney.spec.ts": ["journey", "library", "manage"],
   "e2e/playerLibrary.spec.ts": ["library"],
@@ -354,6 +356,7 @@ export const PROVED_IN_REWRITE: Readonly<Record<string, readonly string[]>> = {
   "offline/resourceEditing.spec.ts": ["journey", "sync"],
   "offline/templateAudiences.spec.ts": ["table-offline"],
   "offline/update.spec.ts": ["offline"],
+  "physical-dice/replay.spec.ts": ["dice-replay"],
 };
 
 /** Every Playwright spec file under `web/tests`. */

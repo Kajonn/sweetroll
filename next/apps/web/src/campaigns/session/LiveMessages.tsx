@@ -9,13 +9,14 @@ const nothing = () => {};
 
 /** What others at the table do, on a screen of the campaign. */
 export default function LiveMessages({ events }: { events: readonly TableEvent[] }) {
-  const { listen, overview } = useCampaign();
+  const { campaignId, listen, overview } = useCampaign();
   const hear = useCallback(
     (onChange: Listener["onChange"]) => listen({ onChange, onBehind: nothing }),
     [listen],
   );
   return (
     <Messages
+      campaignId={campaignId}
       events={events}
       listen={hear}
       userId={overview.you.userId}

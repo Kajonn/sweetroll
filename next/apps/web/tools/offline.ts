@@ -6,6 +6,9 @@ import { type Plugin, transformWithOxc } from "vite";
 
 const WORKER = fileURLToPath(new URL("../src/offline/worker.ts", import.meta.url));
 
+/** Dice fall only with a connection, and they are larger than the rest of the app. */
+const ONLINE_ONLY = /\.(wasm|bin)$|\/worker-[^/]*\.js$/;
+
 /** Builds the service worker, which has to know every file of the build. */
 export function offline(): Plugin {
   let publicDir = "";
@@ -23,7 +26,7 @@ export function offline(): Plugin {
           files[`/${name}`] = `sha256-${createHash("sha256").update(content).digest("base64")}`;
         };
         for (const [name, part] of Object.entries(bundle)) {
-          if (name.endsWith(".map") || name.startsWith(".vite")) continue;
+          if (name.endsWith(".map") || name.startsWith(".vite") || ONLINE_ONLY.test(name)) continue;
           add(name, part.type === "chunk" ? part.code : part.source);
         }
         for (const name of readdirSync(publicDir, { recursive: true, encoding: "utf8" })) {

@@ -89,7 +89,8 @@ export function readBrowserTests(): BrowserTestFile[] {
 /** The names of the browser tests of the rewrite. */
 export const readRewriteTests = (): ReadonlySet<string> =>
   new Set(
-    readdirSync(join(REPOSITORY, "next/apps/web/tests/app"))
+    ["app", "stories"]
+      .flatMap((folder) => readdirSync(join(REPOSITORY, "next/apps/web/tests", folder)))
       .filter((file) => file.endsWith(".spec.ts"))
       .map((file) => file.replace(".spec.ts", "")),
   );

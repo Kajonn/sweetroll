@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { THROWN } from "../../dice/offer.ts";
 import { Part, page } from "../../shell/pages.ts";
 import type { Result } from "./result.ts";
 
@@ -10,5 +11,10 @@ export function LastResult({ result, onClose }: { result: Result | undefined; on
     // Without it now, the first result asks again.
     CARD.load().catch(() => {});
   }, []);
+  // While dice fall, the result of the roll before would pass for theirs.
+  useEffect(() => {
+    addEventListener(THROWN, onClose);
+    return () => removeEventListener(THROWN, onClose);
+  }, [onClose]);
   return result && <Part page={CARD} result={result} onClose={onClose} />;
 }

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { address } from "../api/call.ts";
 import { useCall } from "../api/client.ts";
+import { useSend } from "../dice/offer.ts";
 import { useSessionState } from "../session/SessionContext.ts";
 import { type CharacterState, type CharacterSync, createCharacterSync } from "./character-sync.ts";
 import { follow } from "./follow.ts";
@@ -39,9 +40,10 @@ const nothing = () => {};
 export function useCharacter(characterId: string): readonly [CharacterState, CharacterSync] | undefined {
   const call = useCall();
   const openStore = useStore();
+  const send = useSend();
   const [open, setOpen] = useState<{ sync: CharacterSync; wake: () => void }>();
   useEffect(() => {
-    const sync = createCharacterSync({ characterId, call, openStore });
+    const sync = createCharacterSync({ characterId, call, openStore, send });
     const following = follow({
       url: address("/characters/{characterId}/events", { characterId }),
       onBehind: sync.refresh,
@@ -56,7 +58,7 @@ export function useCharacter(characterId: string): readonly [CharacterState, Cha
       following.stop();
       sync.stop();
     };
-  }, [characterId, call, openStore]);
+  }, [characterId, call, openStore, send]);
   useWake(open?.wake ?? nothing);
   const sync = open?.sync;
   const state = useSyncExternalStore(sync?.subscribe ?? never, () => sync?.get());

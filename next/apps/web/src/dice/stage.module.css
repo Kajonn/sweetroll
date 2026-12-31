@@ -1,0 +1,14 @@
+/* Lies over the page and takes no taps, so whatever is below stays usable. It is
+   first on the page, so a result that is docked over the page lies over the dice. */
+.stage {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.stage[hidden] {
+  display: none;
+}

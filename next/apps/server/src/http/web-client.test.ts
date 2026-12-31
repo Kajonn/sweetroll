@@ -65,6 +65,13 @@ it("allows the inline script by its hash and nothing else inline", () => {
   expect(policy).not.toContain("unsafe");
 });
 
+it("lets a script that runs as a worker load the app's files and the physics of the dice", async () => {
+  const { headers } = await get("/assets/a-1.js");
+  expect(headers["content-security-policy"]).toBe(
+    "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+  );
+});
+
 it("answers files compressed as the browser asks, to be kept for good", async () => {
   const response = await get("/assets/a-1.js", { "accept-encoding": "gzip, deflate, br" });
   expect(response.headers).toMatchObject({

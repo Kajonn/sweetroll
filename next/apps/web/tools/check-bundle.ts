@@ -18,7 +18,7 @@ export type Manifest = Record<string, Chunk>;
  * route, and "a + b" is a screen with the one around it.
  */
 export const BUDGETS: Readonly<Record<string, number>> = {
-  "index.html": 95,
+  "index.html": 96,
   "src/account/Account.tsx": 110,
   "src/characters/Character.tsx": 120,
   "src/characters/Library.tsx": 110,

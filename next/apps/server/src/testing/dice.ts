@@ -2,6 +2,7 @@ import type { PreparedThrow, Settlement } from "@sweetroll/contracts";
 import {
   closestPhysicalFace,
   createDiceLaunch,
+  MOST_DICE,
   type Orientation,
   type PhysicalDieSides,
 } from "@sweetroll/rules/dice";
@@ -13,7 +14,7 @@ export type Attempt = NonNullable<PreparedThrow["attempt"]>;
 /** Some way to lie with this face up. */
 function showing(sides: number, value: number): Orientation {
   for (let seed = 0; seed < 100; seed += 1) {
-    for (const { orientation } of createDiceLaunch(100, seed, new Date(0)).bodies) {
+    for (const { orientation } of createDiceLaunch(MOST_DICE, seed, new Date(0)).bodies) {
       if (closestPhysicalFace(sides as PhysicalDieSides, orientation) === value) return orientation;
     }
   }

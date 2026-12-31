@@ -1,3 +1,4 @@
+import { MOST_DICE } from "@sweetroll/rules/dice";
 import { RollAudienceV1Schema } from "@sweetroll/rules/documents";
 import { DefinitionIdSchema } from "@sweetroll/rules/schema";
 import { type Static, Type } from "@sinclair/typebox";
@@ -26,7 +27,7 @@ export const DiceLaunch = object({
       linearVelocity: Vector,
       angularVelocity: Vector,
     }),
-    { minItems: 1, maxItems: 100 },
+    { minItems: 1, maxItems: MOST_DICE },
   ),
 });
 
@@ -39,17 +40,18 @@ export const Settlement = object({
       position: Vector,
       orientation: Orientation,
     }),
-    { minItems: 1, maxItems: 100 },
+    { minItems: 1, maxItems: MOST_DICE },
   ),
 });
 export type Settlement = Static<typeof Settlement>;
 
+const Sides = Type.Union(([4, 6, 8, 10, 12, 20] as const).map((sides) => Type.Literal(sides)));
 const thrown = {
   attemptId: Uuid,
   audience: RollAudienceV1Schema,
   color: Type.String({ pattern: "^#[0-9A-Fa-f]{6}$" }),
   expiresAt: DateTime,
-  dice: Type.Array(object({ id: Text, groupId: Text, sides: Type.Integer() })),
+  dice: Type.Array(object({ id: Text, groupId: Text, sides: Sides })),
   launch: DiceLaunch,
 };
 export const PreparedThrow = object({

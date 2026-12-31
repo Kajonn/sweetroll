@@ -30,6 +30,7 @@ const TYPES: Readonly<Record<string, string>> = {
   ".webp": "image/webp",
   ".woff2": "font/woff2",
   ".wasm": "application/wasm",
+  ".bin": "application/octet-stream",
 };
 const COMPRESSED: Readonly<Record<string, Encoding>> = { ".br": "br", ".gz": "gzip" };
 const PAGE = "/index.html";
@@ -63,8 +64,11 @@ export async function loadWebClient(directory: string): Promise<WebClient> {
 
 function policyOf(ending: string, content: Buffer): string | undefined {
   if (ending === ".html") return contentPolicy(content.toString("utf8"));
-  // Counts only for a script that runs as a worker, which fetches files of the app.
-  return ending === ".js" ? "default-src 'none'; script-src 'self'; connect-src 'self'" : undefined;
+  // Counts only for a script that runs as a worker. It fetches files of the app, and the
+  // physics of the dice among them is a program of its own kind.
+  return ending === ".js"
+    ? "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"
+    : undefined;
 }
 
 /** Everything comes from this server. The one inline script is allowed by its hash. */

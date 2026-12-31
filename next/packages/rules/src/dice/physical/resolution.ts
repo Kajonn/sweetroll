@@ -4,6 +4,7 @@ import { expressionFunction } from "../../language/functions/registry.ts";
 import type { ExpressionAstV1 } from "../../package/schema/expression.ts";
 import type { PoolDraw } from "../../language/evaluate.ts";
 import { closestPhysicalFace, type Orientation, type PhysicalDieSides } from "./faces.ts";
+import { MOST_DICE } from "./launch.ts";
 
 export type PhysicalDie = {
   id: string;
@@ -54,9 +55,9 @@ export class PhysicalDraws {
   }
 
   get complete() {
-    return (
-      this.valid && this.dice.length > 0 && (!this.expected || this.dice.length === this.expected.length)
-    );
+    const { length } = this.dice;
+    const isWhole = this.expected ? length === this.expected.length : length > 0 && length <= MOST_DICE;
+    return this.valid && isWhole;
   }
 
   readonly draw: PoolDraw = (id, _chain, sides, groupId) => {

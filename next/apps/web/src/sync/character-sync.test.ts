@@ -1,7 +1,9 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../api/call.ts";
 import { fakeLocks, fakeServer, healthIn, hurt } from "../testing/fake-server.ts";
 import { type CharacterSync, createCharacterSync } from "./character-sync.ts";
+import { send } from "./commands.ts";
 import { EMPTY } from "./record.ts";
 import { type AccountStore, deleteStore, openStore } from "./store.ts";
 
@@ -140,6 +142,32 @@ describe("a sheet", () => {
     expect(new Set(server.keys).size).toBe(1);
     expect(server.done).toBe(1);
     expect(server.health()).toBe(6);
+  });
+
+  it("tells again how the dice fell when that answer was lost, also after it was opened anew", async () => {
+    const thrown = { attemptId: "a1", settlement: { tick: 60, dice: [] } };
+    const told: unknown[] = [];
+    const answers = Promise.withResolvers<never>();
+    const first = await editing({
+      send: async (order) => {
+        told.push(order.thrown);
+        await order.keep(thrown);
+        return answers.promise;
+      },
+    });
+    void first.run(hurt(-1));
+    await until(() => told.length === 1);
+    first.stop();
+    answers.reject(new ApiError("unreachable", "", 0));
+
+    const again = await editing({
+      send: (order) => {
+        told.push(order.thrown);
+        return send(order);
+      },
+    });
+    await isSaved(again);
+    expect(told).toEqual([undefined, thrown]);
   });
 
   it("still sends what was asked for when it is left", async () => {

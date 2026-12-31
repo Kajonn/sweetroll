@@ -25,6 +25,8 @@ type Fixtures = {
 export const test = base.extend<Fixtures>({
   // Only the tests of the worker have one; the others load the app from the server each time.
   serviceWorkers: "block",
+  // Rolls show only their result. The tests of the dice themselves want movement.
+  contextOptions: { reducedMotion: "reduce" },
   extraHTTPHeaders: async ({ extraHTTPHeaders }, use) => {
     await use({ ...extraHTTPHeaders, ...ownAddress() });
   },
@@ -35,6 +37,7 @@ export const test = base.extend<Fixtures>({
         ...(baseURL === undefined ? {} : { baseURL }),
         extraHTTPHeaders: ownAddress(),
         serviceWorkers: "block",
+        reducedMotion: "reduce",
         ...options,
       });
       opened.push(context);

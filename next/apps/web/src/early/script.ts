@@ -31,8 +31,9 @@ declare const SCREENS: readonly (readonly [address: string, files: readonly stri
     if (!new RegExp(address).test(path)) continue;
     for (const href of files) {
       const link = document.createElement("link");
-      const style = href.endsWith(".css");
-      Object.assign(link, { rel: style ? "preload" : "modulepreload", as: style ? "style" : "script", href });
+      const [rel, as] = href.endsWith(".css") ? ["preload", "style"] : ["modulepreload", "script"];
+      // As the app asks for its files, or the browser would load them twice.
+      Object.assign(link, { rel, as, href, crossOrigin: "" });
       document.head.append(link);
     }
   }

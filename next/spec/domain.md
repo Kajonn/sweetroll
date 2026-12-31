@@ -399,12 +399,19 @@ characters cuts the list, the board says so.
     d4, d6, d8, d10, d12 and d20.
   - The client prepares an ordered throw. The server stores its versioned
     float32 launch state.
-  - A dedicated worker replays the throw in a fixed Z-up tray at 60 physics
-    ticks a second; clients ask for absolute ticks independently of rendering.
-  - The initiating client runs the physics, shown or hidden, saves the exact
-    settlement and submits the settled poses. The command checks the poses and
-    applies the rules once. A die that still rests tilted after its rethrows is
-    read by the face closest to up.
+  - The same launch state falls the same way in every browser, bit for bit: a
+    dedicated worker computes the whole throw in a fixed Z-up tray at 60 physics
+    ticks a second, and the screen then plays it. Throws of the current app are
+    kept with their digests and checked (decision [W51](decisions/W51-how-dice-fall.md)).
+  - The initiating client runs the physics, saves the exact settlement and
+    submits the settled poses. The command checks the poses and applies the rules
+    once. A die that still rests tilted after its rethrows is read by the face
+    closest to up.
+  - Who hides the animation, prefers reduced motion or does not look at the page
+    has the result at once. Their device still computes the throw at a table, so
+    that the others see it; at home it is an ordinary roll.
+  - The result shows when the dice lie. The dice are drawn over the page and take
+    no taps, as large as the place where they come to lie allows.
   - Only the thrower can settle a throw, within a minute, and only while the
     character and what the roll is made against still ask for the same dice.
   - If the throw cannot finish, for example because the worker fails, the
@@ -412,12 +419,13 @@ characters cuts the list, the board says so.
     A throw and that command share one idempotency key, and only one of them
     counts.
   - The server prepares no throw for card draws, for dice that no model shows,
-    or when the first dice decide how many more fall. The client then sends the
+    for more than 50 dice, or when the first dice decide how many more fall. The client then sends the
     ordinary command.
   - A personal throw animates only for its owner. For a shared throw, the
     campaign and the roll's audience decide who sees it: viewers learn of it
     from the campaign change stream, read its launch state through an
-    authorized read and render it in a fixed camera tray that fits the screen.
+    authorized read and let it fall in the thrower's color, at most two at once.
+    What the roll came to is told when its dice lie.
   - The result card and campaign history use the committed roll.
 
 ### 8.7 Scenes and the player display

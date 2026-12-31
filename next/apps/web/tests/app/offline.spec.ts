@@ -45,6 +45,8 @@ test("the app opens and works without a network", async ({ context }) => {
   });
   expect(kept).toContain("/index.html");
   expect(kept.filter((path) => path.startsWith("/api"))).toEqual([]);
+  // Dice fall only with a connection, so nobody waits for them to be kept.
+  expect(kept.filter((path) => /\.(wasm|bin)$|\/worker-/.test(path))).toEqual([]);
 });
 
 test("a new version takes over between two screens, and what waits is sent once", async ({ context }) => {

@@ -50,6 +50,7 @@ export default function SheetMessages({ campaignId, sync }: { campaignId: string
   }, [call, campaignId, sync]);
   return (
     <Messages
+      campaignId={campaignId}
       events={events}
       listen={sync.onChange}
       userId={userId}

@@ -19,7 +19,7 @@ Section numbers (§) refer to `design_v2.md`.
 | API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 163 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
-| Browser test files | 83 | each runs against the current app; 65 proved in the rewrite |
+| Browser test files | 83 | each runs against the current app; 68 proved in the rewrite |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
 `/api/v1`. A row's planned proof is its area's parity scenario, which runs over
@@ -448,8 +448,8 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `e2e/namedDiceGroups.spec.ts` | named groups survive guided authoring, publishing, both action sources and history reload | §6.4 | `system-authoring` | `builder-dice`, `creator`, `play` |
 | `e2e/npcListJourney.spec.ts` | NPC list: npc-kind rows filter into a searchable Monsters & NPCs section | §6.1 | `gm-setup` | `campaign-characters`, `session` |
 | `e2e/opposedRolls.spec.ts` | creator, players and GM play the Bridge Contest | §7.5 | `multi-user-table` | `builder-dice`, `table-rolls` |
-| `e2e/physicalDice.spec.ts` | renders Check on a standalone sheet and saves one private result | §7.5 | `physical-dice` | — |
-| `e2e/physicalDiceAcceptance.spec.ts` | acceptance matrix for shared physical dice | §7.5 | `physical-dice` | — |
+| `e2e/physicalDice.spec.ts` | renders Check on a standalone sheet and saves one private result | §7.5 | `physical-dice` | `dice`, `dice-table` |
+| `e2e/physicalDiceAcceptance.spec.ts` | acceptance matrix for shared physical dice | §7.5 | `physical-dice` | `dice`, `dice-table` |
 | `e2e/playEvents.spec.ts` | play events stack and fade across GM and player screens | §7.5 | `multi-user-table` | `campaign-activity`, `session` |
 | `e2e/playerJourney.spec.ts` | I5 exit: sign in on phone, select system, create+play two characters, find recent, surviv… | §5.3 | `player-sheet` | `journey`, `library`, `manage` |
 | `e2e/playerLibrary.spec.ts` | player library: list, search, recent, create, duplicate, archive, recover | §7.4 | `player-sheet` | `library` |
@@ -500,7 +500,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `offline/resourceEditing.spec.ts` | resource amount and direct input queue offline and apply once each on reconnect | §8 | `offline` | `journey`, `sync` |
 | `offline/templateAudiences.spec.ts` | restricted catalog purges offline while disclosed sheet copies survive reload | §8 | `offline` | `table-offline` |
 | `offline/update.spec.ts` | real second build waits, caches stay asset-only, queue drains once | §8 | `offline` | `offline` |
-| `physical-dice/replay.spec.ts` | replays ${fixture.name} through the production dice worker | §7.5 | `physical-dice` | — |
+| `physical-dice/replay.spec.ts` | replays ${fixture.name} through the production dice worker | §7.5 | `physical-dice` | `dice-replay` |
 
 ## Findings
 

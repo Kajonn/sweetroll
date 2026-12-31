@@ -159,3 +159,35 @@ test("a player brings in a character of their own, and it stays theirs", async (
   );
   expect(characters).toMatchObject([{ campaign: { title: "The Ninth Gate" } }]);
 });
+
+test("someone is found among many characters", async ({ context }) => {
+  const gm = await signedIn(context, someone());
+  const document = structuredClone(trailDocument);
+  document.entities.push({ id: "hound", label: "Marsh hound", kind: "npc", fields: [] });
+  const id = await campaign(gm, { document });
+  for (let at = 1; at <= 11; at += 1)
+    await characterIn(gm, id, `Hound ${at}`, { entityDefinitionId: "hound" });
+  await characterIn(gm, id, "Fen the smith");
+  const find = gm.getByRole("searchbox", { name: "Find a character" });
+  for (const place of ["", "/characters"]) {
+    await gm.goto(`/campaigns/${id}${place}`);
+    await expect(gm.getByRole("list", { name: "Marsh hound" }).getByRole("listitem")).toHaveCount(11);
+    await expect(row(gm, "Fen the smith")).toBeVisible();
+    // With twelve of them everyone is seen soon enough.
+    await expect(find).toBeHidden();
+  }
+  await characterIn(gm, id, "Old Fennel");
+  await expect(find).toBeVisible();
+  for (const place of ["/characters", ""]) {
+    await gm.goto(`/campaigns/${id}${place}`);
+    await find.fill("fen");
+    await expect(row(gm, "Old Fennel")).toBeVisible();
+    await expect(row(gm, "Fen the smith")).toBeVisible();
+    await expect(row(gm, "Hound")).toBeHidden();
+    await expectDrawnWell(gm);
+    await find.fill("dragon");
+    await expect(gm.getByText("No character has this name")).toBeVisible();
+    await find.fill("");
+    await expect(row(gm, "Hound 11")).toBeVisible();
+  }
+});

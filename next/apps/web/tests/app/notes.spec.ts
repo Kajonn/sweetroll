@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, expectDrawnWell, signedIn, someone, test } from "../support/app.ts";
+import { api } from "../support/data.ts";
 import { HEIGHTS, WIDTHS } from "../support/layout.ts";
-import { campaign, join, note } from "../support/table.ts";
+import { campaign, join, note, revisionOf } from "../support/table.ts";
 
 // What a campaign writes down, and who reads it.
 
@@ -166,4 +167,27 @@ test("a player's note is theirs alone, and a GM sees what a player reads", async
   await gm.goto(`/campaigns/${id}/notes`);
   await gm.getByText("Deleted notes").click();
   await expect(gm.getByText("There are none.")).toBeVisible();
+});
+
+test("who is taken out of the campaign is no one to see it as", async ({ context, device }) => {
+  const gm = await signedIn(context, someone());
+  const [mika, noor] = await Promise.all([1, 2].map(async () => signedIn(await device(), someone())));
+  const id = await campaign(gm);
+  const [first, second] = [await join(gm, mika!, id), await join(gm, noor!, id)];
+  await note(gm, id, "For the first", { audience: "selected_players", grantedUserIds: [first] });
+  await gm.goto(`/campaigns/${id}/notes`);
+  await gm.getByRole("link", { name: "See as a player" }).click();
+  const player = gm.getByRole("combobox", { name: "Player" });
+  await player.selectOption(first);
+  await expect(row(gm, "For the first")).toBeVisible();
+  const takeOut = async (userId: string) =>
+    api(gm, "DELETE", `/campaigns/${id}/members/${userId}`, {
+      ...(await revisionOf(gm, id)),
+      idempotencyKey: crypto.randomUUID(),
+    });
+  await takeOut(first);
+  await expect(player).toHaveValue(second);
+  await expect(gm.getByText("For the first")).toBeHidden();
+  await takeOut(second);
+  await expect(gm.getByText("There are no players in the campaign yet")).toBeVisible();
 });

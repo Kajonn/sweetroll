@@ -131,6 +131,25 @@ describe("a sheet", () => {
     expect(server.health()).toBe(6);
   });
 
+  it("still sends what was asked for when it is left", async () => {
+    const sync = await editing();
+    void sync.run(hurt(-1));
+    void sync.run(hurt(-1));
+    void sync.run(hurt(-1));
+    sync.stop();
+    await until(() => server.revision === 4);
+
+    // Whoever opens it again at once goes on with the rest, and may edit.
+    const again = await editing();
+    await again.run(hurt(-1));
+    await again.run(hurt(-1));
+    again.stop();
+    const last = await editing();
+    await isSaved(last);
+    await until(() => healthIn(last.get().play) === 5);
+    expect(server.revision).toBe(6);
+  });
+
   it("tries again by itself, less and less often", async () => {
     const sync = await editing();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

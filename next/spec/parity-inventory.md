@@ -19,7 +19,7 @@ Section numbers (§) refer to `design_v2.md`.
 | API operations | 163 (148 under `/api/v1`, 15 only in the browser API) | 155 called by an existing scenario; 163 served by the rewrite |
 | Routes outside the OpenAPI files | 10 | — |
 | Scenario files | 29 (50 scenario definitions) | each runs against the current app or the rewrite |
-| Browser test files | 83 | each runs against the current app; 26 proved in the rewrite |
+| Browser test files | 83 | each runs against the current app; 59 proved in the rewrite |
 
 Under decision W3 the browser API goes away: the rewrite serves every row under
 `/api/v1`. A row's planned proof is its area's parity scenario, which runs over
@@ -420,57 +420,57 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | --- | --- | --- | --- | --- |
 | `e2e/acceptance.spec.ts` | acceptance: clone template, edit, preview, publish, breaking-change gate | §6.5 | `system-authoring` | `creator`, `systems` |
 | `e2e/campaignAccessibility.spec.ts` | campaigns list at ${width}px: axe, keyboard, no overflow | §10.4 | `checks` | — |
-| `e2e/campaignDerivedTemplates.spec.ts` | derived campaign template authoring, independent copies, actions, pushes and returned play | §5.4 | `gm-setup` | — |
-| `e2e/campaignJourney.spec.ts` | G7 exit: invitation accept, campaign list, claim, permitted content, activity, leave purg… | §5.3 | `multi-user-table` | — |
-| `e2e/campaignProposals.spec.ts` | private player suggestions, atomic GM publication and exact-request recovery | §5.4 | `gm-setup` | — |
-| `e2e/campaignPush.spec.ts` | GM board and co-GM pushes inherit the original audience and erase denied cached results a… | §7.5 | `multi-user-table` | — |
-| `e2e/campaignTemplates.spec.ts` | GM publication, co-GM conflict, player snapshot, offline retry and archive/recover | §5.4 | `gm-setup` | — |
-| `e2e/campaignVisibility.spec.ts` | campaign visibility: ordinary-player matrix, narrowing eviction, leave purges | §7.3 | `multi-user-table` | — |
-| `e2e/cardDecks.spec.ts` | creator, player and GM draw from the Ember Road omen deck | §6.4 | `multi-user-table` | — |
+| `e2e/campaignDerivedTemplates.spec.ts` | derived campaign template authoring, independent copies, actions, pushes and returned play | §5.4 | `gm-setup` | `campaign-items`, `push`, `table` |
+| `e2e/campaignJourney.spec.ts` | G7 exit: invitation accept, campaign list, claim, permitted content, activity, leave purg… | §5.3 | `multi-user-table` | `campaign-activity`, `campaign-characters`, `members`, `notes`, `session` |
+| `e2e/campaignProposals.spec.ts` | private player suggestions, atomic GM publication and exact-request recovery | §5.4 | `gm-setup` | `campaign-items`, `table` |
+| `e2e/campaignPush.spec.ts` | GM board and co-GM pushes inherit the original audience and erase denied cached results a… | §7.5 | `multi-user-table` | `table-rolls` |
+| `e2e/campaignTemplates.spec.ts` | GM publication, co-GM conflict, player snapshot, offline retry and archive/recover | §5.4 | `gm-setup` | `campaign-items`, `session`, `table` |
+| `e2e/campaignVisibility.spec.ts` | campaign visibility: ordinary-player matrix, narrowing eviction, leave purges | §7.3 | `multi-user-table` | `members`, `notes`, `session` |
+| `e2e/cardDecks.spec.ts` | creator, player and GM draw from the Ember Road omen deck | §6.4 | `multi-user-table` | `builder-dice`, `session`, `table-rolls` |
 | `e2e/character-sheet.spec.ts` | sheet ${system.key} at ${width}px: keyboard bump, axe, no overflow | §10.2 | `player-sheet` | `journey` |
 | `e2e/characterReadOnlyMessages.spec.ts` | read-only sheets name the storage or lock reason and pass axe | §8 | `player-sheet` | `privacy`, `sync` |
-| `e2e/characterReadPath.spec.ts` | a faulty profile follows edits, reconnects and loses a removed campaign sheet | §8 | `offline` | — |
+| `e2e/characterReadPath.spec.ts` | a faulty profile follows edits, reconnects and loses a removed campaign sheet | §8 | `offline` | `privacy`, `sync`, `table` |
 | `e2e/clientNavigation.spec.ts` | client navigation: header hops keep the document alive | §4 | `component` | `shell` |
-| `e2e/compactNavigation.spec.ts` | compact Systems navigation at ${width}px | §10.1 | `component` | — |
-| `e2e/configurablePush.spec.ts` | creator publishes push rules; entity and item pushes preserve the original pool and reloa… | §6.4 | `system-authoring` | — |
+| `e2e/compactNavigation.spec.ts` | compact Systems navigation at ${width}px | §10.1 | `component` | `session`, `shell` |
+| `e2e/configurablePush.spec.ts` | creator publishes push rules; entity and item pushes preserve the original pool and reloa… | §6.4 | `system-authoring` | `builder-dice`, `creator`, `play`, `push` |
 | `e2e/creatorToCharacter.spec.ts` | G5 exit: blank → simple system without expression → order sheet → preview → save → reopen… | §5.2 | `system-authoring` | `creator`, `builder`, `builder-sheet` |
-| `e2e/customDice.spec.ts` | creator, player and GM roll ${fixture.name} | §6.4 | `system-authoring` | — |
+| `e2e/customDice.spec.ts` | creator, player and GM roll ${fixture.name} | §6.4 | `system-authoring` | `creator`, `table-rolls` |
 | `e2e/dicePoolReliability.spec.ts` | pool authoring, failed-roll review, zero pools and granted-action parity | §6.4 | `system-authoring` | `creator` |
 | `e2e/dynamicObjects.spec.ts` | dynamic objects: creator templates+slot -> player entries+granted roll -> breaking gate | §6.6 | `system-authoring` | `builder-items`, `creator`, `play` |
-| `e2e/dynamicPools.spec.ts` | creator, player and GM roll ${fixture.name} | §6.4 | `system-authoring` | — |
+| `e2e/dynamicPools.spec.ts` | creator, player and GM roll ${fixture.name} | §6.4 | `system-authoring` | `creator`, `table-rolls` |
 | `e2e/extensionAccessibility.spec.ts` | extension screens work with the keyboard alone | §6.8 | `checks` | `builder-extension`, `manage` |
 | `e2e/extensionAuthoring.spec.ts` | author publishes an extension in the GUI; a player uses its item | §6.8 | `system-authoring` | `builder-extension`, `manage` |
-| `e2e/extensionsAcceptance.spec.ts` | E8: extensions across a campaign, from creation to removal | §6.8 | `gm-setup` | — |
-| `e2e/gmCoGmConflict.spec.ts` | I7 exit: co-GM shared-edit conflict and independent operation | §4.2 | `gm-setup` | — |
-| `e2e/gmSessionJourney.spec.ts` | I7 exit: GM content and session through UI @ ${viewport.width}x${viewport.height} | §7.2 | `multi-user-table` | — |
-| `e2e/gmSetupJourney.spec.ts` | I7 exit: GM setup through UI, invitations, accept, promote, remove, unavailable | §5.1 | `gm-setup` | — |
+| `e2e/extensionsAcceptance.spec.ts` | E8: extensions across a campaign, from creation to removal | §6.8 | `gm-setup` | `builder-extension`, `campaign-settings`, `manage`, `table` |
+| `e2e/gmCoGmConflict.spec.ts` | I7 exit: co-GM shared-edit conflict and independent operation | §4.2 | `gm-setup` | `notes`, `session` |
+| `e2e/gmSessionJourney.spec.ts` | I7 exit: GM content and session through UI @ ${viewport.width}x${viewport.height} | §7.2 | `multi-user-table` | `campaign-characters`, `notes`, `session` |
+| `e2e/gmSetupJourney.spec.ts` | I7 exit: GM setup through UI, invitations, accept, promote, remove, unavailable | §5.1 | `gm-setup` | `campaign-settings`, `members`, `session` |
 | `e2e/guiDisclosure.spec.ts` | technical information is opt-in and preserves creator values at ${width}px | §4.1 | `component` | `creator` |
 | `e2e/namedDiceGroups.spec.ts` | named groups survive guided authoring, publishing, both action sources and history reload | §6.4 | `system-authoring` | `builder-dice`, `creator`, `play` |
-| `e2e/npcListJourney.spec.ts` | NPC list: npc-kind rows filter into a searchable Monsters & NPCs section | §6.1 | `gm-setup` | — |
-| `e2e/opposedRolls.spec.ts` | creator, players and GM play the Bridge Contest | §7.5 | `multi-user-table` | — |
+| `e2e/npcListJourney.spec.ts` | NPC list: npc-kind rows filter into a searchable Monsters & NPCs section | §6.1 | `gm-setup` | `campaign-characters`, `session` |
+| `e2e/opposedRolls.spec.ts` | creator, players and GM play the Bridge Contest | §7.5 | `multi-user-table` | `builder-dice`, `table-rolls` |
 | `e2e/physicalDice.spec.ts` | renders Check on a standalone sheet and saves one private result | §7.5 | `physical-dice` | — |
 | `e2e/physicalDiceAcceptance.spec.ts` | acceptance matrix for shared physical dice | §7.5 | `physical-dice` | — |
-| `e2e/playEvents.spec.ts` | play events stack and fade across GM and player screens | §7.5 | `multi-user-table` | — |
+| `e2e/playEvents.spec.ts` | play events stack and fade across GM and player screens | §7.5 | `multi-user-table` | `campaign-activity`, `session` |
 | `e2e/playerJourney.spec.ts` | I5 exit: sign in on phone, select system, create+play two characters, find recent, surviv… | §5.3 | `player-sheet` | `journey`, `library`, `manage` |
 | `e2e/playerLibrary.spec.ts` | player library: list, search, recent, create, duplicate, archive, recover | §7.4 | `player-sheet` | `library` |
 | `e2e/playerShell.spec.ts` | phone bottom nav links Characters/Activity/Account; desktop keeps header | §10.2 | `player-sheet` | `shell` |
-| `e2e/previewAsPlayer.spec.ts` | preview-as-player: member parity, read-only banner, exit restores, removed-target error | §9 | `gm-setup` | — |
+| `e2e/previewAsPlayer.spec.ts` | preview-as-player: member parity, read-only banner, exit restores, removed-target error | §9 | `gm-setup` | `campaign-items`, `notes` |
 | `e2e/pushResourcePlaceholder.spec.ts` | a pushable roll that prints a resource part can be reloaded and pushed | §6.4 | `player-sheet` | `push` |
-| `e2e/pushTransitions.spec.ts` | locked, empty and successful saved pools explain why pushing is unavailable | §6.4 | `player-sheet` | — |
-| `e2e/resourceEditing.spec.ts` | a player applies damage in one command and raises the maximum; the GM board keeps one-tap… | §6.3 | `player-sheet` | — |
-| `e2e/rulesData.spec.ts` | Roadwardens derive armor and health in the creator, player sheet and GM session | §6.4 | `system-authoring` | — |
-| `e2e/rulesEdgeStates.spec.ts` | R0: a sheet over the evaluation budget is refused at publish with a located diagnostic | §6.5 | `system-authoring` | — |
-| `e2e/rulesGrammar.spec.ts` | creator, player and GM use conditional rules from the same published version | §6.4 | `system-authoring` | — |
-| `e2e/rulesOutcomes.spec.ts` | Hearthbound names move outcomes in the creator, player sheet and GM session | §6.4 | `system-authoring` | — |
+| `e2e/pushTransitions.spec.ts` | locked, empty and successful saved pools explain why pushing is unavailable | §6.4 | `player-sheet` | `play`, `push`, `table-rolls` |
+| `e2e/resourceEditing.spec.ts` | a player applies damage in one command and raises the maximum; the GM board keeps one-tap… | §6.3 | `player-sheet` | `journey`, `play`, `session`, `sync` |
+| `e2e/rulesData.spec.ts` | Roadwardens derive armor and health in the creator, player sheet and GM session | §6.4 | `system-authoring` | `creator`, `table-rolls` |
+| `e2e/rulesEdgeStates.spec.ts` | R0: a sheet over the evaluation budget is refused at publish with a located diagnostic | §6.5 | `system-authoring` | `creator`, `table-rolls` |
+| `e2e/rulesGrammar.spec.ts` | creator, player and GM use conditional rules from the same published version | §6.4 | `system-authoring` | `creator`, `table-rolls` |
+| `e2e/rulesOutcomes.spec.ts` | Hearthbound names move outcomes in the creator, player sheet and GM session | §6.4 | `system-authoring` | `creator`, `table-rolls` |
 | `e2e/sceneDisplayJourney.spec.ts` | I7b exit: restricted scene display shows only revealed areas and visible tokens, follows,… | §7.7 | `display` | — |
 | `e2e/sceneFogBrush.spec.ts` | V3 fog: mouse/touch brush, local undo, conflict/retry and redacted display | §7.7 | `display` | — |
 | `e2e/sceneImageTokens.spec.ts` | V1 image tokens: GUI upload/select, relative size, retained art and restricted image acce… | §7.7 | `display` | — |
 | `e2e/sceneTokenGestures.spec.ts` | V2 token gestures: mouse/touch, transformed coordinates, recovery, display and reopen | §7.7 | `display` | — |
 | `e2e/sceneVisualControls.spec.ts` | V4 combined: image tokens, gestures, fog, recovery and restricted display | §7.7 | `display` | — |
 | `e2e/smoke.spec.ts` | smoke: app shell renders | §4 | `component` | `shell` |
-| `e2e/systemVersionUpgrade.spec.ts` | player upgrades and reverts a character; GM upgrades the campaign | §6.7 | `player-sheet` | — |
-| `e2e/tableJourney.spec.ts` | table journey 1/4: publish D&D-like system, Creator round-trip | §5.3 | `multi-user-table` | — |
-| `e2e/templateAudiences.spec.ts` | restricted drafts, actual player preview, explicit reveal and independent copies | §7.3 | `gm-setup` | — |
+| `e2e/systemVersionUpgrade.spec.ts` | player upgrades and reverts a character; GM upgrades the campaign | §6.7 | `player-sheet` | `campaign-settings`, `manage` |
+| `e2e/tableJourney.spec.ts` | table journey 1/4: publish D&D-like system, Creator round-trip | §5.3 | `multi-user-table` | `creator`, `session`, `table` |
+| `e2e/templateAudiences.spec.ts` | restricted drafts, actual player preview, explicit reveal and independent copies | §7.3 | `gm-setup` | `campaign-items` |
 | `e2e/visual.spec.ts` | at ${width}px | §10.5 | `visual` | — |
 | `hosted/characterPortraits.spec.ts` | M1 player portraits, GM disclosure, return and offline sheet play | §7.8 | `hosted` | — |
 | `hosted/deploymentSmoke.spec.ts` | acceptance GUI signs in and signs out | §17.10 | `hosted` | — |
@@ -486,9 +486,9 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `hosted/sceneBackgrounds.spec.ts` | M3 GUI background upload, confirmed safe replacement and restricted display durability | §7.8 | `hosted` | — |
 | `hosted/systemThemes.spec.ts` | T1/T2 creator, publication, pinned sheets, portals and scoped navigation | §10.5 | `hosted` | — |
 | `offline/applied-unseen.spec.ts` | withheld bump response retries identically with exactly one effect | §8 | `offline` | `sync` |
-| `offline/campaignDerivedTemplates.spec.ts` | derived placement, values and committed push recover through the production worker | §8 | `offline` | — |
-| `offline/campaignProposals.spec.ts` | proposal recovery preserves private online-only authority with the production worker | §8 | `offline` | — |
-| `offline/campaignTemplates.spec.ts` | campaign choice survives offline reload and reconnect, while racing archive requires revi… | §8 | `offline` | — |
+| `offline/campaignDerivedTemplates.spec.ts` | derived placement, values and committed push recover through the production worker | §8 | `offline` | `push`, `table`, `table-offline` |
+| `offline/campaignProposals.spec.ts` | proposal recovery preserves private online-only authority with the production worker | §8 | `offline` | `campaign-items`, `table` |
+| `offline/campaignTemplates.spec.ts` | campaign choice survives offline reload and reconnect, while racing archive requires revi… | §8 | `offline` | `table-offline` |
 | `offline/character.spec.ts` | journey at 360px (${system.key}): create, complete, roll, offline edits, conflict, export | §8 | `offline` | `journey`, `manage`, `sync` |
 | `offline/coordination.spec.ts` | two pages contend; loser is read-only; takeover drains once | §8 | `offline` | `sync` |
 | `offline/multiUserJourney.spec.ts` | MU-00–MU-12 one GM and three players without GUI bypasses | §5.3 | `multi-user-table` | — |
@@ -498,7 +498,7 @@ Each scenario file runs over HTTP; the runner's `targets` option says against wh
 | `offline/pushRecovery.spec.ts` | a committed but unseen push replays the frozen request after offline reload and retains i… | §8 | `offline` | `push` |
 | `offline/pushWorkerUpdate.spec.ts` | a waiting production worker preserves a committed unseen push, activates without dropping… | §8 | `offline` | `offline`, `push` |
 | `offline/resourceEditing.spec.ts` | resource amount and direct input queue offline and apply once each on reconnect | §8 | `offline` | `journey`, `sync` |
-| `offline/templateAudiences.spec.ts` | restricted catalog purges offline while disclosed sheet copies survive reload | §8 | `offline` | — |
+| `offline/templateAudiences.spec.ts` | restricted catalog purges offline while disclosed sheet copies survive reload | §8 | `offline` | `table-offline` |
 | `offline/update.spec.ts` | real second build waits, caches stay asset-only, queue drains once | §8 | `offline` | `offline` |
 | `physical-dice/replay.spec.ts` | replays ${fixture.name} through the production dice worker | §7.5 | `physical-dice` | — |
 

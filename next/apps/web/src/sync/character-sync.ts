@@ -68,11 +68,15 @@ export type CharacterSync = {
   onChange(listener: (change: Change) => void): () => void;
   /** The network is back, or someone signed in. */
   wake(): void;
+  /** Nobody looks at it any more. What was asked for is still sent, if it can be at once. */
   stop(): void;
 };
 
 const FIRST_WAIT_MS = 1_000;
 const LONGEST_WAIT_MS = 30_000;
+
+/** The characters of this page that nobody looks at any more, but that still send, and what ends that. */
+const leaving = new Map<string, () => void>();
 
 export function createCharacterSync({
   characterId,
@@ -100,6 +104,8 @@ export function createCharacterSync({
   let sending: Condition["sending"] = "no";
   let problem: ApiError | undefined;
   const stopped = new AbortController();
+  /** After it was stopped: nothing more is sent either. */
+  let ended = false;
 
   const listeners = new Set<() => void>();
   const answerListeners = new Set<(command: SheetCommand, answer: Answer) => void>();
@@ -178,6 +184,8 @@ export function createCharacterSync({
     leaveTabs = store.subscribe((id) => {
       if (id === characterId) void readStored();
     });
+    // This one goes on with what the last one of this page did not send.
+    leaving.get(characterId)?.();
     letGo = askForLock(
       `sweetroll.character.${characterId}`,
       (now) => {
@@ -264,6 +272,9 @@ export function createCharacterSync({
   // ---- The queue
 
   let working = false;
+  /** The last command that was asked for, on its way into the queue, and the queue on its way to the server. */
+  let asked: Promise<unknown> = Promise.resolve();
+  let sent: Promise<unknown> = Promise.resolve();
   /** The server told of something while commands were being sent. */
   let missed = false;
   let failures = 0;
@@ -272,13 +283,13 @@ export function createCharacterSync({
   function work(): void {
     if (working || readOnly() !== undefined || signIn === "expired" || later !== undefined) return;
     working = true;
-    void drain();
+    sent = drain();
   }
 
   /** Sends what waits, one by one. */
   async function drain(): Promise<void> {
     let answered = false;
-    while (readOnly() === undefined && !stopped.signal.aborted && isOnline()) {
+    while (readOnly() === undefined && !ended && isOnline()) {
       const queued = next(record);
       if (queued === undefined || knownRevision(record) === undefined) break;
       await save((before) => withAttempt(before, queued.id));
@@ -362,7 +373,8 @@ export function createCharacterSync({
     async run(command) {
       if (readOnly() !== undefined || record.play === undefined) return false;
       const ids = { id: crypto.randomUUID(), key: crypto.randomUUID(), queuedAt: Date.now() };
-      await save((before) => withCommand(before, command, ids));
+      asked = save((before) => withCommand(before, command, ids));
+      await asked;
       if (storage !== "ok") {
         // It could get lost, so it did not happen.
         record = without(record, ids.id);
@@ -414,13 +426,25 @@ export function createCharacterSync({
     },
     wake,
     stop() {
+      if (stopped.signal.aborted) return;
       stopped.abort();
       clearTimeout(later);
       leaveTabs();
-      letGo();
       listeners.clear();
       answerListeners.clear();
       changeListeners.clear();
+      const end = () => {
+        ended = true;
+        if (leaving.get(characterId) === end) leaving.delete(characterId);
+        letGo();
+      };
+      leaving.set(characterId, end);
+      void asked
+        .then(() => {
+          work();
+          return sent;
+        })
+        .finally(end);
     },
   };
 }

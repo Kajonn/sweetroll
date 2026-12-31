@@ -206,12 +206,27 @@ test("a device that is full refuses changes instead of losing them", async ({ co
   await expect.poll(() => onServer(page, id)).toBe(start - 3);
 });
 
+test("what was tapped just before leaving the sheet is sent", async ({ context }) => {
+  const { page, id, sheet, start } = await atTheTable(context);
+  await page.evaluate((name) => {
+    const less = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}: 1 less"]`)!;
+    for (let taps = 0; taps < 4; taps += 1) less.click();
+    document.querySelector<HTMLAnchorElement>('nav a[href="/systems"]')!.click();
+  }, HEALTH);
+  await expect(page.getByRole("heading", { name: "Systems", level: 1 })).toBeVisible();
+  await expect.poll(() => onServer(page, id)).toBe(start - 4);
+  await sheet.open(id);
+  await sheet.shows(HEALTH, start - 4);
+  await sheet.saved();
+});
+
 test("a change waits for a new sign-in", async ({ context }) => {
   const { page, id, sheet, start } = await atTheTable(context);
   const cookies = await context.cookies();
   await context.clearCookies();
   await sheet.less(HEALTH).click();
   await expect(sheet.status).toHaveText("Sign in again to continue");
+  await expect(page.getByText("You are offline")).toBeHidden();
   await sheet.shows(HEALTH, start - 1);
   await context.addCookies(cookies);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));

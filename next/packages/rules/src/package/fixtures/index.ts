@@ -8,3 +8,4 @@ export { dynamicPoolDocument, dynamicPoolFixtures } from "./dynamic-pools.ts";
 export { namedDicePoolDocument } from "./named-dice-pool.ts";
 export { movesDocument } from "./outcome-systems.ts";
 export { emberRoadDocument } from "./card-decks.ts";
+export { bridgeContestDocument } from "./opposed.ts";

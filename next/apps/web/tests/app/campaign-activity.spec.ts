@@ -21,7 +21,7 @@ for (const width of WIDTHS)
     const rowan = await characterIn(mika, id, "Rowan");
     await note(gm, id, "The miller's letter", { audience: "all_players", body: "Come at dusk." });
     await note(gm, id, "What sleeps below");
-    await campaignItem(gm, id, "Old lantern", { audience: "all_players" });
+    await campaignItem(gm, id, "Old lantern");
 
     await gm.goto(`/campaigns/${id}`);
     await gm.getByRole("link", { name: "Prepare" }).click();

@@ -108,11 +108,11 @@ export async function publishNext(
   return { systemId, versionId };
 }
 
-/** Publishes an extension with one item for a version of a system. */
+/** Publishes an extension with one item for a version of a system. Returns its ID. */
 export async function extend(
   page: Page,
   { systemId, versionId, name, item }: { systemId: string; versionId: string; name: string; item: string },
-): Promise<void> {
+): Promise<string> {
   type Workspace = { extension: { extensionId: string }; draft: { revision: number; document: object } };
   const { extension, draft } = await api<Workspace>(page, "POST", `/systems/${systemId}/extensions`, {
     baseVersionId: versionId,
@@ -130,6 +130,7 @@ export async function extend(
     semanticVersion: "1.0.0",
     ...key(),
   });
+  return extension.extensionId;
 }
 
 /** Rowan on the Winter Trail, a system with one of everything. */

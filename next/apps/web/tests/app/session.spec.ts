@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, expectDrawnWell, signedIn, someone, test } from "../support/app.ts";
+import { keptBy } from "../support/kept.ts";
 import { sheetOf } from "../support/sheet.ts";
 import { WIDTHS, HEIGHTS } from "../support/layout.ts";
 import { campaign, characterIn, invite, join, note, revisionOf } from "../support/table.ts";
@@ -207,23 +208,7 @@ test("nothing of a campaign is left on the device", async ({ context }) => {
   await gm.goto(`/campaigns/${id}`);
   await expect(row(gm, "Marsh hound")).toContainText("Health");
   await expect(panel(gm, "Notes")).toContainText("What sleeps below");
-  const kept = await gm.evaluate(async () => {
-    const all: string[] = [JSON.stringify({ ...localStorage })];
-    for (const { name = "" } of await indexedDB.databases()) {
-      const database = await new Promise<IDBDatabase>((resolve) => {
-        const open = indexedDB.open(name);
-        open.onsuccess = () => resolve(open.result);
-      });
-      for (const store of database.objectStoreNames)
-        all.push(
-          await new Promise<string>((resolve) => {
-            const read = database.transaction(store).objectStore(store).getAll();
-            read.onsuccess = () => resolve(JSON.stringify(read.result));
-          }),
-        );
-    }
-    return all.join();
-  });
+  const kept = await keptBy(gm);
   expect(kept).not.toContain("Marsh hound");
   expect(kept).not.toContain("What sleeps below");
 });

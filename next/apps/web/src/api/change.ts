@@ -1,6 +1,6 @@
 import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import type { CallInput, CallOutput, RouteKey } from "./call.ts";
+import { ApiError, type CallInput, type CallOutput, type RouteKey } from "./call.ts";
 import { useCall } from "./client.ts";
 
 /** How long a file may take on its way, also over a slow connection. */
@@ -59,6 +59,26 @@ export function useKeyed(route: RouteKey, timeoutMs?: number) {
     asked.current = undefined;
     return answer;
   };
+}
+
+/** So often a change is sent when others change the same thing in the same moment. */
+const TRIES = 8;
+
+/**
+ * Sends a change once more for as long as only what others did stands in its
+ * way. `renew` reads what is known now, and says whether to go on with it.
+ */
+export async function untilCurrent<Answer>(
+  send: () => Promise<Answer>,
+  renew: () => Promise<boolean>,
+): Promise<Answer> {
+  for (let tries = 1; ; tries += 1)
+    try {
+      return await send();
+    } catch (error) {
+      const inTheWay = error instanceof ApiError && error.code === "conflict" && tries < TRIES;
+      if (!inTheWay || !(await renew())) throw error;
+    }
 }
 
 /**

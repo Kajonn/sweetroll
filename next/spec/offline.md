@@ -50,6 +50,10 @@ closes its stream.
 - A tab may edit only while it holds the lock and can write to local storage.
   The same check guards the controls and the commands, so a refused command is
   neither queued nor sent.
+- A person who leaves a sheet right after a change leaves nothing behind: the
+  tab sends what waits before it gives up the lock, as long as there is a
+  connection. When the same tab opens the sheet again meanwhile, that one goes
+  on with the rest.
 - If local storage fails, the tab gives up the lock so another tab or browser
   profile can take over, and stays read-only until the person asks to edit
   again, which retries storage first. Storage availability is a state of its

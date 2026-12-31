@@ -1,7 +1,7 @@
 import type { CampaignOverview } from "@sweetroll/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ApiError, type CallInput, type CallOutput, type RouteKey } from "../api/call.ts";
-import { useKeyed } from "../api/change.ts";
+import type { CallInput, CallOutput, RouteKey } from "../api/call.ts";
+import { untilCurrent, useKeyed } from "../api/change.ts";
 import { useCall } from "../api/client.ts";
 import { useCampaign } from "./CampaignContext.ts";
 import { campaignKey, readOverview } from "./data.ts";
@@ -30,8 +30,8 @@ export type CampaignChange<Key extends RouteKey> =
 
 /**
  * Changes something in the campaign that is open. Someone else may have changed
- * another thing in it since; then the command is sent once more, with the
- * revision that the campaign has now. With `overwrites` it is not: the change
+ * another thing in it since; then the command is sent again, with the revision
+ * that the campaign has now. With `overwrites` it is not: the change
  * would replace a text that the person has not seen.
  */
 export function useCampaignChange<Key extends RouteKey>(
@@ -46,7 +46,7 @@ export function useCampaignChange<Key extends RouteKey>(
     /** The reads of the campaign that show something else afterwards, besides the overview. */
     touches?: readonly string[];
     overwrites?: boolean;
-    /** Puts what is known now into a change that is sent once more, such as the revision of a character. */
+    /** Puts what is known now into a change that is sent again, such as the revision of a character. */
     renew?: (change: CampaignChange<Key>, overview: CampaignOverview) => Promise<CampaignChange<Key>>;
   } = {},
 ) {
@@ -64,19 +64,26 @@ export function useCampaignChange<Key extends RouteKey>(
       },
     });
   // The types hold for whoever calls this; inside, the route is not known.
-  const sendAgain = async (change: CampaignChange<Key>): Promise<unknown> => {
-    try {
-      return await send(change as object);
-    } catch (error) {
-      if (overwrites || !(error instanceof ApiError) || error.code !== "conflict") throw error;
-      const overview = await client.fetchQuery({
-        queryKey: key,
-        queryFn: ({ signal }) => readOverview(call, campaignId, signal),
-        // What is here is known to be old.
-        staleTime: 0,
-      });
-      return send((await renew(change, overview)) as object);
-    }
+  const sendAgain = (change: CampaignChange<Key>): Promise<unknown> => {
+    let now = change;
+    let known: number | undefined;
+    return untilCurrent(
+      () => send(now as object),
+      async () => {
+        if (overwrites) return false;
+        const overview = await client.fetchQuery({
+          queryKey: key,
+          queryFn: ({ signal }) => readOverview(call, campaignId, signal),
+          // What is here is known to be old.
+          staleTime: 0,
+        });
+        // The campaign is as it was, so something else is in the way.
+        if (known === overview.campaign.revision) return false;
+        known = overview.campaign.revision;
+        now = await renew(now, overview);
+        return true;
+      },
+    );
   };
   return useMutation({
     mutationFn: (change: CampaignChange<Key>) => sendAgain(change) as Promise<CallOutput<Key>>,

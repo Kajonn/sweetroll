@@ -54,6 +54,28 @@ Systems and extensions:
 - **What a picture shows** is read out where the picture is on its own. In a list the
   name beside it is enough.
 
+Campaigns:
+
+- **Two places** instead of a row of tabs: Session, where the campaign opens for its
+  GM, and Prepare with everything else. A player has one page with their characters,
+  notes, items and proposals.
+- **Taking back** an invitation, deleting a note and archiving an item do not ask
+  first, because each can be undone: a new invitation, or Recover.
+- **An invitation** is not read again because someone else joined in the same moment.
+  It is only when what it offers changed.
+- **A change in a campaign that others change too** goes through by itself. It asks
+  only when it would replace a text that the person has not seen.
+- **What someone writes** (a note, an item, a proposal) is still there when they come
+  back to its screen, for as long as the app is open. Closing the app asks first.
+- **Other rules** are tried in a dialog that says who would not fit, before anything
+  is changed. There is no separate report page.
+- **The text and the readers** of a note or an item are saved with one button. Who may
+  no longer read it is taken off before the text changes, and who is new comes after.
+- **A proposal's picture** is sent after the proposal, so a picture that fails does not
+  lose the text.
+- **One's own rolls** are not told as a message: the result is already on the screen.
+  Messages of the others also come on the sheet of a character in a campaign.
+
 ## Why
 
 Each removes a step, a second list of the same things, or a state that needs

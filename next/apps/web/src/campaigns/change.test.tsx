@@ -13,12 +13,19 @@ import { campaignKey } from "./data.ts";
 type Sent = { expectedCampaignRevision: number; idempotencyKey: string; title: string };
 let sent: Sent[];
 let revision: number;
+/** How many others are faster each time. With -1 the server refuses it whatever its revision is. */
+let others: number;
 
 /** A server on which someone else changed the campaign in the meantime. */
 const call = (async (route: string, { body }: { body: Sent }) => {
   const overview = { ...OVERVIEW, campaign: { ...OVERVIEW.campaign, revision } };
   if (route.endsWith("/overview")) return overview;
   sent.push(body);
+  if (others < 0) throw new ApiError("conflict", "It is archived.", 409);
+  if (others > 0) {
+    others -= 1;
+    revision += 1;
+  }
   if (body.expectedCampaignRevision !== revision) throw new ApiError("conflict", "Changed.", 409);
   revision += 1;
   return overview.campaign;
@@ -40,6 +47,7 @@ function renamed(options: Parameters<typeof useCampaignChange<"PATCH /campaigns/
 
 beforeEach(() => {
   sent = [];
+  others = 0;
   revision = OVERVIEW.campaign.revision;
 });
 afterEach(cleanup);
@@ -52,7 +60,7 @@ describe("a change of a campaign", () => {
     expect(sent).toMatchObject([{ expectedCampaignRevision: 7, title: "Ten Gates" }]);
   });
 
-  it("is sent once more when something else changed since, with what is known by then", async () => {
+  it("is sent again when something else changed since, with what is known by then", async () => {
     revision = 9;
     const { result } = renamed({
       renew: async (change, { campaign }) => ({ ...change, body: { title: `Gate ${campaign.revision}` } }),
@@ -64,6 +72,22 @@ describe("a change of a campaign", () => {
       [9, "Gate 9"],
     ]);
     expect(sent[0]?.idempotencyKey).not.toBe(sent[1]?.idempotencyKey);
+  });
+
+  it("gets through while others go on changing the campaign", async () => {
+    others = 3;
+    const { result } = renamed({});
+    act(() => result.current.mutate({ body: { title: "Ten Gates" } }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(sent.map(({ expectedCampaignRevision }) => expectedCampaignRevision)).toEqual([7, 8, 9, 10]);
+  });
+
+  it("stops when something else than the campaign is in the way", async () => {
+    others = -1;
+    const { result } = renamed({});
+    act(() => result.current.mutate({ body: { title: "Ten Gates" } }));
+    await waitFor(() => expect(result.current.error).toMatchObject({ code: "conflict" }));
+    expect(sent).toHaveLength(2);
   });
 
   it("stops at a conflict when it would replace what someone else wrote", async () => {

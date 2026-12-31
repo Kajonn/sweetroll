@@ -1,10 +1,10 @@
 import type { InvitationReview } from "@sweetroll/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, MailX } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { ApiError } from "../api/call.ts";
-import { useChange } from "../api/change.ts";
+import { untilCurrent, useKeyed } from "../api/change.ts";
 import { useCall } from "../api/client.ts";
 import { Button } from "../design/Button.tsx";
 import { TextField } from "../design/Field.tsx";
@@ -123,35 +123,77 @@ function Offer({ token, onOther }: { token: string; onOther: () => void }) {
       </>
     );
   if (!offer) return <Loading />;
-  return <Decide offer={offer} token={token} onChanged={async () => void (await refetch())} />;
+  return <Decide offer={offer} token={token} onReadAgain={async () => (await refetch()).data} />;
+}
+
+/** Whether someone who read one of them knows what the other offers. */
+const isSameOffer = (a: InvitationReview, b: InvitationReview): boolean =>
+  READ.every((what) => a[what] === b[what]);
+const READ = ["campaignTitle", "systemName", "inviterDisplayName", "intendedRole", "expiresAt"] as const;
+
+/** Answers an invitation. Others who join in the same moment change nothing of what was read. */
+function useAnswer(
+  route: "POST /invitations/accept" | "POST /invitations/decline",
+  {
+    offer,
+    token,
+    onReadAgain,
+    onDone,
+  }: {
+    offer: InvitationReview;
+    token: string;
+    onReadAgain: () => Promise<InvitationReview | undefined>;
+    onDone?: () => void;
+  },
+) {
+  const ask = useKeyed(route);
+  return useMutation({
+    mutationFn: () => {
+      let now = offer;
+      return untilCurrent(
+        () =>
+          ask({
+            body: {
+              campaignId: now.campaignId,
+              token,
+              expectedInvitationRevision: now.invitationRevision,
+              reviewedAccessRevision: now.accessRevision,
+            },
+          }),
+        async () => {
+          const again = await onReadAgain();
+          if (again === undefined || !isSameOffer(again, offer)) return false;
+          now = again;
+          return true;
+        },
+      );
+    },
+    onSuccess: () => onDone?.(),
+  });
 }
 
 function Decide({
   offer,
   token,
-  onChanged,
+  onReadAgain,
 }: {
   offer: InvitationReview;
   token: string;
-  onChanged: () => Promise<void>;
+  onReadAgain: () => Promise<InvitationReview | undefined>;
 }) {
   const client = useQueryClient();
   const [, navigate] = useLocation();
   const { campaignId } = offer;
-  const accept = useChange("POST /invitations/accept", {
-    touches: [CAMPAIGNS],
+  const of = { offer, token, onReadAgain };
+  const accept = useAnswer("POST /invitations/accept", {
+    ...of,
     onDone: () => {
+      void client.invalidateQueries({ queryKey: CAMPAIGNS });
       client.removeQueries({ queryKey: ["invitation"] });
       navigate(`/campaigns/${campaignId}`, { replace: true });
     },
   });
-  const decline = useChange("POST /invitations/decline");
-  const body = {
-    campaignId,
-    token,
-    expectedInvitationRevision: offer.invitationRevision,
-    reviewedAccessRevision: offer.accessRevision,
-  };
+  const decline = useAnswer("POST /invitations/decline", of);
   const error = accept.error ?? decline.error;
   const changed = error instanceof ApiError && error.code === "conflict";
   const busy = accept.isPending || decline.isPending;
@@ -166,10 +208,7 @@ function Decide({
   const decide = (how: typeof accept | typeof decline) => {
     accept.reset();
     decline.reset();
-    how.mutate(
-      { body },
-      { onError: (error) => error instanceof ApiError && error.code === "conflict" && void onChanged() },
-    );
+    how.mutate();
   };
   return (
     <Section title={offer.campaignTitle}>

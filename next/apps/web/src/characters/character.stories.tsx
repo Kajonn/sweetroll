@@ -144,14 +144,14 @@ export default {
     Notices: () => (
       <Stack>
         {[
-          state({ readOnly: "elsewhere" }),
-          state({ readOnly: "storage" }),
-          state({ readOnly: "unsupported" }),
-          state({ play: archived }),
-          state({}),
-        ].map((state, place) => (
+          { state: state({ readOnly: "elsewhere" }), connected: true },
+          { state: state({ readOnly: "storage" }), connected: false },
+          { state: state({ readOnly: "unsupported" }), connected: true },
+          { state: state({ play: archived }), connected: true },
+          { state: state({}), connected: false },
+        ].map((of, place) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the list never changes.
-          <SheetNotices key={place} state={state} sync={{} as CharacterSync} connected={false} />
+          <SheetNotices key={place} {...of} sync={{} as CharacterSync} />
         ))}
       </Stack>
     ),

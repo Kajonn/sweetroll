@@ -11,6 +11,7 @@ const t = texts("review", {
   elsewhere: "{name} was changed somewhere else",
   elsewhereCharacter: "This character was changed somewhere else",
   refused: "{name} could not be changed",
+  refusedAdd: "{name} could not be added",
   refusedAct: "{name} did not work",
   refusedCharacter: "The last change was refused",
   wasThen: "It was {seen} then. It is {now} now.",
@@ -37,6 +38,8 @@ const t = texts("review", {
   something: "something",
   ofCharacter: "{character}: {title}",
 });
+
+const REFUSED: Partial<Record<SheetCommand["kind"], "refusedAdd">> = { addEntry: "refusedAdd" };
 
 type Words = {
   readonly did: string;
@@ -112,7 +115,7 @@ export default function Review({
   const title =
     name === undefined
       ? t(changed ? "elsewhereCharacter" : "refusedCharacter")
-      : t(changed ? "elsewhere" : acted ? "refusedAct" : "refused", { name });
+      : t(changed ? "elsewhere" : (REFUSED[command.kind] ?? (acted ? "refusedAct" : "refused")), { name });
   return (
     <Dialog
       title={amongOthers ? t("ofCharacter", { character: play.character.name, title }) : title}

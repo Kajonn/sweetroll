@@ -28,7 +28,7 @@ const PLAYER = page(() => import("./Player.tsx"));
 const VIEWS: Readonly<Record<string, { page: Page; gms?: boolean }>> = {
   prepare: { page: page(() => import("./Prepare.tsx")), gms: true },
   characters: { page: page(() => import("./characters/Characters.tsx")) },
-  notes: { page: LATER },
+  notes: { page: page(() => import("./notes/Notes.tsx")) },
   items: { page: LATER },
   proposals: { page: LATER },
   activity: { page: LATER },

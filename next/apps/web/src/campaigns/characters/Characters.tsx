@@ -31,8 +31,8 @@ const t = texts("campaignCharacters", {
   archived: "Archived",
   nobody: "Nobody plays it",
   offered: "offered to {names}",
-  whoPlays: "Who plays it",
-  whoPlaysOf: "Who plays it: {name}",
+  players: "Players",
+  playersOf: "Players of {name}",
 });
 
 /** The characters of a campaign, with who plays them. */
@@ -135,8 +135,8 @@ function CharacterRow({ character, onAsk }: { character: Listed; onAsk: () => vo
       after={
         open &&
         lifecycle === "active" && (
-          <Button disabled={!connected} aria-label={t("whoPlaysOf", { name })} onClick={onAsk}>
-            {t("whoPlays")}
+          <Button disabled={!connected} aria-label={t("playersOf", { name })} onClick={onAsk}>
+            {t("players")}
           </Button>
         )
       }

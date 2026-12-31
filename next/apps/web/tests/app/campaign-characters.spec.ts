@@ -4,6 +4,7 @@ import { api, characterOn } from "../support/data.ts";
 import { HEIGHTS, WIDTHS } from "../support/layout.ts";
 import { sheetOf } from "../support/sheet.ts";
 import { campaign, characterIn, join, openToAll } from "../support/table.ts";
+import { trailDocument } from "../support/trail.ts";
 
 // Who plays what in a campaign, and how a character comes into it.
 
@@ -38,7 +39,7 @@ for (const width of WIDTHS)
     await expectDrawnWell(gm);
 
     // The player hears of it at once, and it is theirs when they say so.
-    await gm.getByRole("button", { name: "Who plays it: Old Hedda" }).click();
+    await gm.getByRole("button", { name: "Players of Old Hedda" }).click();
     const offer = whoPlays(gm, "Old Hedda").getByRole("group", { name: "Or offer it to" });
     await expectDrawnWell(gm);
     await offer.getByRole("checkbox").click();
@@ -65,7 +66,7 @@ test("a GM says who plays a character while someone plays it", async ({ context,
   await join(gm, ilse, id, "co_gm");
   const hedda = await characterIn(gm, id, "Old Hedda", { controllerUserIds: [player] });
   await gm.goto(`/campaigns/${id}/characters`);
-  await gm.getByRole("button", { name: "Who plays it: Old Hedda" }).click();
+  await gm.getByRole("button", { name: "Players of Old Hedda" }).click();
   const dialog = whoPlays(gm, "Old Hedda");
   const plays = dialog.getByRole("group", { name: "Plays it now" }).getByRole("checkbox");
   await expect(plays).toHaveCount(3);
@@ -82,9 +83,9 @@ test("a GM says who plays a character while someone plays it", async ({ context,
   await expect(row(gm, "Old Hedda")).toContainText(/You, T|T\w+, You/);
 
   // Another GM changes the same thing first: that one stays, and is shown.
-  await gm.getByRole("button", { name: "Who plays it: Old Hedda" }).click();
+  await gm.getByRole("button", { name: "Players of Old Hedda" }).click();
   await ilse.goto(`/campaigns/${id}/characters`);
-  await ilse.getByRole("button", { name: "Who plays it: Old Hedda" }).click();
+  await ilse.getByRole("button", { name: "Players of Old Hedda" }).click();
   await gm.route(
     "**/assign",
     async (route) => {
@@ -127,7 +128,9 @@ test("a player makes a character by rules that they have nowhere else", async ({
 test("a player brings in a character of their own, and it stays theirs", async ({ context, device }) => {
   const gm = await signedIn(context, someone());
   const mika = await signedIn(await device(), someone());
-  const id = await campaign(gm);
+  // Everyone finds a public system, also the other tests, so it has a name of its own.
+  const metadata = { ...trailDocument.metadata, name: "Roads for Everyone" };
+  const id = await campaign(gm, { document: { ...trailDocument, metadata } });
   await join(gm, mika, id);
   const versionId = await openToAll(gm, id);
   await mika.goto(`/campaigns/${id}/characters/bring-in`);
@@ -146,7 +149,7 @@ test("a player brings in a character of their own, and it stays theirs", async (
   await expect(row(mika, "Rowan")).toContainText("Health 12/12");
 
   await gm.goto(`/campaigns/${id}/characters`);
-  await gm.getByRole("button", { name: "Who plays it: Rowan" }).click();
+  await gm.getByRole("button", { name: "Players of Rowan" }).click();
   await expect(whoPlays(gm, "Rowan").getByRole("checkbox", { checked: true })).toBeDisabled();
   await expect(whoPlays(gm, "Rowan")).toContainText("Brought it in, so they keep it");
   const { characters } = await api<{ characters: { campaign: { title: string } | null }[] }>(

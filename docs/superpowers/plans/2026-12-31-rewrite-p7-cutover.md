@@ -54,6 +54,23 @@ Settled as recommended. The owner can change any of them.
 | Say yes to tagging, merging the second pull request, and resetting and deploying production | P7.9 |
 | Choose the sign-in providers (OD-05) and create their accounts | Opening production, after the cutover |
 
+### The acceptance site, step by step
+
+After #130 is merged and the second pull request is open and green:
+
+1. In the repository's variables, set `RAILWAY_ACCEPTANCE_AUTODEPLOY` to `false`.
+   Otherwise the next merge puts the current app on the new database.
+2. In the PostgreSQL of the environment `acceptance`, run
+   `CREATE DATABASE sweetroll_next;`. The old database stays as it is.
+3. In the settings of the app there, give `DATABASE_URL` that name at its end, and
+   see that `SWEETROLL_PHYSICAL_DICE` is `true`. Every other setting keeps its
+   name and its value. The volume of the pictures can stay.
+4. Start **Deploy PR to acceptance** with the number of the pull request and
+   `new_database`. It deploys, signs in and out, and then uses the app for a few
+   minutes as people do. The pull request stays there for the playtest.
+
+To go back: the old `DATABASE_URL`, and **Deploy verified main to Railway**.
+
 ## 5. Risks
 
 | Risk | Answer |

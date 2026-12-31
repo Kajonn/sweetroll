@@ -12,7 +12,7 @@ commit measured on 2026-12-02. It runs as a production build (`vite build`,
 sign-in. The setup also has local PostgreSQL 16, the seeded reference d20 system
 and Playwright with Chromium build 1243. The throttled phone, three cold opens
 (medians) and a 60 s idle window are as described in
-[the tool's README](../../next/tools/baseline/README.md). The full output is
+[the tool's README](../../tools/baseline/README.md). The full output is
 [rewrite-baseline-2026-12-28.json](rewrite-baseline-2026-12-28.json).
 
 | Measure | By hand, 2026-12-02 | Script, 2026-12-28 | Target |

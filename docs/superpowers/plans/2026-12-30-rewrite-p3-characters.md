@@ -7,9 +7,9 @@ is open for the owner.
 
 Parent plan: [clean-slate rewrite](2026-12-02-clean-slate-rewrite.md), phase P3.
 Previous phase: [P2 systems](2026-12-29-rewrite-p2-systems.md).
-Behaviour is described in [`next/spec/domain.md`](../../../next/spec/domain.md)
-Sections 3, 6 and 8.4 to 8.8, [`rules-language.md`](../../../next/spec/rules-language.md)
-and [`api.md`](../../../next/spec/api.md) Sections 3, 4, 6 and 8.
+Behaviour is described in [`next/spec/domain.md`](../../../spec/domain.md)
+Sections 3, 6 and 8.4 to 8.8, [`rules-language.md`](../../../spec/rules-language.md)
+and [`api.md`](../../../spec/api.md) Sections 3, 4, 6 and 8.
 
 ## 1. Scope
 
@@ -33,8 +33,8 @@ any of them.
 
 | ID | Question | Settled as |
 |---|---|---|
-| C1, [W25](../../../next/spec/decisions/W25-keep-v1-character-shapes.md) | **The `/api/v1` shapes of the character routes.** | Keep them, as W23 does for systems. Error codes follow W20. Additions: every roll has an ID (C2), and one new read gives the sheet screen all it needs (C4). |
-| C2, [W26](../../../next/spec/decisions/W26-one-rolls-table.md) | **Where rolls are kept.** The current app keeps the rolls that can be pushed in a table with a separate ID, and the API gives no ID for the others. | One `rolls` table holds every roll, and activity refers to it. Every answer that contains a roll has its ID. |
+| C1, [W25](../../../spec/decisions/W25-keep-v1-character-shapes.md) | **The `/api/v1` shapes of the character routes.** | Keep them, as W23 does for systems. Error codes follow W20. Additions: every roll has an ID (C2), and one new read gives the sheet screen all it needs (C4). |
+| C2, [W26](../../../spec/decisions/W26-one-rolls-table.md) | **Where rolls are kept.** The current app keeps the rolls that can be pushed in a table with a separate ID, and the API gives no ID for the others. | One `rolls` table holds every roll, and activity refers to it. Every answer that contains a roll has its ID. |
 | C3, W26 | **When a roll's ID is made.** The spec said that the server records it before evaluating, so that a retry after a crash gives the same dice. | The ID is made in the command and saved with the roll and the receipt in one transaction. A retry then finds the receipt, or nothing was saved and nobody saw a result. |
 | C4, W25 | **What the sheet screen reads.** `/api/v1` has the stored values but not the view that the browser draws. | `GET /characters/{id}/play` answers the sheet, its view, art, decks and applicable rolls in one response. The existing sheet read keeps its shape for scripts. |
 | C5 | **`POST …/resources/{id}/set`**, a browser route that `/api/v1` lacks. | It is the same command as `PUT …/resources/{id}`, which replaces it. |

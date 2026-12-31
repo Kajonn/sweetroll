@@ -1,13 +1,15 @@
-# File-only bundle (not deployed): scrape the single artifact's endpoints.
+# An example: replace the target with the address of the site.
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+rule_files:
+  - alerts.yml
 scrape_configs:
   - job_name: sweetroll
-    static_configs:
-      - targets: ["localhost:3000"]
+    scheme: https
     metrics_path: /metrics
-  - job_name: sweetroll-ready
+    authorization:
+      # A file with the value of METRICS_TOKEN.
+      credentials_file: /etc/prometheus/sweetroll-token
     static_configs:
-      - targets: ["localhost:3000"]
-    metrics_path: /health/ready
+      - targets: ["sweetroll.example"]

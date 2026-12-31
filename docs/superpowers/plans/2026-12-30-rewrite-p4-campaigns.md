@@ -6,9 +6,9 @@ is open for the owner.
 
 Parent plan: [clean-slate rewrite](2026-12-02-clean-slate-rewrite.md), phase P4.
 Previous phase: [P3 characters](2026-12-30-rewrite-p3-characters.md).
-Behaviour is described in [`next/spec/domain.md`](../../../next/spec/domain.md)
-Section 8, [`security.md`](../../../next/spec/security.md) Section 1 and
-[`api.md`](../../../next/spec/api.md) Sections 3, 4 and 8.
+Behaviour is described in [`next/spec/domain.md`](../../../spec/domain.md)
+Section 8, [`security.md`](../../../spec/security.md) Section 1 and
+[`api.md`](../../../spec/api.md) Sections 3, 4 and 8.
 
 ## 1. Scope
 
@@ -30,10 +30,10 @@ any of them.
 
 | ID | Question | Settled as |
 |---|---|---|
-| G1, [W27](../../../next/spec/decisions/W27-keep-v1-campaign-shapes.md) | **The `/api/v1` shapes of the campaign routes.** | Keep them, as W23 and W25 do. Error codes follow W20. |
-| G2, [W28](../../../next/spec/decisions/W28-members-get-forbidden.md) | **What a member is told who may not do something.** The spec says `403 forbidden`; the current app answers `404` for most of them. | Follow the spec. What a person cannot see stays `404`. |
-| G3, [W29](../../../next/spec/decisions/W29-visibility-at-read.md) | **Where the audience of an activity entry is kept.** P1 gave each entry its own audience. A note can be shared or hidden later, and then the entry has to follow. | Not stored. An entry names its source (a roll, a note, a character), and the reader query asks the source who may see it. |
-| G4, [W30](../../../next/spec/decisions/W30-current-template-only.md) | **Whether old contents of a campaign template are kept.** The current app keeps every one in a table that nothing reads. | Keep the current content and its number. Placed copies carry their own snapshot, and the audit log says who changed what. |
+| G1, [W27](../../../spec/decisions/W27-keep-v1-campaign-shapes.md) | **The `/api/v1` shapes of the campaign routes.** | Keep them, as W23 and W25 do. Error codes follow W20. |
+| G2, [W28](../../../spec/decisions/W28-members-get-forbidden.md) | **What a member is told who may not do something.** The spec says `403 forbidden`; the current app answers `404` for most of them. | Follow the spec. What a person cannot see stays `404`. |
+| G3, [W29](../../../spec/decisions/W29-visibility-at-read.md) | **Where the audience of an activity entry is kept.** P1 gave each entry its own audience. A note can be shared or hidden later, and then the entry has to follow. | Not stored. An entry names its source (a roll, a note, a character), and the reader query asks the source who may see it. |
+| G4, [W30](../../../spec/decisions/W30-current-template-only.md) | **Whether old contents of a campaign template are kept.** The current app keeps every one in a table that nothing reads. | Keep the current content and its number. Placed copies carry their own snapshot, and the audit log says who changed what. |
 | G5 | **Campaign settings.** The spec names three: character ownership, the default roll audience and several characters per player. The current app offers no way to change any of them. | Not built. A campaign has the values that the current app uses: ownership as in Section 8.4, rolls shown to the campaign, any number of characters. |
 | G6 | **Locks in a busy campaign.** The current app locks the campaign row for every roll, so rolls wait for each other. | Play shares the campaign's lock and holds only its character's; changes to the campaign take it alone. A shared deck has a lock of its own. |
 
@@ -82,7 +82,7 @@ These pass over HTTP against both apps in CI: the five new scenario files,
 | Task | State |
 |---|---|
 | P4.1 | Done 2026-12-30: 12 scenarios in five files pass against the current app in-process and over HTTP. Every campaign operation outside scenes and displays has a scenario |
-| P4.2 | Done 2026-12-30: every campaign route outside scenes and displays has a contract. The comparison names only the differences of Section 2 and [W27](../../../next/spec/decisions/W27-keep-v1-campaign-shapes.md) |
+| P4.2 | Done 2026-12-30: every campaign route outside scenes and displays has a contract. The comparison names only the differences of Section 2 and [W27](../../../spec/decisions/W27-keep-v1-campaign-shapes.md) |
 | P4.3 | Done 2026-12-30. `http/campaign-access.test.ts` asks every campaign route as an owner, a co-GM, two players, a removed member and a stranger, and with things of another campaign; it fails when a route has no row. `features/campaigns/visibility.test.ts` compares who sees notes, rolls and templates by audience |
 | P4.4 | Done 2026-12-30 |
 | P4.5 | Done 2026-12-30 |

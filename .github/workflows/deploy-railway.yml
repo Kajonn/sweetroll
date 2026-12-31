@@ -45,7 +45,7 @@ jobs:
         name: Resolve latest verified main commit
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/railway-deploy.mjs select main
+        run: node tools/deploy/railway.ts select main
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ steps.source.outputs.sha }}
@@ -60,7 +60,7 @@ jobs:
           RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
           RAILWAY_APP_URL: ${{ vars.RAILWAY_APP_URL }}
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
-        run: node scripts/railway-deploy.mjs deploy deploy-source "$SOURCE_SHA" acceptance
+        run: node tools/deploy/railway.ts deploy deploy-source "$SOURCE_SHA" acceptance
 
   production:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.target == 'production'
@@ -82,7 +82,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED_SHA: ${{ inputs.sha }}
-        run: node scripts/railway-deploy.mjs select production "$REQUESTED_SHA"
+        run: node tools/deploy/railway.ts select production "$REQUESTED_SHA"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ steps.source.outputs.sha }}
@@ -97,4 +97,4 @@ jobs:
           RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
           RAILWAY_APP_URL: ${{ vars.RAILWAY_APP_URL }}
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
-        run: node scripts/railway-deploy.mjs deploy deploy-source "$SOURCE_SHA" production
+        run: node tools/deploy/railway.ts deploy deploy-source "$SOURCE_SHA" production
